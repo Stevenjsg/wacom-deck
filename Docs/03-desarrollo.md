@@ -10,6 +10,8 @@ Se han completado las fases 1 (mapa de ExpressKeys), 2 (teclado Rust) y 3 (monit
 | 5 | En curso. [Creación y edición de perfiles, ajustes y prueba de presión](05-editor.md). Integración de Krita instalada. Queda validar los cambios en un lienzo con la tableta física. |
 | 6 | Versión 1.0. Verificar reconexión y cambios de aplicación, probar instalación limpia, preparar paquete y documentación. |
 
+La [propuesta para admitir varios modelos](06-modelos.md) conserva el soporte actual de la PTH-660 y separa el catálogo de dispositivos de la lectura de eventos. Antes de ampliar el soporte conviene reproducir [el fallo de las vistas previas al volver a Krita](INCIDENCIAS.md#inc-016).
+
 La batería, los menús radiales y la publicación en AUR quedan como mejoras opcionales.
 
 ## Hitos

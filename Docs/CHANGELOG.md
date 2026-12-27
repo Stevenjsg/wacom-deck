@@ -2,6 +2,12 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-23 — Compatibilidad con otros modelos y revisión de la reanudación
+
+El usuario dibujó varias horas sin errores graves. Se documentó la [propuesta para admitir más tabletas](06-modelos.md) tras revisar el código y contrastar las fichas locales de libwacom. Se propone conservar la PTH-660 USB como referencia, validar primero la PTH-860 USB y probar diseños con botones y diales distintos.
+
+Se registró el fallo de las vistas previas al volver a Krita en [INC-016](INCIDENCIAS.md#inc-016). Los diarios muestran además un fallo recuperable de Quickshell al iniciar sesión, registrado por separado en [INC-017](INCIDENCIAS.md#inc-017). Se preparó una prueba para distinguir foco, entrada y panel. Solo se modificó documentación.
+
 ## 2026-12-21 — Commit de la fase 5 y prueba de dibujo en Krita
 
 Se incluyeron la creación de perfiles, la corrección del selector ([INC-015](INCIDENCIAS.md#inc-015)), la prueba de presión y los ajustes reversibles de Krita. Pasaron las 51 pruebas de Rust, los 21 casos QML, los tres scripts de integración y la comprobación de formato. El usuario va a probar la tableta durante una sesión de dibujo. La fase 5 sigue en validación, sin nuevas incidencias comunicadas.

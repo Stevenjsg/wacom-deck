@@ -2,6 +2,45 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md).
 
+<a id="inc-017"></a>
+## 2026-12-23 — INC-017 · El panel arranca antes de que Wayland esté disponible
+
+**Estado** — Reproducida en los registros de inicio de sesión. Corrección pendiente.
+
+Los días 22 y 23 de diciembre, en cuatro arranques, Quickshell indicó `Failed to create wl_display` al iniciar `wacom-deck-panel.service`. El primer proceso terminó y systemd volvió a lanzarlo tras cinco segundos. Después apareció `Configuration Loaded`. El panel tarda más en estar disponible y deja informes de fallo. Estas entradas se produjeron al arrancar la sesión y no demuestran la causa de [INC-016](#inc-016).
+
+**Comprobación** — Revisar `journalctl --user -b -u wacom-deck-panel.service`. Probar que el panel espere a que la sesión tenga un socket Wayland válido y que cargue a la primera sin fijar el nombre de la pantalla ni añadir una espera incondicional.
+
+<a id="inc-016"></a>
+## 2026-12-23 — INC-016 · Las vistas previas fallan en Krita tras volver de la suspensión
+
+**Estado** — Comunicada por el usuario tras varias horas de dibujo. Pendiente de reproducción.
+
+El usuario observó el fallo el 22 de diciembre y recuperó las vistas previas al cerrar y volver a abrir Krita. Falta distinguir si falló la detección de contacto, la selección de perfil o la presentación en pantalla. El diario consultado del día 22 no muestra una transición de suspensión y reanudación que se pueda relacionar con el síntoma. El entorno de desarrollo tampoco puede consultar el socket de la sesión por [INC-005](#inc-005).
+
+**Hipótesis** — El servicio consulta la ventana activa al conectarse a Hyprland y luego sigue eventos. Si se pierde un cambio de foco mientras la conexión permanece abierta, puede quedarse con otra clase. El panel también puede perder la superficie al cambiar la pantalla. Reabrir Krita implica un cambio de foco y no permite identificar por sí solo el origen.
+
+**Prueba de reproducción** — Iniciar la observación antes de suspender para consultar lo ocurrido sin cambiar el foco de Krita durante el fallo. La salida se limita al estado del pad y el perfil, sin títulos ni trazos.
+
+```bash
+wacom-deck watch --json | jq --unbuffered -c '{
+  hora: (now | todateiso8601), connected, hyprland, focus_id, profile,
+  contactos: [.buttons[] | select(.touched) | .number], map_visible, mode
+}'
+```
+
+Con Krita enfocada, apoyar un dedo más de un segundo, retirarlo y cambiar de modo. Repetir después de reanudar y desbloquear. Verificar por separado si siguen funcionando los atajos. La hora de la consulta se muestra en UTC.
+
+| Estado observado durante la prueba | Qué revisar |
+| --- | --- |
+| `connected` es falso | Comprobar la conexión, el lector USB y los permisos. El lector de informes actual no acepta Bluetooth. |
+| `hyprland` es falso o falta el perfil con Krita enfocada | Revisar la reconexión y la clase de ventana activa. |
+| El perfil es correcto y faltan contactos | Revisar la lectura de informes del pad. |
+| Hay contacto continuo pero `map_visible` sigue en falso | Revisar el plazo de contacto configurado y si se interrumpe por cambios de foco. |
+| `map_visible` pasa a verdadero y no aparece el mapa | Revisar el socket del panel y la pantalla de destino de Quickshell. |
+
+**Recuperación sin cerrar el dibujo** — Probar a cambiar de ventana y volver a Krita. Si el servicio está enviando el mapa y sigue sin verse, probar `systemctl --user restart wacom-deck-panel.service`. Este comando reinicia únicamente el panel. Si se reprodujo el fallo, anotar también si se apagó solo la pantalla o se suspendió el equipo, y el tipo de conexión de la tableta.
+
 <a id="inc-015"></a>
 ## 2026-12-21 — INC-015 · El selector podía mantener el perfil anterior tras crear otro
 

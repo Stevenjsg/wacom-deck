@@ -210,7 +210,8 @@ El número de evento puede cambiar al reconectar. El comando solo consulta `/pro
 3. [Plan de desarrollo, pruebas y migración desde Python](Docs/03-desarrollo.md)
 4. [Presión, botones del lápiz y propuesta de editor](Docs/04-lapiz.md)
 5. [Editor gráfico de perfiles y ajustes](Docs/05-editor.md)
-6. [Perfil de referencia para Krita](Docs/krita.toml)
+6. [Propuesta de compatibilidad con varias tabletas](Docs/06-modelos.md)
+7. [Perfil de referencia para Krita](Docs/krita.toml)
 
 ## Registro del proyecto
 
