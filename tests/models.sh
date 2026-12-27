@@ -21,3 +21,5 @@ WACOM_DECK_MODEL=PTH-660 "$cli" preview --json | jq -e '(.buttons|length)==8 and
 if "$cli" edit --save krita.toml < "$tmp/save" 2>"$tmp/error"; then exit 1; fi
 grep -q 'fuera de rango' "$tmp/error"
 echo "Perfiles clásicos, reasignaciones y simulación multimodelo comprobados."
+WACOM_DECK_TRANSPORT=bluetooth WACOM_DECK_MODEL=PTH-660 "$cli" preview --json | jq -e '.experimental and .transport=="bluetooth" and .map_visible' >/dev/null
+if WACOM_DECK_TRANSPORT=bluetooth WACOM_DECK_MODEL=CTL-4100 "$cli" preview --json >/dev/null 2>&1; then exit 1; fi

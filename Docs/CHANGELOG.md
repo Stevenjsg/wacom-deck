@@ -2,6 +2,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-27 — Fase 7 · Bluetooth experimental
+
+Se añadió [lectura Bluetooth](07-bluetooth.md) del pad y el lápiz de la PTH-660 y la PTH-860. Los atajos requieren activación por transporte. Se probaron informes sintéticos válidos, truncados, con identificador incorrecto, fuera de rango y de salida del lápiz. Falta la comprobación física.
+
 ## 2026-12-27 — Recuperación tras suspensión y catálogo de tabletas
 
 Se guardaron [INC-016 e INC-017](INCIDENCIAS.md#inc-016). La fase 5.1 renueva la entrada y el foco al reanudar, vuelve a crear la superficie del mapa y espera al socket de Wayland. Queda probar una suspensión real con Krita abierta.

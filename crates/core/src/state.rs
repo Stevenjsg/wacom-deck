@@ -104,7 +104,7 @@ impl State {
         )
         .unwrap();
         write!(out,r#","connected":{},"hyprland":{},"class":{},"map_visible":{},"center":{},"position":{}"#,
-            self.pad.is_some(),self.class.is_some(),class,self.engine.map_visible() || (self.engine.profile().is_some() && !device.raw() && pad.pressed!=0),if dial==0 {pad.center}else{pad.second},
+            self.pad.is_some(),self.class.is_some(),class,self.engine.map_visible() || (self.engine.profile().is_some() && (!device.raw() || device.bluetooth) && pad.pressed!=0),if dial==0 {pad.center}else{pad.second},
             pad.ring.map(|v|v.to_string()).unwrap_or_else(||"null".into())).unwrap();
         if let Some(p) = self.engine.profile() {
             write!(out, r#","profile":{}"#, quoted(&p.name)).unwrap();

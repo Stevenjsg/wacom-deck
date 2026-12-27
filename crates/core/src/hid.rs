@@ -11,12 +11,25 @@ pub struct PadReport {
     pub ring: Option<u8>,
 }
 
+// Intuos Pro 2. Un informe BT agrupa pad y siete muestras de lápiz.
+pub(crate) fn bluetooth_packet(data: &[u8]) -> Option<&[u8]> {
+    (data.len() >= 286 && matches!(data[0], 0x80 | 0x81)).then_some(data)
+}
+
 impl PadReport {
+    pub fn bluetooth(data: &[u8]) -> Option<Self> {
+        let data = bluetooth_packet(data)?;
+        Self::from_fields(data[282], 0, data[281] & 0x40 != 0, data[285])
+    }
+
     /// Se ignoran el lápiz, la batería y los informes truncados o fuera de rango.
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         let &[0x11, pressed, contacts, buttons, wheel, _, _, _, _] = bytes else {
             return None;
         };
+        Self::from_fields(pressed, contacts, buttons & 1 != 0, wheel)
+    }
+    fn from_fields(pressed: u8, contacts: u8, center: bool, wheel: u8) -> Option<Self> {
         let ring = if wheel & 0x80 != 0 {
             let raw = wheel & 0x7f;
             if raw >= 72 {
@@ -30,7 +43,7 @@ impl PadReport {
         Some(Self {
             pressed,
             contacts,
-            center: buttons & 1 != 0,
+            center,
             ring,
             ..Default::default()
         })

@@ -75,14 +75,19 @@ fn run(args: &[String]) -> Result<(), String> {
         ("devices", [flag]) if flag == "--models" => {
             for model in wacom_deck_core::model::MODELS {
                 println!(
-                    "{} · {} · Teclas {} · Controles de giro {} · Modos {}",
+                    "{} · {} · Teclas {} · Controles de giro {} · Modos {} · {}",
                     model.code,
                     wacom_deck_core::model::description(*model)
                         .as_deref()
                         .unwrap_or("Wacom"),
                     model.keys,
                     model.dials,
-                    model.modes
+                    model.modes,
+                    if model.bt.is_some() {
+                        "USB / Bluetooth"
+                    } else {
+                        "USB"
+                    }
                 );
             }
             return Ok(());
@@ -330,6 +335,11 @@ fn simulated_device() -> Result<Device, String> {
         device.model =
             Model::find(&code).ok_or("Modelo desconocido. Consulta devices --catalog")?;
     }
+    match env::var("WACOM_DECK_TRANSPORT").as_deref() {
+        Ok("bluetooth") if device.model.bt.is_some() => device.bluetooth = true,
+        Ok("usb") | Err(_) => (),
+        _ => return Err("Transporte no disponible para este modelo".into()),
+    }
     Ok(device)
 }
 
@@ -377,12 +387,15 @@ fn preview(args: &[String]) -> Result<(), String> {
     } else {
         state.report(
             PadReport {
-                contacts: 1,
+                contacts: u8::from(device.raw() && !device.bluetooth),
+                pressed: u8::from(!device.raw() || device.bluetooth),
                 ..Default::default()
             },
             0,
         );
-        state.tick(state.deadline().ok_or("Sin plazo de contacto")?);
+        if let Some(deadline) = state.deadline() {
+            state.tick(deadline);
+        }
         state.snapshot()
     };
     if json {

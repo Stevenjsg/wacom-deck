@@ -42,7 +42,7 @@ impl Reader {
     }
     pub fn report(&mut self) -> Result<PadReport, String> {
         if self.device.raw() {
-            return usb::next_report(&mut self.file);
+            return usb::next_report(&mut self.file, self.device);
         }
         // input_event: timeval seguido de type, code y value (ABI nativa de Linux).
         const OFFSET: usize = 2 * size_of::<std::ffi::c_long>();

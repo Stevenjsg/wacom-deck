@@ -4,3 +4,5 @@ SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="056a", ENV{ID_US
 SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="056a", ENV{ID_USB_MODEL_ID}=="0358", ENV{ID_USB_INTERFACE_NUM}=="00", TAG+="uaccess"
 # Para evdev solo se concede acceso al nodo Pad de estos productos USB.
 SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Wacom * Pad", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="056a", ATTRS{id/product}=="0392|03dc|03f7|0374", TAG+="uaccess"
+# Bluetooth Intuos Pro 2 M y L. Solo los dos productos de bus HID 0005.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", KERNELS=="0005:056A:0360.*|0005:056A:0361.*", TAG+="uaccess"

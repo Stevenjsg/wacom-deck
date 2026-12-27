@@ -63,7 +63,7 @@ if jq -e '.read_only == false' <<<"$snapshot" >/dev/null; then
     exit 0
 fi
 jq -e '.connected and .hyprland and .read_only' <<<"$snapshot" >/dev/null ||
-    fail "Conecta la tableta USB y comprueba la conexión de Wacom Deck con Hyprland."
+    fail "Conecta la tableta y comprueba la conexión de Wacom Deck con Hyprland."
 mapfile -t pids < <(legacy_pids)
 (( ${#pids[@]} <= 1 )) || fail "Hay varios emisores Python. Revisa la sesión."
 if has_keyboard && (( ${#pids[@]} == 0 )); then

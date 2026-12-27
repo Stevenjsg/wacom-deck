@@ -5,6 +5,7 @@ use std::{env, fs};
 pub struct Model {
     pub code: &'static str,
     pub usb: &'static [&'static str],
+    pub bt: Option<&'static str>,
     pub keys: usize,
     pub dials: usize,
     pub modes: usize,
@@ -14,6 +15,7 @@ pub struct Model {
 pub const M: Model = Model {
     code: "PTH-660",
     usb: &["0357"],
+    bt: Some("0360"),
     keys: 8,
     dials: 1,
     modes: 4,
@@ -25,6 +27,7 @@ pub const MODELS: &[Model] = &[
     Model {
         code: "PTH-860",
         usb: &["0358"],
+        bt: Some("0361"),
         pen: Some((62200, 43200)),
         ..M
     },
@@ -33,6 +36,7 @@ pub const MODELS: &[Model] = &[
         usb: &["0392", "03dc"],
         keys: 6,
         modes: 1,
+        bt: None,
         pen: None,
         ..M
     },
@@ -42,6 +46,7 @@ pub const MODELS: &[Model] = &[
         dials: 2,
         modes: 3,
         relative: true,
+        bt: None,
         pen: None,
         ..M
     },
@@ -51,6 +56,7 @@ pub const MODELS: &[Model] = &[
         keys: 4,
         dials: 0,
         modes: 0,
+        bt: None,
         pen: None,
         ..M
     },
@@ -64,8 +70,13 @@ impl Model {
     }
     pub fn json(self) -> String {
         format!(
-            r#"{{"code":"{}","keys":{},"dials":{},"modes":{},"relative":{}}}"#,
-            self.code, self.keys, self.dials, self.modes, self.relative
+            r#"{{"code":"{}","keys":{},"dials":{},"modes":{},"relative":{},"bluetooth":{}}}"#,
+            self.code,
+            self.keys,
+            self.dials,
+            self.modes,
+            self.relative,
+            self.bt.is_some()
         )
     }
 }
@@ -84,16 +95,15 @@ impl Default for Device {
 }
 impl Device {
     pub fn identify(bus: &str, product: &str) -> Option<Self> {
-        if bus != "0003" {
-            return None;
-        }
-        MODELS
-            .iter()
-            .find(|m| m.usb.iter().any(|id| product.eq_ignore_ascii_case(id)))
-            .map(|m| Self {
-                model: *m,
-                bluetooth: false,
-            })
+        let model = *MODELS.iter().find(|m| match bus {
+            "0003" => m.usb.iter().any(|id| product.eq_ignore_ascii_case(id)),
+            "0005" => m.bt.is_some_and(|id| product.eq_ignore_ascii_case(id)),
+            _ => false,
+        })?;
+        Some(Self {
+            model,
+            bluetooth: bus == "0005",
+        })
     }
     pub fn bus(self) -> &'static str {
         if self.bluetooth { "bluetooth" } else { "usb" }
@@ -112,8 +122,9 @@ impl Device {
             })
     }
     pub fn selected(self) -> bool {
-        env::var("WACOM_DECK_MODEL")
-            .map_or(true, |code| self.model.code.eq_ignore_ascii_case(&code))
+        env::var("WACOM_DECK_TRANSPORT").map_or(true, |bus| self.bus() == bus)
+            && env::var("WACOM_DECK_MODEL")
+                .map_or(true, |code| self.model.code.eq_ignore_ascii_case(&code))
     }
 }
 pub fn detected() -> Option<Model> {
@@ -122,8 +133,9 @@ pub fn detected() -> Option<Model> {
     }
     let inventory = fs::read_to_string("/proc/bus/input/devices").ok()?;
     crate::pads(&inventory)
+        .filter(|p| p.device.selected())
+        .min_by_key(|p| (!p.device.verified(), p.device.bluetooth, !p.device.raw()))
         .map(|p| p.device.model)
-        .min_by_key(|m| m.code != M.code)
 }
 /// Usar la ficha instalada solo para metadatos. El lector requiere un ID admitido.
 pub fn description(model: Model) -> Option<String> {

@@ -1,4 +1,4 @@
-//! Informe de lápiz USB 0x10 de la PTH-660 (056a:0357).
+//! Monitor del lápiz Intuos Pro 2 por USB y Bluetooth.
 //! El identificador de herramienta y el número de serie no se conservan.
 
 pub const PRESSURE_MAX: u16 = 8191;
@@ -26,6 +26,28 @@ impl PenReport {
     }
     pub fn decode_for(data: &[u8], device: crate::model::Device) -> Option<Self> {
         let (max_x, max_y) = device.model.pen?;
+        // El panel muestra la muestra válida más reciente del paquete BT.
+        // Normalizar los campos comunes antes de validar sus límites.
+        let mut sample = [0u8; 27];
+        let data = if device.bluetooth {
+            let frame = crate::hid::bluetooth_packet(data)?[1..99]
+                .as_chunks::<14>()
+                .0
+                .iter()
+                .rfind(|f| f[0] & 0x80 != 0)?;
+            if frame[0] & 0x40 == 0 {
+                return Some(Self::default());
+            }
+            sample[0] = 0x10;
+            sample[1] = (frame[0] & 0x76) | u8::from(frame[0] & 9 != 0);
+            sample[2..4].copy_from_slice(&frame[1..3]);
+            sample[5..7].copy_from_slice(&frame[3..5]);
+            sample[8..12].copy_from_slice(&frame[5..9]);
+            sample[16] = frame[13];
+            &sample[..]
+        } else {
+            data
+        };
         if data.len() != 27 || data[0] != 0x10 {
             return None;
         }

@@ -36,11 +36,18 @@ pub fn raw_device() -> Result<(PathBuf, crate::model::Device), String> {
         let pad = [
             0x85, 0x11, 0x09, 0x39, 0xa1, 0x00, 0x1a, 0x10, 0x09, 0x2a, 0x17, 0x09,
         ];
-        if descriptor.windows(pad.len()).any(|w| w == pad) {
+        let supported = if device.bluetooth {
+            descriptor
+                .windows(2)
+                .any(|w| matches!(w, [0x85, 0x80 | 0x81]))
+        } else {
+            descriptor.windows(pad.len()).any(|w| w == pad)
+        };
+        if supported {
             found.push((PathBuf::from("/dev").join(entry.file_name()), device));
         }
     }
-    found.sort_by_key(|(path, device)| (!device.verified(), path.clone()));
+    found.sort_by_key(|(path, device)| (!device.verified(), device.bluetooth, path.clone()));
     found
         .into_iter()
         .next()
@@ -59,8 +66,17 @@ pub fn open_pad() -> Result<(PathBuf, File, crate::model::Device), String> {
     Ok((path, file, dev))
 }
 
-pub fn next_report(file: &mut impl Read) -> Result<PadReport, String> {
-    next_matching(file, PadReport::decode)
+pub fn next_report(
+    file: &mut impl Read,
+    device: crate::model::Device,
+) -> Result<PadReport, String> {
+    next_matching(file, |data| {
+        if device.bluetooth {
+            PadReport::bluetooth(data)
+        } else {
+            PadReport::decode(data)
+        }
+    })
 }
 
 pub fn next_pen(file: &mut impl Read, device: crate::model::Device) -> Result<PenReport, String> {
@@ -81,7 +97,7 @@ fn next_matching<T>(
                 }
             }
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(format!("Error de lectura USB: {e}")),
+            Err(e) => return Err(format!("Error de lectura HID: {e}")),
         }
     }
 }
