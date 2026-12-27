@@ -1,0 +1,4 @@
+[workspace]
+members = ["crates/core", "crates/cli", "crates/daemon"]
+default-members = ["crates/cli"]
+resolver = "3"

@@ -1,0 +1,83 @@
+//! El selector del controlador es opcional. Las escrituras USB no deben bloquear el teclado.
+use std::{
+    fs::OpenOptions,
+    io::{self, Write},
+    path::Path,
+    sync::mpsc,
+    thread,
+};
+use wacom_deck_core::usb;
+
+pub struct Sync {
+    last: Option<u8>,
+    tx: mpsc::Sender<Option<u8>>,
+}
+
+impl Sync {
+    pub fn open(pad: &Path) -> Option<Self> {
+        let path = usb::led_selector(pad).ok()?;
+        if let Err(e) = OpenOptions::new().write(true).open(&path) {
+            eprintln!("LED en modo de lectura ({e}). El indicador en pantalla sigue activo.");
+            return None;
+        }
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            while let Ok(target) = rx.recv() {
+                // Si hay varios cambios pendientes solo interesa el último.
+                let Some(mode) = rx.try_iter().last().unwrap_or(target) else {
+                    continue;
+                };
+                if let Err(e) = select(&path, mode) {
+                    eprintln!("No se pudo sincronizar el LED: {e}. Se reintentará al reconectar.");
+                    break;
+                }
+            }
+        });
+        Some(Self { last: None, tx })
+    }
+
+    pub fn update(&mut self, mode: Option<u8>) {
+        if mode != self.last {
+            self.last = mode;
+            let _ = self.tx.send(mode);
+        }
+    }
+}
+
+fn select(path: &Path, mode: u8) -> io::Result<()> {
+    if !(1..=4).contains(&mode) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    if usb::selected_led(path)? != mode {
+        // El selector sysfs usa 0..3. No modificar luminosidad ni disparadores.
+        let mut file = OpenOptions::new().write(true).open(path)?;
+        file.write_all(&[b'0' + mode - 1, b'\n'])?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn selector_uses_zero_based_values_and_rejects_bad_data() {
+        let path = std::env::temp_dir().join(format!("wacom-deck-led-{}", std::process::id()));
+        let mut file = fs::File::create_new(&path).unwrap();
+        file.write_all(b"0\n").unwrap();
+        for mode in [1, 2, 3, 4, 1] {
+            select(&path, mode).unwrap();
+            assert_eq!(
+                fs::read_to_string(&path).unwrap(),
+                format!("{}\n", mode - 1)
+            );
+        }
+        assert!(select(&path, 0).is_err());
+        assert!(select(&path, 5).is_err());
+        fs::write(&path, "4\n").unwrap();
+        assert!(select(&path, 2).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "4\n");
+        fs::remove_file(&path).unwrap();
+    }
+}

@@ -1,0 +1,309 @@
+//! Carga y validación de perfiles. Solo se consulta el disco al cargar o recargar.
+use std::{
+    collections::{BTreeMap, HashSet},
+    ffi::{CString, c_char, c_int, c_uint},
+    fs::{self, File},
+    path::{Path, PathBuf},
+    process::Command,
+    str::Lines,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Settings {
+    pub expresskeys_ms: u64,
+    pub center_ms: u64,
+    pub notification_ms: u64,
+    pub pen_enabled: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            expresskeys_ms: 1000,
+            center_ms: 500,
+            notification_ms: 1500,
+            pen_enabled: true,
+        }
+    }
+}
+
+impl Settings {
+    pub fn load(path: &Path) -> Result<Self, String> {
+        if !path
+            .try_exists()
+            .map_err(|e| format!("{}: {e}", path.display()))?
+        {
+            return Ok(Self::default());
+        }
+        let parse = || {
+            let data = decode(path, "settings")?;
+            Fields(data.lines()).settings(Self::default())
+        };
+        parse().map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    pub fn json(self) -> String {
+        format!(
+            r#"{{"expresskeys":{{"hold_ms":{}}},"ring":{{"hold_ms":{},"notification_ms":{}}},"pen":{{"enabled":{}}}}}"#,
+            self.expresskeys_ms, self.center_ms, self.notification_ms, self.pen_enabled
+        )
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Button {
+    pub name: String,
+    pub keys: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Mode {
+    pub name: String,
+    pub step: i32,
+    pub clockwise: String,
+    pub counterclockwise: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Profile {
+    pub name: String,
+    pub applications: Vec<String>,
+    pub buttons: [Button; 8],
+    pub settings: Settings,
+    pub modes: [Mode; 4],
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Profiles {
+    pub settings: Settings,
+    by_name: BTreeMap<String, Profile>,
+    classes: BTreeMap<String, String>,
+}
+
+impl Profiles {
+    pub fn settings_path(path: &Path) -> PathBuf {
+        let dir = if path.is_dir() {
+            path
+        } else {
+            path.parent().unwrap_or(Path::new("."))
+        };
+        if dir.ends_with("profiles") {
+            dir.with_file_name("settings.toml")
+        } else {
+            dir.join("settings.toml")
+        }
+    }
+
+    pub fn files(path: &Path) -> Result<Vec<PathBuf>, String> {
+        let mut files = Vec::new();
+        if path.is_dir() {
+            for entry in fs::read_dir(path).map_err(|e| format!("{}: {e}", path.display()))? {
+                let file = entry.map_err(|e| e.to_string())?.path();
+                if file.extension().is_some_and(|ext| ext == "toml")
+                    && !file.ends_with("settings.toml")
+                    && !file.is_dir()
+                {
+                    files.push(file);
+                }
+            }
+            files.sort();
+        } else {
+            files.push(path.to_owned());
+        }
+        Ok(files)
+    }
+
+    /// Acepta un archivo o todos los perfiles TOML del directorio.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        Self::load_candidate(path, None)
+    }
+
+    /// Valida un cambio del editor junto con los demás perfiles antes de publicarlo.
+    pub fn load_candidate(path: &Path, candidate: Option<(&Path, &Path)>) -> Result<Self, String> {
+        let source = |file: &Path| match candidate {
+            Some((target, temp)) if file == target => temp.to_owned(),
+            _ => file.to_owned(),
+        };
+        let mut files = Self::files(path)?;
+        if let Some((target, _)) = candidate
+            && target.parent() == Some(path)
+            && target != Self::settings_path(path)
+            && !files.iter().any(|file| file == target)
+        {
+            // Los perfiles nuevos aún no figuran en el directorio.
+            files.push(target.to_owned());
+        }
+        let settings = Settings::load(&source(&Self::settings_path(path)))?;
+        if files.is_empty() {
+            return Err(format!("{}: no hay perfiles .toml", path.display()));
+        }
+        let mut set = Self {
+            settings,
+            by_name: BTreeMap::new(),
+            classes: BTreeMap::new(),
+        };
+        for file in files {
+            let profile = read_profile(&source(&file), settings)
+                .map_err(|e| format!("{}: {e}", file.display()))?;
+            let id = profile.name.to_lowercase();
+            if set.by_name.contains_key(&id) {
+                return Err(format!(
+                    "{}: perfil duplicado {}",
+                    file.display(),
+                    profile.name
+                ));
+            }
+            for class in &profile.applications {
+                if let Some(other) = set.classes.insert(class.to_lowercase(), id.clone()) {
+                    return Err(format!(
+                        "{}: clase duplicada {class} (ya asignada a {other})",
+                        file.display()
+                    ));
+                }
+            }
+            set.by_name.insert(id, profile);
+        }
+        Ok(set)
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &Profile> {
+        self.by_name.values()
+    }
+    pub fn find(&self, class: &str) -> Option<&Profile> {
+        self.by_name.get(self.classes.get(&class.to_lowercase())?)
+    }
+}
+
+#[link(name = "evdev")]
+unsafe extern "C" {
+    fn libevdev_event_code_from_name(event_type: c_uint, name: *const c_char) -> c_int;
+}
+
+pub fn key_code(key: &str) -> Result<i32, String> {
+    let name = CString::new(key).map_err(|e| e.to_string())?;
+    // SAFETY: name es una cadena C válida durante la consulta. EV_KEY es 1 en Linux.
+    let code = unsafe { libevdev_event_code_from_name(1, name.as_ptr()) };
+    if !key.starts_with("KEY_") || code <= 0 || matches!(key, "KEY_MAX" | "KEY_CNT" | "KEY_UNKNOWN")
+    {
+        return Err(format!("tecla desconocida o reservada: {key}"));
+    }
+    Ok(code)
+}
+
+struct Fields<'a>(Lines<'a>);
+impl Fields<'_> {
+    fn text(&mut self, field: &str) -> Result<String, String> {
+        let s = self.0.next().ok_or_else(|| format!("falta {field}"))?;
+        if s.trim().is_empty() || s != s.trim() {
+            return Err(format!(
+                "{field}: campo vacío o con espacios en los extremos"
+            ));
+        }
+        Ok(s.to_owned())
+    }
+    fn number<T: std::str::FromStr>(&mut self, field: &str) -> Result<T, String> {
+        self.text(field)?
+            .parse()
+            .map_err(|_| format!("{field}: entero fuera de rango"))
+    }
+    fn delay(&mut self, field: &str, inherited: u64) -> Result<u64, String> {
+        let raw = self.text(field)?;
+        if raw == "-" {
+            return Ok(inherited);
+        }
+        // QML Timer usa un entero con signo de 32 bits.
+        raw.parse::<u64>()
+            .ok()
+            .filter(|n| (1..=i32::MAX as u64).contains(n))
+            .ok_or_else(|| format!("{field}: se esperan de 1 a {} ms", i32::MAX))
+    }
+
+    fn settings(&mut self, inherited: Settings) -> Result<Settings, String> {
+        Ok(Settings {
+            expresskeys_ms: self.delay("expresskeys.hold_ms", inherited.expresskeys_ms)?,
+            center_ms: self.delay("ring.hold_ms", inherited.center_ms)?,
+            notification_ms: self.delay("ring.notification_ms", inherited.notification_ms)?,
+            pen_enabled: match self.text("pen.enabled")?.as_str() {
+                "-" => inherited.pen_enabled,
+                "True" => true,
+                "False" => false,
+                _ => return Err("pen.enabled debe ser true o false".into()),
+            },
+        })
+    }
+
+    fn list(&mut self, field: &str) -> Result<Vec<String>, String> {
+        let n: usize = self.number(field)?;
+        if n == 0 {
+            return Err(format!("{field}: lista vacía"));
+        }
+        (0..n).map(|_| self.text(field)).collect()
+    }
+    fn key(&mut self, field: &str) -> Result<String, String> {
+        let key = self.text(field)?;
+        key_code(&key).map_err(|e| format!("{field}: {e}"))?;
+        Ok(key)
+    }
+}
+
+fn decode(path: &Path, kind: &str) -> Result<String, String> {
+    let file = File::open(path).map_err(|e| e.to_string())?;
+    let out = Command::new("python3")
+        .args(["-I", "-S", "-X", "utf8", "-c", include_str!("decode.py")])
+        .arg(kind)
+        .stdin(file)
+        .output()
+        .map_err(|e| format!("se requiere Python 3.11+ con tomllib: {e}"))?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_owned());
+    }
+    String::from_utf8(out.stdout).map_err(|e| e.to_string())
+}
+
+fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
+    let data = decode(path, "profile")?;
+    let mut fields = Fields(data.lines());
+    let settings = fields.settings(defaults)?;
+    let name = fields.text("profile.name")?;
+    let applications = fields.list("profile.applications")?;
+    let mut buttons = Vec::new();
+    for i in 1..=8 {
+        let name = fields.text(&format!("buttons.{i}.name"))?;
+        let keys = fields.list(&format!("buttons.{i}.keys"))?;
+        let mut seen = HashSet::new();
+        for key in &keys {
+            let code = key_code(key).map_err(|e| format!("buttons.{i}: {e}"))?;
+            if !seen.insert(code) {
+                return Err(format!("buttons.{i}: tecla duplicada {key}"));
+            }
+        }
+        buttons.push(Button { name, keys });
+    }
+    if fields.text("ring.button")? != "BTN_8" {
+        return Err("ring.button debe ser BTN_8".into());
+    }
+    if fields.number::<usize>("ring.modes")? != 4 {
+        return Err("ring.modes requiere cuatro modos".into());
+    }
+    let mut modes = Vec::new();
+    for i in 0..4 {
+        let path = format!("ring.modes[{i}]");
+        let name = fields.text(&format!("{path}.name"))?;
+        let step = fields.number(&format!("{path}.step"))?;
+        if !(1..=72).contains(&step) {
+            return Err(format!("{path}.step debe estar entre 1 y 72"));
+        }
+        modes.push(Mode {
+            name,
+            step,
+            clockwise: fields.key(&format!("{path}.clockwise"))?,
+            counterclockwise: fields.key(&format!("{path}.counterclockwise"))?,
+        });
+    }
+    Ok(Profile {
+        name,
+        applications,
+        buttons: buttons.try_into().unwrap(),
+        settings,
+        modes: modes.try_into().unwrap(),
+    })
+}

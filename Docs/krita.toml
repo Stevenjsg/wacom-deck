@@ -1,0 +1,66 @@
+# Perfil de referencia para validar y simular las asignaciones de Krita.
+[profile]
+name = "Krita"
+applications = ["krita", "org.kde.krita"]
+
+# Los botones se numeran de arriba abajo. Se usan códigos de Linux.
+[buttons.1]
+name = "Deshacer"
+keys = ["KEY_LEFTCTRL", "KEY_Z"]
+
+[buttons.2]
+name = "Rehacer"
+keys = ["KEY_LEFTCTRL", "KEY_LEFTSHIFT", "KEY_Z"]
+
+[buttons.3]
+name = "Borrador"
+keys = ["KEY_E"]
+
+[buttons.4]
+name = "Pincel"
+keys = ["KEY_B"]
+
+[buttons.5]
+name = "Tamaño al arrastrar"
+keys = ["KEY_LEFTSHIFT"]
+
+[buttons.6]
+name = "Cuentagotas"
+keys = ["KEY_LEFTCTRL"]
+
+[buttons.7]
+name = "Línea recta"
+keys = ["KEY_V"]
+
+[buttons.8]
+name = "Desplazar"
+keys = ["KEY_SPACE"]
+
+[ring]
+button = "BTN_8"
+# Se heredan hold_ms y notification_ms de settings.toml.
+
+# step indica cuántas posiciones de giro producen una pulsación.
+[[ring.modes]]
+name = "Tamaño de pincel"
+step = 3
+clockwise = "KEY_RIGHTBRACE"
+counterclockwise = "KEY_LEFTBRACE"
+
+[[ring.modes]]
+name = "Zoom"
+step = 6
+clockwise = "KEY_EQUAL"
+counterclockwise = "KEY_MINUS"
+
+[[ring.modes]]
+name = "Rotar lienzo"
+step = 6
+clockwise = "KEY_6"
+counterclockwise = "KEY_4"
+
+[[ring.modes]]
+name = "Capas"
+step = 9
+clockwise = "KEY_PAGEUP"
+counterclockwise = "KEY_PAGEDOWN"

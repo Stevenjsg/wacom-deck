@@ -1,0 +1,43 @@
+import QtQuick
+import Quickshell
+
+ShellRoot {
+    id: preview
+    readonly property var frames: Quickshell.env("WACOM_DECK_PREVIEW").trim().split("\n")
+    readonly property bool ring: frames.length > 1
+    Feed { id: model }
+    Overlay { feed: model; demo: true }
+    Timer {
+        id: animation
+        // Cada aviso de la simulación debe tener tiempo de desaparecer.
+        interval: preview.ring ? Math.min(2147483647, (JSON.parse(preview.frames[0]).settings?.ring?.notification_ms ?? 1500) + 250) : 500
+        running: true
+        triggeredOnStart: true
+        repeat: true
+        property int step: 0
+        onTriggered: {
+            if (preview.ring) {
+                if (step >= preview.frames.length) {
+                    Qt.quit()
+                    return
+                }
+                model.update(preview.frames[step++])
+                model.update(preview.frames[step++])
+                return
+            }
+            if (step === 16) {
+                model.close()
+            } else if (step > 16) {
+                Qt.quit()
+            } else {
+                const data = JSON.parse(preview.frames[0])
+                data.buttons[0].touched = false
+                const button = data.buttons[Math.floor(step / 2)]
+                button.touched = true
+                button.pressed = step % 2 === 1
+                model.update(JSON.stringify(data))
+            }
+            step++
+        }
+    }
+}

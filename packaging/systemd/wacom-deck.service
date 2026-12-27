@@ -1,0 +1,16 @@
+[Unit]
+Description=Wacom Deck · Monitor de tableta y perfiles para Hyprland
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/wacom-deckd --session
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+NoNewPrivileges=yes
+Environment=XDG_RUNTIME_DIR=%t
+
+[Install]
+WantedBy=graphical-session.target

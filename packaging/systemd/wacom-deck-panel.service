@@ -1,0 +1,15 @@
+[Unit]
+Description=Wacom Deck · Mapa flotante de ExpressKeys
+PartOf=graphical-session.target
+Wants=wacom-deck.service
+After=wacom-deck.service graphical-session-pre.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/qs -p %h/.local/share/wacom-deck/ui/shell.qml
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

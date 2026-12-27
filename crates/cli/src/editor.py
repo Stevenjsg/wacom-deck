@@ -1,0 +1,106 @@
+"""Puente de TOML y JSON. Solo propone texto, Rust valida y escribe."""
+import json
+from pathlib import Path
+import re
+import sys
+import tomllib
+
+
+def item(path):
+    path = Path(path)
+    text = path.read_bytes().decode() if path.exists() else ""
+    return dict(file=path.name, original=text, data=tomllib.loads(text))
+
+
+def patch():
+    request = json.loads(sys.stdin.buffer.readline())
+    text = sys.stdin.buffer.read().decode()
+    if request["original"] != text:
+        raise ValueError("El archivo cambió fuera del editor. Recarga antes de guardar.")
+    desired = request["data"]
+    old = tomllib.loads(text)
+    sections = {(): {}}
+
+    def flatten(obj, prefix=()):
+        for key, value in obj.items():
+            path = prefix + (key,)
+            if isinstance(value, dict):
+                flatten(value, path)
+            elif key == "modes":
+                for i, mode in enumerate(value):
+                    flatten(mode, path + (str(i),))
+            else:
+                sections.setdefault(prefix, {})[key] = value
+
+    flatten(desired)
+    group = ()
+    mode = -1
+    lines = []
+    newline = "\r\n" if "\r\n" in text else "\n"
+
+    def emit(key, value):
+        return key + " = " + json.dumps(value, ensure_ascii=False)
+
+    def finish():
+        for key, value in sections.pop(group, {}).items():
+            if lines and not lines[-1].endswith("\n"):
+                lines.append(newline)
+            lines.append(emit(key, value) + newline)
+
+    for line in text.splitlines(keepends=True):
+        header = re.match(r'^\s*\[+(\w+(?:\.\w+)*)\]+\s*(?:#.*)?$', line)
+        if header:
+            finish()
+            group = tuple(header[1].split("."))
+            if group == ("ring", "modes"):
+                mode += 1
+                group += (str(mode),)
+            lines.append(line)
+            continue
+        match = re.match(r'^\s*(\w+)\s*=', line)
+        if not match:
+            lines.append(line)
+            continue
+        key = match[1]
+        previous = old
+        for part in group:
+            previous = previous[int(part)] if isinstance(previous, list) else previous[part]
+        values = sections.get(group, {})
+        if key not in values:
+            continue
+        value = values.pop(key)
+        if previous.get(key) == value:
+            lines.append(line)
+        else:
+            # Conservar comentarios fuera de comillas, incluso si un nombre contiene #.
+            comment = re.search(r"""(?:^|\s)(#[^\r\n]*)$""", line)
+            suffix = ""
+            if comment:
+                try:
+                    tomllib.loads(line[:comment.start()])
+                    suffix = "  " + comment[1]
+                except ValueError:
+                    pass
+            lines.append(emit(key, value) + suffix + newline)
+    finish()
+    for path, values in sections.items():
+        if values:
+            lines.append(newline + "[" + ".".join(path) + "]" + newline)
+            lines.extend(emit(k, v) + newline for k, v in values.items())
+    result = "".join(lines)
+    if tomllib.loads(result) != desired:
+        raise ValueError("No se pudo conservar el formato TOML. Revisa el archivo.")
+    sys.stdout.write(result)
+
+
+try:
+    if sys.argv[1] == "read":
+        config = item(sys.argv[3])
+        config["data"] = json.loads(sys.argv[2])
+        krita = json.loads(sys.argv[4])
+        print(json.dumps(dict(system=config, krita=krita, kritaPoint=krita.get("point"),
+                              profiles=[item(p) for p in sys.argv[5:]]), ensure_ascii=False))
+    else:
+        patch()
+except (ValueError, KeyError, TypeError, IndexError, OSError, AttributeError) as error:
+    sys.exit(str(error))

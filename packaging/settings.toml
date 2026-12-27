@@ -1,0 +1,15 @@
+# Wacom Deck · Ajustes globales. Guarda para aplicar a los siguientes gestos.
+# Cada perfil puede sobrescribir solo los campos que necesite.
+[expresskeys]
+# Tiempo de contacto continuo para abrir el mapa, en milisegundos.
+hold_ms = 1000
+
+[ring]
+# Mantener el centro abre el mapa sin cambiar de modo.
+hold_ms = 500
+# Duración del aviso de cambio de modo, en milisegundos.
+notification_ms = 1500
+
+[pen]
+# Activa el monitor de Wacom Deck. El lápiz sigue funcionando en Krita.
+enabled = true

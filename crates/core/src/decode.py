@@ -1,0 +1,91 @@
+"""Adaptador temporal de TOML. Cada línea representa un grupo de valores tipados."""
+import sys
+import tomllib
+
+
+def table(obj, fields, path, optional=()):
+    if not isinstance(obj, dict):
+        raise ValueError(f"{path} debe ser una tabla")
+    missing = set(fields) - obj.keys()
+    extra = obj.keys() - set(fields) - set(optional)
+    if missing:
+        raise ValueError(f"{path}: faltan {', '.join(sorted(missing))}")
+    if extra:
+        raise ValueError(f"{path}: campos desconocidos {', '.join(sorted(extra))}")
+
+
+def array(items, path):
+    if not isinstance(items, list):
+        raise ValueError(f"{path} debe ser una lista")
+    return items
+
+
+def emit(path, value, kind=str):
+    if type(value) is not kind:
+        raise ValueError(f"{path}: tipo incorrecto")
+    if isinstance(value, str) and not value.isprintable():
+        raise ValueError(f"{path}: texto vacío o con caracteres de control")
+    print(value)
+
+
+def strings(path, items):
+    items = array(items, path)
+    print(len(items))
+    for value in items:
+        emit(path, value)
+
+
+def settings(doc, profile=False):
+    keys = doc.get("expresskeys", {})
+    ring = doc.get("ring", {})
+    pen = doc.get("pen", {})
+    table(keys, (), "expresskeys", ("hold_ms",))
+    table(ring, ("button", "modes") if profile else (), "ring", ("hold_ms", "notification_ms"))
+    table(pen, (), "pen", ("enabled",))
+    for section, values, field in (("expresskeys", keys, "hold_ms"),
+                                   ("ring", ring, "hold_ms"),
+                                   ("ring", ring, "notification_ms"),
+                                   ("pen", pen, "enabled")):
+        if field in values:
+            emit(f"{section}.{field}", values[field], bool if field == "enabled" else int)
+        else:
+            print("-")  # heredar
+
+
+def decode(doc):
+    table(doc, ("profile", "buttons", "ring"), "TOML", ("expresskeys", "pen"))
+    settings(doc, profile=True)
+    profile = doc["profile"]
+    table(profile, ("name", "applications"), "profile")
+    emit("profile.name", profile["name"])
+    strings("profile.applications", profile["applications"])
+    buttons = doc["buttons"]
+    table(buttons, "12345678", "buttons")
+    for number in "12345678":
+        button = buttons[number]
+        path = f"buttons.{number}"
+        table(button, ("name", "keys"), path)
+        emit(path + ".name", button["name"])
+        strings(path + ".keys", button["keys"])
+    ring = doc["ring"]
+    emit("ring.button", ring["button"])
+    modes = array(ring["modes"], "ring.modes")
+    print(len(modes))
+    for i, mode in enumerate(modes):
+        path = f"ring.modes[{i}]"
+        table(mode, ("name", "step", "clockwise", "counterclockwise"), path)
+        emit(path + ".name", mode["name"])
+        emit(path + ".step", mode["step"], int)
+        for key in ("clockwise", "counterclockwise"):
+            emit(path + "." + key, mode[key])
+
+
+try:
+    doc = tomllib.load(sys.stdin.buffer)
+    if sys.argv[1] == "settings":
+        table(doc, (), "settings", ("expresskeys", "ring", "pen"))
+        settings(doc)
+    else:
+        decode(doc)
+except (ValueError, OverflowError) as error:
+    sys.exit(str(error))

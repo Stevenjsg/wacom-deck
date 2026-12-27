@@ -1,0 +1,113 @@
+//! Identificación del pad y motor de perfiles para la Intuos Pro M.
+
+pub mod config;
+pub mod engine;
+pub mod hid;
+pub mod pen;
+pub mod profiles;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Pad<'a> {
+    pub name: &'a str,
+    pub product: &'a str,
+    pub event: &'a str,
+}
+
+fn parse_pad(block: &str) -> Option<Pad<'_>> {
+    let field = |prefix| block.lines().find_map(|line| line.strip_prefix(prefix));
+    let id = field("I: ")?;
+    let value = |key| {
+        id.split_whitespace()
+            .find_map(|part| part.strip_prefix(key))
+    };
+    let product = value("Product=")?;
+    if !value("Vendor=")?.eq_ignore_ascii_case("056a") || !matches!(product, "0357" | "0360") {
+        return None;
+    }
+    // El lápiz y el panel táctil comparten los identificadores del pad.
+    let name = field("N: Name=")?.trim_matches('"');
+    if !name.ends_with(" Pad") {
+        return None;
+    }
+    let event = field("H: Handlers=")?.split_whitespace().find(|handler| {
+        handler
+            .strip_prefix("event")
+            .is_some_and(|n| n.parse::<u32>().is_ok())
+    })?;
+    Some(Pad {
+        name,
+        product,
+        event,
+    })
+}
+
+/// Lee bloques con el formato de /proc/bus/input/devices.
+pub fn pads(inventory: &str) -> impl Iterator<Item = Pad<'_>> {
+    inventory.split("\n\n").filter_map(parse_pad)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAD: &str = "I: Bus=0003 Vendor=056a Product=0357 Version=0110\nN: Name=\"Wacom Intuos Pro M Pad\"\nH: Handlers=js0 event12 ";
+
+    #[test]
+    fn selects_only_pad() {
+        let inventory = [
+            PAD.replace(" Pad", " Pen"),
+            PAD.to_owned(),
+            PAD.replace(" Pad", " Finger"),
+        ]
+        .join("\n\n");
+        assert_eq!(
+            pads(&inventory).collect::<Vec<_>>(),
+            [Pad {
+                name: "Wacom Intuos Pro M Pad",
+                product: "0357",
+                event: "event12"
+            }]
+        );
+    }
+
+    #[test]
+    fn recognizes_second_product() {
+        assert_eq!(pads(&PAD.replace("0357", "0360")).count(), 1);
+    }
+
+    #[test]
+    fn skips_unknown_or_incomplete_devices() {
+        for input in [
+            PAD.replace("056a", "1234"),
+            PAD.replace("0357", "9999"),
+            PAD.replace("event12", "event"),
+            String::new(),
+        ] {
+            assert_eq!(pads(&input).count(), 0);
+        }
+    }
+}
+
+pub mod state;
+pub mod usb;
+use std::{env, path::PathBuf};
+
+pub fn profile_dir() -> Result<PathBuf, String> {
+    Ok(env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
+        .ok_or("Indica la ruta de perfiles")?
+        .join("wacom-deck/profiles"))
+}
+
+pub fn runtime_dir() -> Result<PathBuf, String> {
+    env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .ok_or_else(|| "Falta XDG_RUNTIME_DIR en la sesión".into())
+}
+
+pub fn socket_path() -> Result<PathBuf, String> {
+    Ok(runtime_dir()?.join("wacom-deck.sock"))
+}
