@@ -35,10 +35,11 @@ grep -q '^# Los botones' "$root/profiles/krita.toml"
 if "$cli" edit --save krita.toml < "$tmp/edit" 2>"$tmp/error"; then exit 1; fi
 grep -q 'cambió fuera' "$tmp/error"
 if "$cli" edit --save ../settings.toml < "$tmp/edit" 2>"$tmp/error"; then exit 1; fi
-jq -c '.system | .data.expresskeys.hold_ms=810' "$tmp/before" > "$tmp/change"
+jq -c '.system | .data.expresskeys.hold_ms=810 | .data.bluetooth.hold_ms=1250' "$tmp/before" > "$tmp/change"
 copy=$("$cli" edit --save settings.toml < "$tmp/change")
 cmp packaging/settings.toml "$copy"
 "$cli" settings krita | grep -q 'hold_ms = 280'
+"$cli" settings krita | grep -A1 '^\[bluetooth\]' | grep -q 'hold_ms = 1250'
 "$cli" edit --read | jq -c '.profiles[0] | del(.data.expresskeys.hold_ms)' > "$tmp/change"
 "$cli" edit --save krita.toml < "$tmp/change" >/dev/null
 "$cli" settings krita | grep -q 'hold_ms = 810'

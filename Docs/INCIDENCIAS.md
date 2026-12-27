@@ -2,6 +2,60 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md).
 
+<a id="inc-023"></a>
+## 2026-12-27 — INC-023 · La PTH-660 se apaga por Bluetooth aunque se esté usando
+
+**Abierta, sin causa confirmada.** El usuario comunica que la tableta se apaga durante el uso. El diario muestra dos cortes el 27 de diciembre, a las 23:31:22 y a las 23:42:19, tras 12 min 44 s y 9 min 29 s de conexión según el kernel. El primero coincide con la reconexión solicitada para aplicar la regla de udev y pudo ser manual. La batería marcaba 100 % a las 23:47.
+
+La [ayuda de Wacom](https://101.wacom.com/UserHelp/en/Wireless_Bluetooth-IntuosPro_Full.htm) indica que por Bluetooth el dispositivo se apaga si el lápiz pasa 15 minutos inactivo. La opción «Wireless timeout» de su controlador lo desactiva. Usar solo el anillo o las teclas podría contar como inactividad, pero los tiempos observados son menores. No se conoce una forma documentada de cambiar esa opción desde Linux y no se escriben informes en la tableta para probar.
+
+**Comprobación.** Al perder la conexión Bluetooth, el servicio anota en el diario la duración, el tiempo desde el último informe, el último uso del lápiz y del pad, y la batería. Consultar `journalctl --user -u wacom-deck.service -g "Bluetooth interrumpido"`. Unos 15 minutos sin lápiz apuntan al temporizador. Un corte con actividad reciente apunta a la radio, la batería o el firmware. Para conocer el motivo que recibe BlueZ, dejar abierto `gdbus monitor --system --dest org.bluez` y buscar la señal `Disconnected`.
+
+**2026-12-27 — Corte capturado a las 23:56:21.** BlueZ informó de `org.bluez.Reason.Remote`: el cierre lo inició la tableta y no una pérdida de señal. Llevaba 13 min 29 s conectada y 14 s sin enviar informes, con el lápiz en proximidad en el último y la batería al 100 %. No encaja con 15 minutos sin lápiz. Falta que el usuario confirme si la apagó a mano.
+
+**2026-12-28 — Dos cortes seguidos al reconectar.** El primero, a las 00:18:03, llegó 25 s después de instalar la regla de udev, cuando se pidió apagar y encender la tableta. Llevaba 3 min 12 s sin enviar informes y seguía conectada, así que ese tiempo de inactividad no basta para que se apague. Volvió a las 00:18:19 y se cortó otra vez a las 00:18:36, sin haber enviado ningún informe. Regresó a las 00:18:49. La batería marcaba 100 %. El usuario confirmó después que apagó la tableta las dos veces.
+
+**2026-12-28 — Apagado sin tocarla.** El usuario indica que la tableta también se apagó enseguida sin tocarla ni acercar el lápiz, sin precisar la hora. El corte de las 23:56:21, tras 14 s sin informes, encaja con esa descripción. Después de las 00:18:49 no consta ningún corte y a las 00:25 seguía conectada. Si vuelve a parecer apagada, comprobar con `wacom-deck status` si mantiene la conexión, para distinguir un apagado real de unas luces atenuadas.
+
+<a id="inc-022"></a>
+## 2026-12-27 — INC-022 · El anillo Bluetooth cambia el LED pero no controla Krita
+
+**Resuelta en la PTH-660.** El usuario veía cambiar el LED, pero el giro no modificaba el pincel y no podía usar el cambio de función. El servicio tenía teclado Rust y la tableta conectada. Faltaba autorizar la emisión para el modelo y transporte concretos. La observación permite calcular el modo, pero bloquea el envío de las teclas a Krita. El LED depende del hardware y no sirve para comprobar la salida.
+
+Se creó el marcador de usuario `enable-PTH-660-bluetooth` y se reinició el servicio. El usuario confirmó en el lienzo que el giro cambia el tamaño de pincel, que aparece Zoom al pulsar y soltar el centro y que el giro controla el zoom. Hay una prueba de informes Bluetooth con pulsaciones repetidas del centro durante una sola pulsación física y giros en los dos sentidos. Quedan por verificar en hardware la rotación y las capas. Véase [Bluetooth](07-bluetooth.md).
+
+**2026-12-27 — Reabierta.** Una nota posterior del usuario indica que el centro no cambia las funciones. No se ha encontrado un fallo en el lector ni en el motor, y las pruebas del cambio de modo pasan. El kernel avanza el LED con cada pulsación del centro, también si dura 500 ms o más o si Krita no tiene el foco. Wacom Deck solo cambia de función con una pulsación corta y un perfil activo. Al reconectar, el servicio conserva el modo aunque el LED se reinicie. Por Bluetooth el LED puede no coincidir con la función activa. Falta repetir la prueba con `wacom-deck watch` abierto y anotar la duración de la pulsación.
+
+**2026-12-27 — Reproducida en una captura.** Entre las 23:52:33 y las 23:52:46, cuatro pulsaciones de 105 a 130 ms recorrieron los cuatro modos. Desde las 23:54:39, las 17 pulsaciones siguientes duraron entre 1080 y 1103 ms según los informes, y las tres anteriores al reinicio del servicio no cambiaron de modo. Una duración tan constante sugiere que la liberación llega tarde. Al superar los 500 ms de `ring.hold_ms`, Wacom Deck la interpreta como consulta del mapa. Falta capturar los informes completos para saber qué provoca el retraso.
+
+**2026-12-27 — Solución provisional.** A propuesta del usuario se añade `[bluetooth] hold_ms`, con 1300 ms de fábrica, que sustituye a `ring.hold_ms` solo por Bluetooth. Una prueba reproduce las duraciones de 105, 1080 y 1103 ms y cambia de modo en las tres. A cambio, consultar el mapa con el centro requiere 1,3 s. Falta confirmarlo en la tableta.
+
+**2026-12-28 — Causa localizada con btmon.** En las siete pulsaciones capturadas con el lápiz cerca se repite la misma secuencia. Al recibir la pulsación, el kernel envía en menos de 1 ms el informe 0x82 para cambiar el LED. Al enviar datos, Linux saca además el enlace del modo de bajo consumo (`Exit Sniff`). La tableta confirma la orden y deja de transmitir hasta que el enlace vuelve a ese modo, algo más de un segundo después. El hueco dura entre 1035 y 1062 ms, afecta también al lápiz y los informes de ese intervalo no llegan después. Fuera de los huecos llega un informe cada 11 ms. No es latencia de radio y un filtro de rebotes no lo corrige. Falta comprobar que desaparece al impedir el cambio automático del LED.
+
+**2026-12-28 — Solución verificada en la tableta.** Con el avance automático del LED desactivado a mano, el usuario repitió la prueba de 45 s. Las 36 pulsaciones se recibieron bien: 15 con el lápiz lejos (de 35 a 169 ms) y 21 con el lápiz cerca (de 79 a 158 ms). El hueco máximo con el lápiz cerca bajó de unos 1060 ms a 20 ms. La ejecución anterior dio 26 de 26. Se añadió a la regla de udev el mismo cambio, solo para los modelos Bluetooth, y la espera de fábrica de `[bluetooth] hold_ms` baja a 500 ms. A cambio, el LED queda fijo por Bluetooth. La incidencia se cierra cuando se confirme la regla instalada tras reconectar.
+
+**2026-12-28 — Resuelta.** Con la regla instalada y la tableta reconectada a las 00:18:49, los LED 2, 3 y 4 muestran `[none]` sin intervención manual y el primero sigue encendido. Es el mismo estado en el que se midieron las 36 pulsaciones correctas. Rotación y capas siguen pendientes de prueba física.
+
+<a id="inc-021"></a>
+## 2026-12-27 — INC-021 · El mapa de ExpressKeys no aparece por Bluetooth
+
+**Diagnóstico inicial.** Se comunicó la ausencia del mapa. Durante el primer diagnóstico Linux no veía la tableta. Después de reconectarla, el servicio abrió el pad. La implementación de la candidata admite pulsación de ExpressKeys y pulsación prolongada del centro. El lector Bluetooth entrega siempre una máscara de contactos a cero. Apoyar el dedo sin pulsar no activa la espera del perfil.
+
+**Comprobación.** Enfocar Krita y distinguir el contacto sin presión, la tecla pulsada y el centro mantenido durante más de 500 ms. Las pruebas sintéticas de Rust y QML verifican el mapa por pulsación y centro en solo lectura, y su ocultación al soltar o desconectar.
+
+**2026-12-27 — Corrección instalada, pendiente de verificación física.** En los 175 informes observados por el usuario, el byte 283 alternó entre 00, 04 y 01 mientras el 282 seguía a cero. Se usa el 283 como máscara de contactos con el mismo orden de bits que en USB. Solo el 282 identifica pulsaciones de ExpressKeys. El motor aplica el tiempo configurado y cancela el aviso al retirar el dedo. Se reprodujeron los tiempos de la captura en pruebas, con 700 ms de espera y sin atajos. El registro no incluye una pulsación física que permita confirmar el orden de las teclas.
+
+Reiniciar `wacom-deck.service`, enfocar el lienzo de Krita y comprobar que el mapa aparece al mantener el dedo un segundo sin apretar, que se resalta la tecla correcta y que se oculta al retirarlo.
+
+**2026-12-27 — Resuelta.** El usuario confirmó que vuelve a aparecer el mapa de ExpressKeys por Bluetooth al apoyar el dedo. Se investigó por separado la salida del anillo en [INC-022](#inc-022).
+
+<a id="inc-020"></a>
+## 2026-12-27 — INC-020 · La PTH-660 Bluetooth se detecta pero el servicio no puede leerla
+
+**Diagnóstico inicial.** El sistema identifica la PTH-660 Bluetooth (056a:0360) y su descriptor incluye los informes 0x80 y 0x81. El servicio registra un error de permisos al abrir hidraw. La regla instalada en /etc/udev/rules.d solo incluye la PTH-660 USB. La regla del proyecto incluye el ID Bluetooth correcto y pasa `udevadm verify`.
+
+**2026-12-27 — Permisos resueltos.** Tras instalar la regla actualizada y reconectar la tableta, el diario de wacom-deck.service registró «Pad conectado · PTH-660 · bluetooth». La apertura funciona en solo lectura. Se sigue el problema del mapa en [INC-021](#inc-021).
+
 <a id="inc-019"></a>
 ## 2026-12-27 — INC-019 · Publicación en GitHub sin conexión
 

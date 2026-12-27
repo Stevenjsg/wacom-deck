@@ -47,4 +47,4 @@ Las asignaciones proceden del script local `~/.local/bin/wacom-pad-krita`. La in
 - Desconectar la tableta oculta el mapa. Al reconectar, el servicio vuelve a encontrar el pad aunque cambie su número de evento.
 - Una aplicación sin perfil no hereda los atajos de Krita.
 
-El [editor gráfico](05-editor.md) está en pruebas. La batería, los menús radiales y el empaquetado para AUR quedan para fases posteriores.
+El [editor gráfico](05-editor.md) está en pruebas. La batería se muestra [por Bluetooth](07-bluetooth.md). Los menús radiales y el empaquetado para AUR quedan para fases posteriores.

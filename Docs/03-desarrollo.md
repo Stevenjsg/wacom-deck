@@ -11,7 +11,7 @@
 | 7 | [Bluetooth experimental](07-bluetooth.md) con informes sintéticos de pad y lápiz. |
 | 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Sigue pendiente la entrega en GitHub Releases. |
 
-La batería, los menús radiales y la publicación en AUR quedan como mejoras opcionales.
+Los menús radiales y la publicación en AUR quedan como mejoras opcionales.
 
 ## Hitos
 

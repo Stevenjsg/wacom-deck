@@ -16,7 +16,7 @@ Item {
             for (let i=1; i<=8; i++) buttons[i] = {name:"Tecla " + i, keys:["KEY_LEFTCTRL","KEY_Z"]}
             const modes = Array.from({length:4}, (_, i) => ({name:"Modo " + i, step:3, clockwise:"KEY_EQUAL", counterclockwise:"KEY_MINUS"}))
             const profile = {profile:{name:"Krita",applications:["krita"]},buttons:buttons,ring:{button:"BTN_8",modes:modes}}
-            const settings = {expresskeys:{hold_ms:700},ring:{hold_ms:500,notification_ms:1500},pen:{enabled:true}}
+            const settings = {expresskeys:{hold_ms:700},ring:{hold_ms:500,notification_ms:1500},bluetooth:{hold_ms:1300},pen:{enabled:true}}
             view.page = 0
             view.load({profiles:[{file:"krita.toml",original:"perfil",data:profile}],
                 system:{file:"settings.toml",original:"global",data:settings}})
@@ -212,6 +212,11 @@ Item {
             compare(view.draft.expresskeys.hold_ms, 220)
             compare(view.defaults.expresskeys.hold_ms, 700)
             edit("expresskeys_hold_ms", "")
+            verify(!view.dirty)
+            edit("bluetooth_hold_ms", "900")
+            compare(view.draft.bluetooth.hold_ms, 900)
+            compare(view.defaults.bluetooth.hold_ms, 1300)
+            edit("bluetooth_hold_ms", "")
             verify(!view.dirty)
             view.go(3)
             edit("ring_notification_ms", "950")

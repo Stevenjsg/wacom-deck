@@ -342,11 +342,12 @@ fn settings_inherit_and_override_individual_values() {
         include_str!("../../../packaging/settings.toml"),
     );
     assert_eq!(Profiles::load(&path).unwrap().settings, Settings::default());
-    dir.write("settings.toml", "[expresskeys]\nhold_ms=650\n[ring]\nhold_ms=720\nnotification_ms=880\n[pen]\nenabled=false");
+    dir.write("settings.toml", "[expresskeys]\nhold_ms=650\n[ring]\nhold_ms=720\nnotification_ms=880\n[bluetooth]\nhold_ms=990\n[pen]\nenabled=false");
     let global = Settings {
         expresskeys_ms: 650,
         center_ms: 720,
         notification_ms: 880,
+        bluetooth_center_ms: 990,
         pen_enabled: false,
     };
     let all = Profiles::load(&path).unwrap();
@@ -365,7 +366,7 @@ fn settings_inherit_and_override_individual_values() {
     dir.write(
         "profiles/krita.toml",
         &(local.replace("[ring]", "[ring]\nnotification_ms=200")
-            + "\n[expresskeys]\nhold_ms=510\n[pen]\nenabled=true"),
+            + "\n[expresskeys]\nhold_ms=510\n[bluetooth]\nhold_ms=1400\n[pen]\nenabled=true"),
     );
     let all = Profiles::load(&path).unwrap();
     assert_eq!(
@@ -374,6 +375,7 @@ fn settings_inherit_and_override_individual_values() {
             expresskeys_ms: 510,
             center_ms: 300,
             notification_ms: 200,
+            bluetooth_center_ms: 1400,
             pen_enabled: true
         }
     );
@@ -392,6 +394,8 @@ fn invalid_global_settings_preserve_active_gesture_and_shortcuts() {
         "[pen]\nenabled=1",
         "[ring]\nnotification_ms=2147483648",
         "[ring]\nunknown=50",
+        "[bluetooth]\nhold_ms=0",
+        "[bluetooth]\nnotification_ms=50",
         "[expresskey]\nhold_ms=3",
         "wrong[",
     ] {
@@ -511,4 +515,64 @@ fn compact_profile_without_ring_releases_on_disconnect() {
     assert!(e.button(5, true).is_empty());
     assert_eq!(e.button(3, true), [Press("KEY_E".into())]);
     assert_eq!(e.reset(), [Release("KEY_E".into())]);
+}
+
+#[test]
+fn late_bluetooth_center_release_still_changes_mode() {
+    use wacom_deck_core::model::Device;
+    let dir = Folder::new();
+    dir.write("krita.toml", KRITA);
+    dir.write("settings.toml", "[bluetooth]\nhold_ms = 1300\n");
+    let mut e = Engine::new(Profiles::load(&dir.0).unwrap());
+    e.focus("krita");
+    e.select(Device::identify("0005", "0360").unwrap());
+    // Duraciones medidas en la PTH-660 con pulsaciones breves (INC-022).
+    for (i, held) in [105, 1080, 1103].into_iter().enumerate() {
+        let now = i as u64 * 5000;
+        e.center_down(now);
+        assert!(e.tick(now + held).is_empty());
+        assert_eq!(e.center_up(now + held), [ModeChanged(i + 2)]);
+    }
+    e.center_down(20000);
+    assert!(e.tick(21299).is_empty());
+    assert_eq!(e.tick(21300), [ShowMap]);
+    assert_eq!(e.center_up(21400), [HideMap]);
+    assert_eq!(e.mode().unwrap().0, 4);
+    // Por USB se mantiene la espera del anillo.
+    e.select(Device::default());
+    e.center_down(30000);
+    assert_eq!(e.tick(30500), [ShowMap]);
+}
+
+#[test]
+fn bluetooth_contacts_follow_profile_delay_without_typing() {
+    use wacom_deck_core::{hid::PadReport, model::Device};
+    let dir = Folder::new();
+    dir.write("krita.toml", KRITA);
+    dir.write("settings.toml", "[expresskeys]\nhold_ms = 700\n");
+    let mut engine = Engine::new(Profiles::load(&dir.0).unwrap());
+    engine.select(Device::identify("0005", "0360").unwrap());
+    engine.focus("krita");
+    let mut previous = PadReport::default();
+    let mut touch = |engine: &mut Engine, now, mask| {
+        let mut data = [0; 361];
+        data[0] = 0x80;
+        data[283] = mask;
+        let next = PadReport::bluetooth(&data).unwrap();
+        let actions = next.apply(previous, engine, now);
+        previous = next;
+        actions
+    };
+    // La captura real incluye contactos de 900 y 500 ms separados por reposo.
+    assert!(touch(&mut engine, 1900, 0x04).is_empty());
+    assert_eq!(engine.contacts(), 4);
+    assert_eq!(engine.deadline(), Some(2600));
+    assert!(touch(&mut engine, 2500, 0x04).is_empty());
+    assert!(engine.tick(2599).is_empty());
+    assert_eq!(engine.tick(2600), [ShowMap]);
+    assert_eq!(touch(&mut engine, 2800, 0), [HideMap]);
+    assert!(touch(&mut engine, 4600, 1).is_empty());
+    assert!(touch(&mut engine, 5100, 0).is_empty());
+    assert!(engine.tick(5300).is_empty());
+    assert!(!engine.map_visible());
 }

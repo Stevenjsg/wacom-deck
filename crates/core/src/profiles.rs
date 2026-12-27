@@ -12,6 +12,9 @@ use std::{
 pub struct Settings {
     pub expresskeys_ms: u64,
     pub center_ms: u64,
+    /// Espera del centro por Bluetooth. Sin la regla de udev que fija el LED, la
+    /// PTH-660 avisa de que se ha soltado con un segundo de retraso (INC-022).
+    pub bluetooth_center_ms: u64,
     pub notification_ms: u64,
     pub pen_enabled: bool,
 }
@@ -21,6 +24,7 @@ impl Default for Settings {
         Self {
             expresskeys_ms: 1000,
             center_ms: 500,
+            bluetooth_center_ms: 500,
             notification_ms: 1500,
             pen_enabled: true,
         }
@@ -42,10 +46,23 @@ impl Settings {
         parse().map_err(|e| format!("{}: {e}", path.display()))
     }
 
+    /// Espera del centro que corresponde al transporte de la tableta.
+    pub fn center_hold(self, device: crate::model::Device) -> u64 {
+        if device.bluetooth {
+            self.bluetooth_center_ms
+        } else {
+            self.center_ms
+        }
+    }
+
     pub fn json(self) -> String {
         format!(
-            r#"{{"expresskeys":{{"hold_ms":{}}},"ring":{{"hold_ms":{},"notification_ms":{}}},"pen":{{"enabled":{}}}}}"#,
-            self.expresskeys_ms, self.center_ms, self.notification_ms, self.pen_enabled
+            r#"{{"expresskeys":{{"hold_ms":{}}},"ring":{{"hold_ms":{},"notification_ms":{}}},"bluetooth":{{"hold_ms":{}}},"pen":{{"enabled":{}}}}}"#,
+            self.expresskeys_ms,
+            self.center_ms,
+            self.notification_ms,
+            self.bluetooth_center_ms,
+            self.pen_enabled
         )
     }
 }
@@ -229,6 +246,7 @@ impl Fields<'_> {
             expresskeys_ms: self.delay("expresskeys.hold_ms", inherited.expresskeys_ms)?,
             center_ms: self.delay("ring.hold_ms", inherited.center_ms)?,
             notification_ms: self.delay("ring.notification_ms", inherited.notification_ms)?,
+            bluetooth_center_ms: self.delay("bluetooth.hold_ms", inherited.bluetooth_center_ms)?,
             pen_enabled: match self.text("pen.enabled")?.as_str() {
                 "-" => inherited.pen_enabled,
                 "True" => true,

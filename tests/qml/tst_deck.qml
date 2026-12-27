@@ -23,6 +23,51 @@ Item {
                 map_visible: true, center: false, buttons: buttons }
         }
 
+        function test_bluetoothReadOnlyMap() {
+            const data = state()
+            data.device = {code:"PTH-660",keys:8,modes:4}
+            data.transport = "bluetooth"
+            data.read_only = true
+            data.experimental = true
+            data.buttons[1].pressed = true
+            feed.update(JSON.stringify(data))
+            verify(feed.available && feed.showing)
+            verify(findChild(card, "button2").down)
+            data.buttons[1].pressed = false
+            data.map_visible = false
+            feed.update(JSON.stringify(data))
+            verify(!feed.showing)
+            data.center = true
+            data.map_visible = true
+            feed.update(JSON.stringify(data))
+            verify(feed.showing)
+            data.connected = false
+            feed.update(JSON.stringify(data))
+            verify(!feed.available && !feed.showing)
+        }
+
+        function test_battery() {
+            const data = state()
+            const label = findChild(card, "battery")
+            feed.update(JSON.stringify(data))
+            verify(!label.visible)
+            data.battery = {percent: 82, charging: false}
+            feed.update(JSON.stringify(data))
+            verify(label.visible && !card.batteryLow)
+            compare(label.text, "Batería 82 %")
+            data.battery = {percent: 20, charging: false}
+            feed.update(JSON.stringify(data))
+            verify(card.batteryLow)
+            compare(label.color, card.accent)
+            data.battery.charging = true
+            feed.update(JSON.stringify(data))
+            verify(!card.batteryLow)
+            compare(label.text, "Cargando 20 %")
+            data.battery = null
+            feed.update(JSON.stringify(data))
+            verify(!label.visible)
+        }
+
         function test_smallPad() {
             const data = state()
             data.buttons = data.buttons.slice(0,4)

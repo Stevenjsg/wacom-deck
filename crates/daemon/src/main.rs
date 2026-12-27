@@ -1,3 +1,4 @@
+mod activity;
 mod hypr;
 mod keyboard;
 mod led;
@@ -38,8 +39,18 @@ fn read_pad(tx: &Sender) -> Result<(), String> {
     );
     tx.send(Message::Pad(Some((reader.path.clone(), reader.device))))
         .map_err(|e| e.to_string())?;
+    let mut activity = activity::Activity::new(Instant::now());
     loop {
-        let report = reader.report()?;
+        let report = match reader.report() {
+            Ok(report) => report,
+            Err(e) => {
+                if reader.device.bluetooth {
+                    eprintln!("{}", activity.summary(Instant::now()));
+                }
+                return Err(e);
+            }
+        };
+        activity.record(&report, Instant::now());
         tx.send(Message::Report(report, Instant::now()))
             .map_err(|e| e.to_string())?;
     }

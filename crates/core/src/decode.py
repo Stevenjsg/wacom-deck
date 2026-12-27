@@ -38,13 +38,16 @@ def strings(path, items):
 def settings(doc, profile=False):
     keys = doc.get("expresskeys", {})
     ring = doc.get("ring", {})
+    bluetooth = doc.get("bluetooth", {})
     pen = doc.get("pen", {})
     table(keys, (), "expresskeys", ("hold_ms",))
     table(ring, ("button", "modes") if profile else (), "ring", ("hold_ms", "notification_ms"))
+    table(bluetooth, (), "bluetooth", ("hold_ms",))
     table(pen, (), "pen", ("enabled",))
     for section, values, field in (("expresskeys", keys, "hold_ms"),
                                    ("ring", ring, "hold_ms"),
                                    ("ring", ring, "notification_ms"),
+                                   ("bluetooth", bluetooth, "hold_ms"),
                                    ("pen", pen, "enabled")):
         if field in values:
             emit(f"{section}.{field}", values[field], bool if field == "enabled" else int)
@@ -53,7 +56,7 @@ def settings(doc, profile=False):
 
 
 def decode(doc):
-    table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "devices", "format"))
+    table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "bluetooth", "devices", "format"))
     if "format" in doc and (type(doc["format"]) is not int or doc["format"] != 2):
         raise ValueError("format debe ser 2")
     if "format" not in doc and (len(doc["buttons"]) != 8 or len(doc.get("ring", {}).get("modes", [])) != 4):
@@ -108,7 +111,7 @@ def decode(doc):
 try:
     doc = tomllib.load(sys.stdin.buffer)
     if sys.argv[1] == "settings":
-        table(doc, (), "settings", ("expresskeys", "ring", "pen"))
+        table(doc, (), "settings", ("expresskeys", "ring", "bluetooth", "pen"))
         settings(doc)
     else:
         decode(doc)

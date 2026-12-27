@@ -16,6 +16,8 @@ Rectangle {
     readonly property var buttons: snapshot.buttons || []
     implicitWidth: 386
     readonly property int splitAt: Math.ceil(buttons.length / 2)
+    readonly property var battery: snapshot.battery ?? null
+    readonly property bool batteryLow: battery !== null && !battery.charging && battery.percent <= 20
     readonly property bool hasRing: snapshot.total !== 0
     readonly property int ringTop: 84 + splitAt * 39
     implicitHeight: 118 + buttons.length * 39 + (hasRing ? 72 : 0)
@@ -177,12 +179,24 @@ Rectangle {
     Label { visible: deck.hasRing; x: 83; y: deck.ringTop + 27; text: deck.snapshot.device?.relative ? "Dial " + deck.snapshot.dial : deck.snapshot.total === 1 ? "Touch Ring" : qsTr("Pulsa el centro para cambiar de modo"); color: deck.dim; font.pixelSize: 13 }
     Rectangle { x: 20; y: deck.height - 35; width: parent.width - 40; height: 1; color: deck.line }
     Label {
+        id: model
         x: 21; y: deck.height - 35; height: 35
         text: deck.snapshot.device?.code ?? "INTUOS PRO M"
         font.pixelSize: 10
         font.letterSpacing: 1.4
         font.bold: true
         color: deck.dim
+    }
+    Label {
+        objectName: "battery"
+        visible: deck.battery !== null
+        anchors.left: model.right
+        anchors.leftMargin: 14
+        y: deck.height - 35; height: 35
+        text: !deck.battery ? "" : (deck.battery.charging ? qsTr("Cargando") : qsTr("Batería")) + " " + deck.battery.percent + " %"
+        font.pixelSize: 12
+        font.bold: deck.batteryLow
+        color: deck.batteryLow ? deck.accent : deck.dim
     }
     Label {
         anchors.right: parent.right

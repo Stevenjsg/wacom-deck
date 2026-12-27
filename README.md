@@ -33,6 +33,7 @@ Edita `~/.config/wacom-deck/settings.toml` y guarda el archivo. Si usas `XDG_CON
 | --- | --- | --- |
 | `expresskeys.hold_ms` | 1000 | Tiempo de contacto con una ExpressKey antes de abrir el mapa |
 | `ring.hold_ms` | 500 | Tiempo de pulsación del centro para consultar el mapa |
+| `bluetooth.hold_ms` | 500 | Sustituye a `ring.hold_ms` cuando la tableta usa Bluetooth. Usa 1300 si no puedes instalar la [regla de udev](#permisos-usb) actualizada |
 | `ring.notification_ms` | 1500 | Duración del aviso del modo del dial |
 | `pen.enabled` | true | Permite la lectura del monitor del lápiz de Wacom Deck |
 

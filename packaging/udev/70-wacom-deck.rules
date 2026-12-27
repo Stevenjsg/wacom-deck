@@ -6,3 +6,7 @@ SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="056a", ENV{ID_US
 SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Wacom * Pad", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="056a", ATTRS{id/product}=="0392|03dc|03f7|0374", TAG+="uaccess"
 # Bluetooth Intuos Pro 2 M y L. Solo los dos productos de bus HID 0005.
 SUBSYSTEM=="hidraw", KERNEL=="hidraw*", KERNELS=="0005:056A:0360.*|0005:056A:0361.*", TAG+="uaccess"
+# Por Bluetooth, cambiar el LED al pulsar el centro detiene los informes de la
+# tableta, incluido el lápiz, cerca de un segundo (INC-022). Se desactiva el
+# avance automático y queda encendido el primero. Por USB no cambia nada.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="input*::wacom-0.[123]", KERNELS=="0005:056A:0360.*|0005:056A:0361.*", ATTR{trigger}="none"

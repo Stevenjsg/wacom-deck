@@ -2,6 +2,34 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-28 — Corte de datos al pulsar el centro por Bluetooth
+
+Una captura con btmon mostró que el cambio automático del LED detiene los informes de la PTH-660 cerca de un segundo, también los del lápiz. La regla de udev desactiva ese avance por Bluetooth y el LED queda fijo. El usuario comprobó el cambio a mano con 36 pulsaciones correctas de 36. La espera de fábrica de `[bluetooth] hold_ms` pasa de 1300 a 500 ms ([INC-022](INCIDENCIAS.md#inc-022)). Pasaron 67 pruebas de Rust, 34 comprobaciones Qt, siete scripts y la verificación de la regla. El usuario instaló la regla y se comprobó que se aplica sola al reconectar. Se cerró INC-022. Se anotaron dos cortes seguidos en [INC-023](INCIDENCIAS.md#inc-023).
+
+## 2026-12-27 — Espera propia del centro por Bluetooth
+
+Se añadió `[bluetooth] hold_ms` a los ajustes globales, los perfiles y el editor. Vale 1300 ms de fábrica y evita que una pulsación breve se interprete como larga cuando la tableta avisa tarde de que se ha soltado el centro ([INC-022](INCIDENCIAS.md#inc-022)). Por USB se conservan los 500 ms. Una captura mostró también que la tableta inició el corte de las 23:56:21 ([INC-023](INCIDENCIAS.md#inc-023)). Pasaron 67 pruebas de Rust, 34 comprobaciones Qt y siete scripts. Queda la comprobación física.
+
+## 2026-12-27 — Batería por Bluetooth y registro de los cortes
+
+El mapa, `wacom-deck status` y `wacom-deck watch` muestran la batería cuando la tableta usa Bluetooth. El mapa la resalta con un 20 % o menos sin cargar. El servicio anota la inactividad del lápiz y del pad en cada corte para investigar [INC-023](INCIDENCIAS.md#inc-023). Se reabrió [INC-022](INCIDENCIAS.md#inc-022) por la nota del usuario sobre el botón central. Pasaron 66 pruebas de Rust, 34 comprobaciones Qt y siete scripts. El análisis QML mantiene dos avisos sobre PanelWindow. Quedan la instalación, la comprobación en la tableta y la causa del apagado.
+
+## 2026-12-27 — Atajos del anillo habilitados en la PTH-660 Bluetooth
+
+Se habilitó la salida nativa únicamente para la combinación experimental PTH-660 Bluetooth con el marcador de usuario correspondiente. Tras reiniciar el servicio, el usuario confirmó el giro para el tamaño del pincel, el paso a Zoom con el centro y el giro para el zoom. Se cerraron [INC-021](INCIDENCIAS.md#inc-021) e [INC-022](INCIDENCIAS.md#inc-022). Pasaron 63 pruebas de Rust, 33 comprobaciones Qt y siete scripts. El análisis QML mantiene dos avisos sobre PanelWindow. Se probaron los cuatro modos en simulación. Queda probar rotación y capas en la tableta.
+
+## 2026-12-27 — Contacto de ExpressKeys por Bluetooth en la PTH-660
+
+La captura del usuario mostró actividad en el byte 283 sin pulsaciones en el 282. Se corrigieron el lector y la simulación del mapa. Una prueba que fallaba con la versión anterior reproduce los tiempos de contacto de la captura. Con 700 ms de espera, el gesto de 900 ms muestra el mapa y el de 500 ms se cancela sin atajos. Se verificaron 62 pruebas Rust, 33 comprobaciones Qt y siete scripts. Se actualizaron los dos ejecutables de usuario. Quedan el reinicio del servicio desde la sesión gráfica y la comprobación física de [INC-021](INCIDENCIAS.md#inc-021).
+
+## 2026-12-27 — Diagnóstico del mapa de ExpressKeys por Bluetooth
+
+La regla actualizada y la reconexión resolvieron [INC-020](INCIDENCIAS.md#inc-020). Se abrió [INC-021](INCIDENCIAS.md#inc-021). La candidata reconoce la pulsación y el centro mantenido, pero descarta el contacto sin pulsar por Bluetooth. Se añadieron pruebas de sesión y panel en modo de lectura. Pasaron 60 pruebas Rust, 33 comprobaciones de Qt y siete scripts. Falta comparar la señal física de dos teclas para comprobar si se puede recuperar el contacto. No se modificaron el servicio instalado ni los permisos.
+
+## 2026-12-27 — Detección física de la PTH-660 por Bluetooth
+
+La versión 1.0.0-rc.1 reconoce la PTH-660 sin cable y el descriptor HID esperado. La regla instalada todavía solo cubre USB. Se registró el bloqueo de lectura en [INC-020](INCIDENCIAS.md#inc-020). Pasaron las tres pruebas sintéticas Bluetooth y la verificación de la regla actualizada. No se cambiaron permisos ni se activaron atajos.
+
 ## 2026-12-27 — Código publicado en GitHub y revisión de la candidata
 
 Se publicaron los commits por fase en [Stevenjsg/wacom-deck](https://github.com/Stevenjsg/wacom-deck) conservando el commit inicial. Se verificó el árbol completo de [a772302](https://github.com/Stevenjsg/wacom-deck/commit/a772302efb6eb088428bcf710808d2159c29382a) frente a la candidata local. Se actualizó [INC-019](INCIDENCIAS.md#inc-019). Queda crear la etiqueta remota y la versión preliminar desde una conexión con acceso a GitHub Releases.

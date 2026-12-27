@@ -10,6 +10,11 @@ hold_ms = 500
 # Duración del aviso de cambio de modo, en milisegundos.
 notification_ms = 1500
 
+[bluetooth]
+# Sustituye a ring.hold_ms por Bluetooth. Sin la regla de udev actualizada usa
+# 1300, porque la tableta avisa tarde de que se ha soltado el centro.
+hold_ms = 500
+
 [pen]
 # Activa el monitor de Wacom Deck. El lápiz sigue funcionando en Krita.
 enabled = true

@@ -310,7 +310,7 @@ impl Engine {
     pub fn dial_down(&mut self, dial: usize, now: u64) {
         if dial < self.device.model.dials && self.profile().is_some() {
             self.dial = dial;
-            let end = now.saturating_add(self.settings().center_ms);
+            let end = now.saturating_add(self.settings().center_hold(self.device));
             self.input.center_deadline[dial].get_or_insert(end);
         }
     }

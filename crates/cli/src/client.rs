@@ -8,9 +8,10 @@ use std::{
 const SUMMARY: &str = r#"
 "Hyprland · " + (if .hyprland then ((.class // "Sin ventana") | @json) else "Sin conexión" end),
 "Tableta · " + (if .connected then ((.device.code // "Conectada") + " " + (.transport // "")) else "Desconectada" end),
+(if .battery then "Batería · \(.battery.percent) %" + (if .battery.charging then " · Cargando" else "" end) else empty end),
 "Perfil · " + (.profile // "Sin perfil"),
 "Atajos · " + (if .read_only then "Solo lectura" else "Rust (uinput)" end),
-(if .settings then "Espera · ExpressKeys \(.settings.expresskeys.hold_ms) ms · Centro \(.settings.ring.hold_ms) ms · Aviso \(.settings.ring.notification_ms) ms" else empty end),
+(if .settings then "Espera · ExpressKeys \(.settings.expresskeys.hold_ms) ms · Centro \((if .transport == "bluetooth" then .settings.bluetooth.hold_ms else null end) // .settings.ring.hold_ms) ms · Aviso \(.settings.ring.notification_ms) ms" else empty end),
 (if .mode then (if .device.relative then "Dial \(.dial)" else "Touch Ring" end) + " · \(.mode)/\(.total) · \(.label)" else empty end),
 (if .map_visible then "Mapa visible" else empty end)
 "#;
@@ -20,6 +21,7 @@ const LIVE: &str = r#"
 def summary:
 [(if .hyprland then ((.class // "Sin ventana") | @json) else "Sin Hyprland" end),
 (if .connected then ((.transport // "usb")|ascii_upcase) else "Sin tableta" end),
+(if .battery then "Batería \(.battery.percent) %" + (if .battery.charging then " (cargando)" else "" end) else empty end),
 (if .mode then "\(.profile) " + (if .device.relative then "Dial \(.dial) · " else "" end) + "\(.mode)/\(.total) · \(.label)" elif .profile then .profile else "Sin perfil" end),
 (if .map_visible then "Mapa" else empty end),
 (.buttons[] | select(.touched or .pressed) | "\(.number) · \(.name)"),
@@ -147,6 +149,21 @@ mod tests {
             (LIVE, "Mapa · 3 · Borrador · Anillo 0"),
         ] {
             assert!(render(filter, sample).contains(expected));
+            assert!(!render(filter, sample).contains("Batería"));
         }
+        let settings = wacom_deck_core::profiles::Settings {
+            bluetooth_center_ms: 1300,
+            ..Default::default()
+        };
+        for (transport, expected) in [("usb", 500), ("bluetooth", 1300)] {
+            let data = format!(
+                r#"{{"transport":"{transport}","settings":{}}}"#,
+                settings.json()
+            );
+            assert!(render(SUMMARY, &data).contains(&format!("Centro {expected} ms")));
+        }
+        let battery = r#"{"connected":true,"battery":{"percent":18,"charging":true},"buttons":[]}"#;
+        assert!(render(SUMMARY, battery).contains("Batería · 18 % · Cargando"));
+        assert!(render(LIVE, battery).contains("Batería 18 % (cargando)"));
     }
 }

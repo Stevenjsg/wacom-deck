@@ -131,8 +131,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             };
             println!(
-                "[expresskeys]\nhold_ms = {}\n\n[ring]\nhold_ms = {}\nnotification_ms = {}\n\n[pen]\nenabled = {}",
-                s.expresskeys_ms, s.center_ms, s.notification_ms, s.pen_enabled
+                "[expresskeys]\nhold_ms = {}\n\n[ring]\nhold_ms = {}\nnotification_ms = {}\n\n[bluetooth]\nhold_ms = {}\n\n[pen]\nenabled = {}",
+                s.expresskeys_ms,
+                s.center_ms,
+                s.notification_ms,
+                s.bluetooth_center_ms,
+                s.pen_enabled
             );
             return Ok(());
         }
@@ -205,15 +209,16 @@ fn show_map(engine: &Engine) {
     if engine.total() == 0 {
         return;
     }
-    if engine.device.raw() && !engine.device.bluetooth {
+    if engine.device.raw() {
         println!(
             "Apoyar el dedo {} ms en una ExpressKey o mantener pulsado el centro {} ms",
-            profile.settings.expresskeys_ms, profile.settings.center_ms
+            profile.settings.expresskeys_ms,
+            profile.settings.center_hold(engine.device)
         );
     } else {
         println!(
             "Mantener pulsado el centro {} ms para consultar el mapa",
-            profile.settings.center_ms
+            profile.settings.center_hold(engine.device)
         );
     }
     for dial in 0..engine.device.model.dials {
@@ -398,7 +403,7 @@ fn preview(args: &[String]) -> Result<(), String> {
     state.focus(Some(class.to_owned()));
     let device = simulated_device()?;
     state.select(device);
-    use wacom_deck_core::hid::PadReport;
+    use wacom_deck_core::hid::{Battery, PadReport};
     let sample = if ring {
         // El motor simulado solo produce JSON. No se abre el teclado ni el pad.
         state.set_native(true);
@@ -424,8 +429,12 @@ fn preview(args: &[String]) -> Result<(), String> {
     } else {
         state.report(
             PadReport {
-                contacts: u8::from(device.raw() && !device.bluetooth),
-                pressed: u8::from(!device.raw() || device.bluetooth),
+                contacts: u8::from(device.raw()),
+                pressed: u8::from(!device.raw()),
+                battery: device.bluetooth.then_some(Battery {
+                    percent: 80,
+                    charging: false,
+                }),
                 ..Default::default()
             },
             0,

@@ -103,9 +103,28 @@ impl State {
             !device.verified()
         )
         .unwrap();
-        write!(out,r#","connected":{},"hyprland":{},"class":{},"map_visible":{},"center":{},"position":{}"#,
-            self.pad.is_some(),self.class.is_some(),class,self.engine.map_visible() || (self.engine.profile().is_some() && (!device.raw() || device.bluetooth) && pad.pressed!=0),if dial==0 {pad.center}else{pad.second},
-            pad.ring.map(|v|v.to_string()).unwrap_or_else(||"null".into())).unwrap();
+        let pressed_map = self.engine.profile().is_some()
+            && (!device.raw() || device.bluetooth)
+            && pad.pressed != 0;
+        write!(
+            out,
+            r#","connected":{},"hyprland":{},"class":{},"map_visible":{},"center":{},"position":{}"#,
+            self.pad.is_some(),
+            self.class.is_some(),
+            class,
+            self.engine.map_visible() || pressed_map,
+            if dial == 0 { pad.center } else { pad.second },
+            pad.ring.map(|v|v.to_string()).unwrap_or_else(||"null".into())
+        ).unwrap();
+        match pad.battery {
+            Some(b) => write!(
+                out,
+                r#","battery":{{"percent":{},"charging":{}}}"#,
+                b.percent, b.charging
+            )
+            .unwrap(),
+            None => out.push_str(r#","battery":null"#),
+        }
         if let Some(p) = self.engine.profile() {
             write!(out, r#","profile":{}"#, quoted(&p.name)).unwrap();
             if let Some((number, m)) = self.engine.mode() {
@@ -200,6 +219,77 @@ mod tests {
             .write_all(snapshot.as_bytes())
             .unwrap();
         assert!(child.wait().unwrap().success(), "{snapshot}");
+    }
+
+    #[test]
+    fn bluetooth_touch_shows_only_after_hold_and_clears_on_lift() {
+        let mut s = session();
+        s.select(crate::model::Device::identify("0005", "0360").unwrap());
+        let mut data = [0; 361];
+        data[0] = 0x81;
+        data[283] = 0x04;
+        assert!(s.report(PadReport::bluetooth(&data).unwrap(), 0).is_empty());
+        check(
+            &s,
+            ".read_only and .buttons[2].touched and (.buttons[2].pressed | not) and (.map_visible | not)",
+        );
+        s.tick(s.deadline().unwrap());
+        check(&s, ".map_visible and .buttons[2].touched");
+        data[283] = 0;
+        s.report(PadReport::bluetooth(&data).unwrap(), 2000);
+        check(&s, "(.map_visible | not) and (.buttons[2].touched | not)");
+    }
+
+    #[test]
+    fn battery_is_published_only_while_known() {
+        let mut s = session();
+        check(&s, ".battery==null");
+        s.select(crate::model::Device::identify("0005", "0360").unwrap());
+        check(&s, ".connected and .battery==null");
+        let mut data = [0; 361];
+        data[0] = 0x80;
+        data[284] = 82;
+        assert!(s.report(PadReport::bluetooth(&data).unwrap(), 0).is_empty());
+        check(&s, r#".battery=={"percent":82,"charging":false}"#);
+        data[284] = 0x80 | 83;
+        s.report(PadReport::bluetooth(&data).unwrap(), 10);
+        s.focus(Some("sin-perfil".into()));
+        check(
+            &s,
+            r#".profile==null and .battery=={"percent":83,"charging":true}"#,
+        );
+        s.connect(false);
+        check(&s, "(.connected | not) and .battery==null");
+    }
+
+    #[test]
+    fn bluetooth_map_in_read_only_session() {
+        let mut s = session();
+        let device = crate::model::Device::identify("0005", "0360").unwrap();
+        s.select(device);
+        let mut data = [0; 361];
+        data[0] = 0x80;
+        data[282] = 2;
+        s.report(PadReport::bluetooth(&data).unwrap(), 0);
+        check(
+            &s,
+            r#".transport=="bluetooth" and .connected and .read_only and .map_visible and .buttons[1].pressed"#,
+        );
+        data[282] = 0;
+        s.report(PadReport::bluetooth(&data).unwrap(), 100);
+        check(&s, ".map_visible == false");
+        data[281] = 0x40;
+        s.report(PadReport::bluetooth(&data).unwrap(), 150);
+        let deadline = s.deadline().unwrap();
+        s.tick(deadline);
+        check(&s, ".center and .map_visible and .mode==1");
+        data[281] = 0;
+        s.report(PadReport::bluetooth(&data).unwrap(), deadline + 1);
+        check(&s, "(.map_visible | not) and .mode==1");
+        s.focus(Some("sin-perfil".into()));
+        data[282] = 2;
+        s.report(PadReport::bluetooth(&data).unwrap(), deadline + 2);
+        check(&s, "(.map_visible | not) and .profile==null");
     }
 
     #[test]

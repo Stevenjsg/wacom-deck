@@ -616,6 +616,7 @@ Rectangle {
             Repeater {
                 model: [["expresskeys", "hold_ms", "Contacto con una ExpressKey"],
                         ["ring", "hold_ms", "Pulsación del centro del anillo"],
+                        ["bluetooth", "hold_ms", "Pulsación del centro por Bluetooth"],
                         ["ring", "notification_ms", "Duración del aviso del anillo"]]
                 delegate: RowLayout {
                     id: timeRow

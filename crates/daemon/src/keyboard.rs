@@ -294,6 +294,41 @@ mod tests {
         }
     }
     #[test]
+    fn bluetooth_ring_switches_from_brush_to_zoom_on_release() {
+        let mut s = session();
+        s.select(wacom_deck_core::model::Device::identify("0005", "0360").unwrap());
+        let report = |id, center, wheel| {
+            let mut data = [0; 361];
+            data[0] = id;
+            data[281] = center;
+            data[285] = wheel;
+            PadReport::bluetooth(&data).unwrap()
+        };
+        // Giro horario de tres posiciones y fin de contacto.
+        assert!(s.report(report(0x80, 0, 0x80 | 20), 0).is_empty());
+        assert_eq!(
+            keys(s.report(report(0x81, 0, 0x80 | 17), 10)),
+            [(27, 1), (27, 0)]
+        );
+        assert!(s.report(report(0x80, 0, 0), 20).is_empty());
+        // Los informes repetidos del botón central no deben avanzar modos.
+        for t in [40, 60, 80] {
+            assert!(s.report(report(0x80, 0x40, 0), t).is_empty());
+        }
+        assert_eq!(s.report(report(0x81, 0, 0), 120), [Action::ModeChanged(2)]);
+        assert!(s.snapshot().contains(r#""label":"Zoom""#));
+        assert!(s.report(report(0x80, 0, 0x80 | 20), 130).is_empty());
+        assert_eq!(
+            keys(s.report(report(0x81, 0, 0x80 | 14), 140)),
+            [(13, 1), (13, 0)]
+        );
+        assert_eq!(
+            keys(s.report(report(0x80, 0, 0x80 | 20), 150)),
+            [(12, 1), (12, 0)]
+        );
+    }
+
+    #[test]
     fn failed_write_stops_the_sequence() {
         let mut s = session();
         let actions = s.report(buttons(2), 0);

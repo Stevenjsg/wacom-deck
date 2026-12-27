@@ -1,6 +1,23 @@
 //! Informe 0x11 del pad USB 056a:0357. El informe Bluetooth tiene otra estructura.
 use crate::engine::{Action, Engine};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Battery {
+    pub percent: u8,
+    pub charging: bool,
+}
+
+impl Battery {
+    /// Byte 284 del informe Bluetooth. El bit alto indica que está cargando.
+    fn decode(byte: u8) -> Option<Self> {
+        let percent = byte & 0x7f;
+        (percent <= 100).then_some(Self {
+            percent,
+            charging: byte & 0x80 != 0,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PadReport {
     pub pressed: u8,
@@ -9,6 +26,10 @@ pub struct PadReport {
     pub second: bool,
     pub turns: [i32; 2],
     pub ring: Option<u8>,
+    /// Solo por Bluetooth. Los informes USB del pad no la incluyen.
+    pub battery: Option<Battery>,
+    /// Solo por Bluetooth. Indica si el paquete contiene un lápiz en proximidad.
+    pub pen: bool,
 }
 
 // Intuos Pro 2. Un informe BT agrupa pad y siete muestras de lápiz.
@@ -19,7 +40,17 @@ pub(crate) fn bluetooth_packet(data: &[u8]) -> Option<&[u8]> {
 impl PadReport {
     pub fn bluetooth(data: &[u8]) -> Option<Self> {
         let data = bluetooth_packet(data)?;
-        Self::from_fields(data[282], 0, data[281] & 0x40 != 0, data[285])
+        // En la PTH-660 el contacto cambia en el byte 283 incluso cuando
+        // las ocho pulsaciones del byte 282 están a cero (INC-021).
+        Some(Self {
+            battery: Battery::decode(data[284]),
+            pen: data[1..99]
+                .as_chunks::<14>()
+                .0
+                .iter()
+                .any(|frame| frame[0] & 0xc0 == 0xc0),
+            ..Self::from_fields(data[282], data[283], data[281] & 0x40 != 0, data[285])?
+        })
     }
 
     /// Se ignoran el lápiz, la batería y los informes truncados o fuera de rango.

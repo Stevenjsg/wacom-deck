@@ -51,7 +51,7 @@ El descriptor local de 056a:0357 contiene un informe de nueve bytes con identifi
 
 `PadReport::decode` normaliza la posición con `(71 - raw + 13) % 72`. La fórmula sigue el ajuste de Linux para este producto. Véanse las [definiciones HID](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.h) y la función [wacom_wac_pad_event](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c).
 
-El motor registra cada contacto de inmediato en `buttons[].touched`. Para abrir el mapa, una misma ExpressKey debe mantener el contacto durante `expresskeys.hold_ms` (1000 ms por defecto). Cada tecla tiene su propio plazo. Los informes repetidos no lo reinician y retirar el dedo antes de tiempo lo cancela. Una vez abierto por contacto, el mapa permanece visible mientras haya algún dedo apoyado. La pulsación larga del centro usa `ring.hold_ms` (500 ms por defecto).
+El motor registra cada contacto de inmediato en `buttons[].touched`. Para abrir el mapa, una misma ExpressKey debe mantener el contacto durante `expresskeys.hold_ms` (1000 ms por defecto). Cada tecla tiene su propio plazo. Los informes repetidos no lo reinician y retirar el dedo antes de tiempo lo cancela. Una vez abierto por contacto, el mapa permanece visible mientras haya algún dedo apoyado. La pulsación larga del centro usa `ring.hold_ms` (500 ms por defecto) o `bluetooth.hold_ms` (500 ms) si la tableta está conectada por Bluetooth.
 
 `Engine::deadline` indica el próximo vencimiento. El servicio y el monitor llaman a `tick` aunque no lleguen nuevos informes USB. El contacto por sí solo no activa un atajo. El monitor usa la misma fuente para los botones y el anillo para evitar duplicar eventos. La lectura USB se comprobó en la sesión gráfica.
 
@@ -76,7 +76,8 @@ El socket Unix `$XDG_RUNTIME_DIR/wacom-deck.sock` tiene permisos 0600. Acepta ha
 | `version`, `read_only` | Versión 1. read_only vale true en observación y false con el teclado nativo |
 | `hyprland`, `class`, `focus_id` | Conexión al compositor, clase activa y contador de cambios de foco. La dirección y el título quedan fuera del socket. |
 | `connected`, `position`, `center` | USB conectado, posición 0 a 71 o null, pulsación del centro |
-| `settings` | Valores efectivos de `expresskeys`, `ring` y `pen` para la ventana activa, o los globales sin perfil |
+| `battery` | Objeto con `percent` y `charging` por Bluetooth, o null si no hay dato |
+| `settings` | Valores efectivos de `expresskeys`, `ring`, `bluetooth` y `pen` para la ventana activa, o los globales sin perfil |
 | `profile`, `mode`, `total`, `label` | Perfil, número de modo empezando en 1, total y función actual |
 | `clockwise`, `counterclockwise` | Códigos de tecla previstos para cada sentido |
 | `map_visible`, `buttons` | Visibilidad solicitada del mapa y lista de botones con número, nombre, teclas, contacto y pulsación |
@@ -95,4 +96,4 @@ Overlay.qml selecciona el monitor enfocado y utiliza una capa sin reserva de esp
 
 La PTH-660 USB de prueba expone cuatro LED y el selector `wacom_led/status_led0_select` de la interfaz del pad. Se utiliza este [atributo de compatibilidad del kernel](https://docs.kernel.org/admin-guide/abi-testing.html) para seleccionar índices de 0 a 3 sin modificar el brillo. Se resuelve la ruta de sysfs al conectar para evitar depender de un número hidraw fijo. Si no está disponible o faltan permisos, la pantalla sigue funcionando.
 
-El [controlador Wacom](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c) puede avanzar el LED al pulsar el centro. Rust decide el modo al soltarlo. Con permiso de escritura, un hilo independiente comprueba el selector al activar un perfil, al reconectar y al soltar el centro, incluso tras una consulta larga. Solo escribe si difiere del modo activo. Los giros del anillo no provocan escrituras. El modo de observación y las vistas previas no controlan los LED.
+El [controlador Wacom](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c) puede avanzar el LED al pulsar el centro. Rust decide el modo al soltarlo. Con permiso de escritura, un hilo independiente comprueba el selector al activar un perfil, al reconectar y al soltar el centro, incluso tras una consulta larga. Solo escribe si difiere del modo activo. Los giros del anillo no provocan escrituras. El modo de observación y las vistas previas no controlan los LED. Por Bluetooth la regla de udev desactiva el avance automático y el LED queda fijo, porque cada cambio interrumpe los informes cerca de un segundo ([INC-022](INCIDENCIAS.md#inc-022)).

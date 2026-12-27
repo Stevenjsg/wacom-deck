@@ -30,7 +30,7 @@ El orden de los modos sigue los LED físicos desde abajo a la izquierda, en sent
 
 En **Perfil** puedes cambiar el nombre, las clases de ventana y los tiempos de la aplicación. Para identificar una clase, ejecuta `wacom-deck watch` y enfoca la ventana deseada. Escribe las clases separadas por comas. Un campo de tiempo vacío hereda el global. Para el monitor del lápiz, elige la opción Global si quieres heredar su estado.
 
-En **Ajustes globales** se editan los tres tiempos en milisegundos y el estado del monitor del lápiz. El archivo corresponde a [settings.toml](../packaging/settings.toml). Un perfil que tenga un valor propio seguirá usando ese valor. Los ajustes del monitor no modifican la presión de Krita.
+En **Ajustes globales** se editan los cuatro tiempos en milisegundos y el estado del monitor del lápiz. El archivo corresponde a [settings.toml](../packaging/settings.toml). Un perfil que tenga un valor propio seguirá usando ese valor. Los ajustes del monitor no modifican la presión de Krita.
 
 ## Prueba de lápiz
 

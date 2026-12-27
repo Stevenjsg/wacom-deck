@@ -1,4 +1,10 @@
-use wacom_deck_core::{hid::PadReport, model::Device, pads, pen::PenReport, usb};
+use wacom_deck_core::{
+    hid::{Battery, PadReport},
+    model::Device,
+    pads,
+    pen::PenReport,
+    usb,
+};
 
 #[test]
 fn separate_bus_and_product_even_when_vendor_matches() {
@@ -15,16 +21,18 @@ fn separate_bus_and_product_even_when_vendor_matches() {
 }
 
 #[test]
-fn bt_pad_reports_are_equivalent_without_capacitive_contact() {
+fn bt_pad_reports_keep_contacts_separate_from_presses() {
     let device = Device::identify("0005", "0360").unwrap();
     let mut packet = [0u8; 286];
     packet[281] = 0x40;
     packet[282] = 0x81;
+    packet[283] = 0x05;
+    packet[284] = 0xff; // Porcentaje fuera de rango. No interviene en las teclas.
     for id in [0x80, 0x81] {
         packet[0] = id;
         for wheel in [0, 0x80, 0xc7] {
             packet[285] = wheel;
-            let expected = PadReport::decode(&[0x11, 0x81, 0, 1, wheel, 0, 0, 0, 0]).unwrap();
+            let expected = PadReport::decode(&[0x11, 0x81, 0x05, 1, wheel, 0, 0, 0, 0]).unwrap();
             assert_eq!(
                 usb::next_report(&mut &packet[..], device).unwrap(),
                 expected
@@ -38,6 +46,37 @@ fn bt_pad_reports_are_equivalent_without_capacitive_contact() {
     packet[285] = 0;
     packet[0] = 0x11;
     assert!(PadReport::bluetooth(&packet).is_none());
+}
+
+#[test]
+fn bt_battery_and_pen_presence_do_not_alter_the_pad() {
+    let mut packet = [0u8; 361];
+    packet[0] = 0x80;
+    let battery = |percent, charging| Some(Battery { percent, charging });
+    for (byte, expected) in [
+        (0, battery(0, false)),
+        (100, battery(100, false)),
+        (0x80 | 42, battery(42, true)),
+        (101, None),
+        (0xff, None),
+    ] {
+        packet[284] = byte;
+        let report = PadReport::bluetooth(&packet).unwrap();
+        assert_eq!(
+            report,
+            PadReport {
+                battery: expected,
+                ..Default::default()
+            }
+        );
+    }
+    // La última de las siete muestras. Sin el bit de validez no cuenta.
+    packet[85] = 0x40;
+    assert!(!PadReport::bluetooth(&packet).unwrap().pen);
+    packet[85] = 0xc0;
+    assert!(PadReport::bluetooth(&packet).unwrap().pen);
+    let usb = PadReport::decode(&[0x11, 0, 0, 0, 0, 0, 0, 0, 0]).unwrap();
+    assert!(usb.battery.is_none() && !usb.pen);
 }
 
 #[test]
