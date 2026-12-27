@@ -22,12 +22,24 @@ expected=$(git archive --prefix=wacom-deck-1.0.0rc1/ --format=tar "$rev" | gzip 
 export GH_HOST=github.com
 owner=$(gh api user --jq .login)
 [[ $repo == "$owner/wacom-deck" ]]
-if ! gh repo view "$repo" --json visibility >/dev/null 2>&1; then
-    gh repo create "$repo" --public --description 'Perfiles, mapas de ExpressKeys y avisos para tabletas Wacom en Hyprland'
-fi
 [[ $(gh repo view "$repo" --json visibility --jq .visibility) == PUBLIC ]]
-git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-    push --atomic "https://github.com/$repo.git" "$rev:refs/heads/main" "$ref:$ref"
+url="https://github.com/$repo.git"
+github_git() {
+    git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"
+}
+github_git fetch --no-tags "$url" refs/heads/main
+head=$(git rev-parse FETCH_HEAD)
+if ! git diff --quiet "$head" "$rev"; then
+    # Solo se une automáticamente una rama inicial que contenga el mismo .gitignore.
+    if [[ $(git ls-tree -r --name-only "$head") != .gitignore ]] ||
+       ! git diff --quiet "$head" "$rev" -- .gitignore; then
+        echo 'main contiene cambios adicionales. Revisa las diferencias antes de publicar.' >&2
+        exit 1
+    fi
+    head=$(git -c user.email="$emails" -c user.name="$owner" commit-tree "$rev^{tree}" \
+        -p "$head" -p "$rev" -m 'Integra las fases de Wacom Deck en main')
+fi
+github_git push --atomic "$url" "$head:refs/heads/main" "$head:$ref"
 # .BUILDINFO del paquete local enumera los paquetes del equipo de compilación.
 # La entrega pública solo incluye el código y la receta con suma verificada.
 cd "$dir"

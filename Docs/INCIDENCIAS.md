@@ -5,7 +5,7 @@ Registrar cada problema con un identificador consecutivo, la fecha local de Madr
 <a id="inc-019"></a>
 ## 2026-12-27 — INC-019 · Publicación en GitHub sin conexión
 
-**Pendiente.** El conector no encuentra el repositorio y no ofrece creación de repositorios. El cliente gh no puede conectar con api.github.com desde el entorno de trabajo. El paquete local funciona de forma independiente. Para resolverlo, publicar la etiqueta desde un equipo con acceso y verificar la visibilidad pública de main y de la entrega preliminar.
+**2026-12-27.** Al principio el repositorio no existía y el cliente gh no podía conectar con api.github.com. Después se verificó la existencia del repositorio público, se configuró el remoto y se incorporó el archivo de exclusiones del commit inicial. La primera escritura devolvió 403 porque el conector solo tenía acceso a una selección de repositorios. El paquete local funciona de forma independiente. Queda verificar el contenido publicado y la entrega preliminar.
 
 <a id="inc-018"></a>
 ## 2026-12-27 — INC-018 · La terminal muestra los modos originales al reasignar un dial

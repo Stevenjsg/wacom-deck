@@ -2,6 +2,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-27 — Repositorio público y conservación del commit inicial
+
+Se comprobó la visibilidad de [Stevenjsg/wacom-deck](https://github.com/Stevenjsg/wacom-deck), se configuró origin y se conservó el .gitignore del repositorio. La publicación encontró una restricción de acceso del conector en [INC-019](INCIDENCIAS.md#inc-019). El séptimo script de integración comprueba en un remoto local que se conserva el historial y que cualquier cambio independiente impide publicar.
+
 ## 2026-12-27 — Fase 8 · Paquete de Arch y entrega pública autorizada
 
 Se preparó [1.0.0-rc.1](08-entrega.md) con instalación local y de sistema, inicialización sin sobrescribir perfiles, receta de Arch, fuentes y sumas de verificación. Se corrigió la presentación de los diales en [INC-018](INCIDENCIAS.md#inc-018). Se autorizó un repositorio público en GitHub. La publicación está bloqueada por [INC-019](INCIDENCIAS.md#inc-019). Se reserva el binario de esta máquina para uso local y se prepara la publicación del código y la receta con el correo de privacidad de GitHub.
