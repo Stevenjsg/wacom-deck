@@ -23,7 +23,7 @@ if ! compgen -G "$profiles/*.toml" >/dev/null; then
 fi
 "$HOME/.local/bin/wacom-deck" profiles "$profiles"
 install -d "$HOME/.local/share/wacom-deck/ui"
-install -m 0755 packaging/switch-output.sh "$HOME/.local/share/wacom-deck/switch-output.sh"
+install -m 0755 packaging/{switch-output,start-panel}.sh "$HOME/.local/share/wacom-deck/"
 install -m 0644 ui/*.qml "$HOME/.local/share/wacom-deck/ui/"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -Dm0644 packaging/wacom-deck.desktop "$data/applications/wacom-deck.desktop"

@@ -3,6 +3,7 @@ import QtQuick
 QtObject {
     id: feed
     property var snapshot: ({})
+    property bool available: false
     property bool showing: false
     property var previous: null
     property var ring: ({})
@@ -10,6 +11,7 @@ QtObject {
     readonly property Timer expiry: Timer { interval: 1500 }
 
     function close() {
+        available = false
         showing = false
         previous = null
         expiry.stop()
@@ -23,6 +25,7 @@ QtObject {
                 close()
                 return
             }
+            available = true
             showing = data.map_visible === true
             if (showing) snapshot = data
 

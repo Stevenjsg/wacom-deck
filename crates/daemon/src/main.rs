@@ -30,7 +30,8 @@ enum Message {
 type Sender = SyncSender<Message>;
 
 fn read_pad(tx: &Sender) -> Result<(), String> {
-    let (path, mut file) = usb::open_pad()?;
+    let (path, file) = usb::open_pad()?;
+    let mut file = wacom_deck_core::resume::SessionReader::new(file);
     tx.send(Message::Pad(Some(path)))
         .map_err(|e| e.to_string())?;
     loop {

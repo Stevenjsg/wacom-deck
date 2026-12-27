@@ -6,7 +6,7 @@ After=wacom-deck.service graphical-session-pre.target
 
 [Service]
 Type=exec
-ExecStart=/usr/bin/qs -p %h/.local/share/wacom-deck/ui/shell.qml
+ExecStart=%h/.local/share/wacom-deck/start-panel.sh
 Restart=on-failure
 RestartSec=5s
 NoNewPrivileges=yes

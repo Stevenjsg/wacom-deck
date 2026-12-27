@@ -5,7 +5,9 @@ Registrar cada problema con un identificador consecutivo, la fecha local de Madr
 <a id="inc-017"></a>
 ## 2026-12-23 — INC-017 · El panel arranca antes de que Wayland esté disponible
 
-**Estado** — Reproducida en los registros de inicio de sesión. Corrección pendiente.
+**Estado** — Reproducida en los registros de inicio de sesión.
+
+**2026-12-27 — Fase 5.1.** El lanzador espera al socket indicado por WAYLAND_DISPLAY y vuelve a consultar el entorno de systemd durante el arranque. Pendiente de verificar en el próximo inicio de sesión.
 
 Los días 22 y 23 de diciembre, en cuatro arranques, Quickshell indicó `Failed to create wl_display` al iniciar `wacom-deck-panel.service`. El primer proceso terminó y systemd volvió a lanzarlo tras cinco segundos. Después apareció `Configuration Loaded`. El panel tarda más en estar disponible y deja informes de fallo. Estas entradas se produjeron al arrancar la sesión y no demuestran la causa de [INC-016](#inc-016).
 
@@ -15,6 +17,8 @@ Los días 22 y 23 de diciembre, en cuatro arranques, Quickshell indicó `Failed 
 ## 2026-12-23 — INC-016 · Las vistas previas fallan en Krita tras volver de la suspensión
 
 **Estado** — Comunicada por el usuario tras varias horas de dibujo. Pendiente de reproducción.
+
+**2026-12-27 — Fase 5.1.** Se añadió una medida de recuperación sin atribuir el fallo a una causa confirmada. Los lectores del servicio comparan los relojes de arranque y actividad. Tras una suspensión superior a medio segundo se renuevan los descriptores, se sueltan las teclas y se vuelve a consultar el foco. El panel recrea la superficie cuando vuelve a recibir un estado válido. Se probaron un salto de reloj y la recuperación del mapa con el mismo perfil. Queda la prueba de suspensión física.
 
 El usuario observó el fallo el 22 de diciembre y recuperó las vistas previas al cerrar y volver a abrir Krita. Falta distinguir si falló la detección de contacto, la selección de perfil o la presentación en pantalla. El diario consultado del día 22 no muestra una transición de suspensión y reanudación que se pueda relacionar con el síntoma. El entorno de desarrollo tampoco puede consultar el socket de la sesión por [INC-005](#inc-005).
 

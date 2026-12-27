@@ -5,6 +5,7 @@ pub mod engine;
 pub mod hid;
 pub mod pen;
 pub mod profiles;
+pub mod resume;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Pad<'a> {

@@ -45,15 +45,15 @@ pub fn open_pad() -> Result<(PathBuf, File), String> {
     Ok((path, file))
 }
 
-pub fn next_report(file: &mut File) -> Result<PadReport, String> {
+pub fn next_report(file: &mut impl Read) -> Result<PadReport, String> {
     next_matching(file, PadReport::decode)
 }
 
-pub fn next_pen(file: &mut File) -> Result<PenReport, String> {
+pub fn next_pen(file: &mut impl Read) -> Result<PenReport, String> {
     next_matching(file, PenReport::decode)
 }
 
-fn next_matching<T>(file: &mut File, decode: fn(&[u8]) -> Option<T>) -> Result<T, String> {
+fn next_matching<T>(file: &mut impl Read, decode: fn(&[u8]) -> Option<T>) -> Result<T, String> {
     let mut bytes = [0; 512];
     loop {
         match file.read(&mut bytes) {

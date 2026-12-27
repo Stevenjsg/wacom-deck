@@ -117,6 +117,7 @@ pub fn listen(runtime: &Path, tx: &Sender) -> Result<(), String> {
     // Suscribirse antes de tomar la primera instantánea evita perder un cambio de foco.
     let stream =
         UnixStream::connect(root.join(".socket2.sock")).map_err(|e| format!("Eventos: {e}"))?;
+    let stream = wacom_deck_core::resume::SessionReader::new(stream);
     let window = current(&root).map_err(|e| format!("Ventana activa: {e}"))?;
     tx.send(Message::Focus(Some(window.class.clone())))
         .map_err(|e| e.to_string())?;

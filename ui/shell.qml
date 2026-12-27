@@ -1,10 +1,14 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 ShellRoot {
     Feed { id: model }
-    Overlay { feed: model }
+    LazyLoader {
+        active: model.available && Quickshell.screens.length > 0
+        component: Component { Overlay { feed: model } }
+    }
     Socket {
         id: socket
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/wacom-deck.sock"

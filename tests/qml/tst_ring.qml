@@ -85,6 +85,16 @@ Item {
             send(3, false, {read_only:true})
             verify(!notice.visible)
         }
+        function test_recreateAfterResume() {
+            send(2, false, {map_visible:true})
+            verify(feed.available && feed.showing)
+            send(2, false, {hyprland:false})
+            verify(!feed.available && !feed.showing)
+            send(2, false, {focus_id:3})
+            verify(feed.available && !feed.ringVisible)
+            send(2, false, {focus_id:3, map_visible:true})
+            verify(feed.showing)
+        }
         function test_cancelAndReconnect() {
             for (const change of [{connected:false}, {hyprland:false}, {profile:null},
                                    {focus_id:2}, {class:"other"}, {read_only:true}]) {
