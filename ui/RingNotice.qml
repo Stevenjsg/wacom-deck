@@ -24,13 +24,13 @@ Rectangle {
         x: 16; y: 14; width: 60; height: 60
         Repeater {
             objectName: "ringTicks"
-            model: 40
+            model: (notice.snapshot.total || 4) * 10
             delegate: Item {
                 required property int index
                 width: 60; height: 60
                 visible: index % 10 !== 0
                 // La PTH-660 empieza a las seis y avanza en sentido horario.
-                rotation: 180 + index * 9
+                rotation: 180 + index * 36 / (notice.snapshot.total || 4)
                 readonly property bool selected: Math.floor(index / 10) + 1 === notice.snapshot.mode
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -51,7 +51,7 @@ Rectangle {
     }
     Label {
         x: 94; y: 18; width: parent.width - x - 60
-        text: (notice.snapshot.profile || "") + "  ·  " + (notice.demo ? qsTr("Vista previa") : "Touch Ring")
+        text: (notice.snapshot.profile || "") + "  ·  " + (notice.demo ? qsTr("Vista previa") : notice.snapshot.device?.relative ? "Dial " + notice.snapshot.dial : "Touch Ring")
         font.pixelSize: 13
         color: Qt.alpha(notice.ink, 0.82)
     }

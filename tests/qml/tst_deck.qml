@@ -23,6 +23,17 @@ Item {
                 map_visible: true, center: false, buttons: buttons }
         }
 
+        function test_smallPad() {
+            const data = state()
+            data.buttons = data.buttons.slice(0,4)
+            data.device = {code:"CTL-4100",keys:4,modes:0}
+            data.total = 0
+            feed.update(JSON.stringify(data))
+            verify(feed.showing)
+            compare(card.buttons.length,4)
+            verify(!findChild(card,"ringMode").visible)
+            verify(card.implicitHeight < 320)
+        }
         function test_contactAndPress() {
             const data = state()
             data.buttons[2].touched = true

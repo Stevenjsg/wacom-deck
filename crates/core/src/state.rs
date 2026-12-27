@@ -43,6 +43,11 @@ impl State {
         releases
     }
 
+    pub fn select(&mut self, device: crate::model::Device) -> Vec<Action> {
+        self.pad = Some(PadReport::default());
+        self.engine.select(device)
+    }
+
     pub fn connect(&mut self, connected: bool) -> Vec<Action> {
         let releases = self.engine.reset();
         self.pad = connected.then(PadReport::default);
@@ -60,7 +65,7 @@ impl State {
     // Linux puede avanzar el LED al pulsar. Esperar a soltar permite
     // restaurarlo también tras una consulta larga sin cambio de modo.
     pub fn led_mode(&self) -> Option<u8> {
-        if !self.native || self.pad?.center {
+        if !self.native || !self.engine.device.verified() || self.pad?.center {
             return None;
         }
         self.engine.mode().map(|(number, _)| number as u8)
@@ -87,13 +92,39 @@ impl State {
             .map(quoted)
             .unwrap_or_else(|| "null".into());
         let pad = self.pad.unwrap_or_default();
+        let device = self.engine.device;
+        let dial = self.engine.dial;
+        write!(
+            out,
+            r#","device":{},"transport":"{}","dial":{},"experimental":{}"#,
+            device.model.json(),
+            device.bus(),
+            dial + 1,
+            !device.verified()
+        )
+        .unwrap();
         write!(out,r#","connected":{},"hyprland":{},"class":{},"map_visible":{},"center":{},"position":{}"#,
-            self.pad.is_some(),self.class.is_some(),class,self.engine.map_visible(),pad.center,
+            self.pad.is_some(),self.class.is_some(),class,self.engine.map_visible() || (self.engine.profile().is_some() && !device.raw() && pad.pressed!=0),if dial==0 {pad.center}else{pad.second},
             pad.ring.map(|v|v.to_string()).unwrap_or_else(||"null".into())).unwrap();
-        if let (Some(p), Some((number, m))) = (self.engine.profile(), self.engine.mode()) {
-            write!(out,r#","profile":{},"mode":{},"total":{},"label":{},"clockwise":{},"counterclockwise":{},"buttons":["#,
-                quoted(&p.name),number,p.modes.len(),quoted(&m.name),quoted(&m.clockwise),quoted(&m.counterclockwise)).unwrap();
-            for (i, b) in p.buttons.iter().enumerate() {
+        if let Some(p) = self.engine.profile() {
+            write!(out, r#","profile":{}"#, quoted(&p.name)).unwrap();
+            if let Some((number, m)) = self.engine.mode() {
+                write!(
+                    out,
+                    r#","mode":{},"total":{},"label":{},"clockwise":{},"counterclockwise":{}"#,
+                    number,
+                    self.engine.total(),
+                    quoted(&m.name),
+                    quoted(&m.clockwise),
+                    quoted(&m.counterclockwise)
+                )
+                .unwrap();
+            } else {
+                out.push_str(r#","mode":null,"total":0,"label":null"#);
+            }
+            out.push_str(r#","buttons":["#);
+            for i in 0..self.engine.key_count() {
+                let b = self.engine.assignment(i).unwrap();
                 if i != 0 {
                     out.push(',');
                 }

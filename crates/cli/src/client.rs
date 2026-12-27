@@ -7,7 +7,7 @@ use std::{
 
 const SUMMARY: &str = r#"
 "Hyprland · " + (if .hyprland then ((.class // "Sin ventana") | @json) else "Sin conexión" end),
-"Tableta · " + (if .connected then "Conectada" else "Desconectada" end),
+"Tableta · " + (if .connected then ((.device.code // "Conectada") + " " + (.transport // "")) else "Desconectada" end),
 "Perfil · " + (.profile // "Sin perfil"),
 "Atajos · " + (if .read_only then "Solo lectura" else "Rust (uinput)" end),
 (if .settings then "Espera · ExpressKeys \(.settings.expresskeys.hold_ms) ms · Centro \(.settings.ring.hold_ms) ms · Aviso \(.settings.ring.notification_ms) ms" else empty end),
@@ -19,7 +19,7 @@ const SUMMARY: &str = r#"
 const LIVE: &str = r#"
 def summary:
 [(if .hyprland then ((.class // "Sin ventana") | @json) else "Sin Hyprland" end),
-(if .connected then "USB" else "Sin tableta" end),
+(if .connected then ((.transport // "usb")|ascii_upcase) else "Sin tableta" end),
 (if .profile then "\(.profile) \(.mode)/\(.total) · \(.label)" else "Sin perfil" end),
 (if .map_visible then "Mapa" else empty end),
 (.buttons[] | select(.touched or .pressed) | "\(.number) · \(.name)"),

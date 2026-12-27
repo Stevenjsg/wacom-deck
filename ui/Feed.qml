@@ -21,7 +21,8 @@ QtObject {
         try {
             const data = JSON.parse(message)
             if (data.version !== 1 || !data.connected || !data.hyprland || !data.profile
-                    || !Array.isArray(data.buttons) || data.buttons.length !== 8) {
+                    || !Array.isArray(data.buttons) || !data.buttons.length || data.buttons.length > (data.device?.keys ?? 8)
+                    || (!data.device && data.buttons.length !== 8)) {
                 close()
                 return
             }
@@ -30,10 +31,10 @@ QtObject {
             if (showing) snapshot = data
 
             // El mapa contiene el modo. Una reconexión o un perfil nuevo no son pulsaciones.
-            const valid = data.read_only === false && data.total === 4
+            const valid = (data.read_only === false || data.experimental === true) && data.total >= 2 && data.total <= (data.device?.modes ?? 4)
                 && Number.isInteger(data.mode) && data.mode >= 1 && data.mode <= data.total
                 && typeof data.label === "string" && data.label.length > 0
-            if (showing || !valid || !previous || previous.profile !== data.profile
+            if (showing || !valid || !previous || previous.dial !== data.dial || previous.profile !== data.profile
                     || previous.class !== data.class || previous.focus_id !== data.focus_id) {
                 expiry.stop()
             } else if (previous.mode !== data.mode) {

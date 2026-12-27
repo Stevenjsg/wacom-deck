@@ -18,24 +18,28 @@ use std::{
     time::{Duration, Instant},
 };
 use wacom_deck_core::{config, state::State};
-use wacom_deck_core::{hid::PadReport, profiles::Profiles, usb};
+use wacom_deck_core::{hid::PadReport, input::Reader, model::Device, profiles::Profiles};
 
 enum Message {
     Client(UnixStream),
     Config(Profiles),
     Focus(Option<String>),
-    Pad(Option<PathBuf>),
+    Pad(Option<(PathBuf, Device)>),
     Report(PadReport, Instant),
 }
 type Sender = SyncSender<Message>;
 
 fn read_pad(tx: &Sender) -> Result<(), String> {
-    let (path, file) = usb::open_pad()?;
-    let mut file = wacom_deck_core::resume::SessionReader::new(file);
-    tx.send(Message::Pad(Some(path)))
+    let mut reader = Reader::open()?;
+    eprintln!(
+        "Pad conectado · {} · {}",
+        reader.device.model.code,
+        reader.device.bus()
+    );
+    tx.send(Message::Pad(Some((reader.path.clone(), reader.device))))
         .map_err(|e| e.to_string())?;
     loop {
-        let report = usb::next_report(&mut file)?;
+        let report = reader.report()?;
         tx.send(Message::Report(report, Instant::now()))
             .map_err(|e| e.to_string())?;
     }
@@ -93,6 +97,7 @@ fn serve(
     start: Instant,
 ) -> Result<(), String> {
     let mut led = None;
+    let mut emitting = keyboard.is_some();
     let mut clients: Vec<UnixStream> = Vec::new();
     let mut snapshot = state.snapshot();
     let now = || start.elapsed().as_millis() as u64;
@@ -139,12 +144,19 @@ fn serve(
                 actions
             }
             Ok(Message::Focus(class)) => state.focus(class),
-            Ok(Message::Pad(path)) => {
-                led = path
-                    .as_deref()
-                    .filter(|_| keyboard.is_some())
-                    .and_then(led::Sync::open);
-                state.connect(path.is_some())
+            Ok(Message::Pad(Some((path, device)))) => {
+                emitting = keyboard.is_some() && device.allowed();
+                state.set_native(emitting);
+                led = if emitting && device.verified() {
+                    led::Sync::open(&path)
+                } else {
+                    None
+                };
+                state.select(device)
+            }
+            Ok(Message::Pad(None)) => {
+                led = None;
+                state.connect(false)
             }
             Ok(Message::Report(report, at)) => {
                 state.report(report, at.duration_since(start).as_millis() as u64)
@@ -152,7 +164,7 @@ fn serve(
             Err(RecvTimeoutError::Timeout) => Vec::new(),
             Err(RecvTimeoutError::Disconnected) => return Err("Se interrumpió el servicio".into()),
         };
-        if let Some(output) = keyboard.as_mut() {
+        if emitting && let Some(output) = keyboard.as_mut() {
             output.send(&actions)?;
         }
         if let Some(sync) = led.as_mut() {
@@ -203,7 +215,7 @@ fn run() -> Result<(), String> {
     config::watch(config_path, initial, move |p| {
         reload.send(Message::Config(p)).is_ok()
     });
-    worker("USB", tx.clone(), read_pad, || Message::Pad(None));
+    worker("Pad", tx.clone(), read_pad, || Message::Pad(None));
     worker(
         "Hyprland",
         tx.clone(),

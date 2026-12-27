@@ -1,5 +1,42 @@
 # Compatibilidad con varias tabletas
 
+## Fase 6 · 2026-12-27
+
+El servicio selecciona un pad a la vez. Al desconectarlo, libera las teclas y vuelve a buscar. Solo la PTH-660 USB se ha probado físicamente. El resto del catálogo es experimental y arranca en modo de lectura incluso si está activa la salida nativa.
+
+| Modelo USB | Entrada prevista | Lector | Lápiz en el panel |
+| --- | --- | --- | --- |
+| PTH-660 | 8 teclas, anillo con 4 modos y contacto capacitivo | hidraw | Sí |
+| PTH-860 | Misma distribución, límites del lápiz propios | hidraw | Experimental |
+| PTH-460 | 6 teclas y un anillo de un modo | evdev | Sin monitor |
+| PTK670 | 8 teclas y dos diales de 3 modos | evdev | Sin monitor |
+| CTL-4100 | 4 teclas sin anillo | evdev | Sin monitor |
+
+El lápiz sigue funcionando bajo el controlador del sistema. Solo se sincronizan los LED en la PTH-660 USB. En evdev, la pulsación muestra el mapa. Comprueba los códigos y sentidos de giro reales con `wacom-deck watch` antes de habilitar los atajos. Actualiza la [regla de acceso](../README.md#permisos-usb) para los nuevos dispositivos.
+
+```bash
+wacom-deck devices
+wacom-deck devices --models
+wacom-deck devices --catalog
+WACOM_DECK_MODEL=CTL-4100 wacom-deck preview
+WACOM_DECK_MODEL=PTK670 wacom-deck simulate krita Docs/krita.toml dial2:1 dial1:center
+```
+
+En el editor elige una tableta y asigna las acciones del perfil a sus controles. El selector edita la distribución, sin forzar al servicio a cambiar de tableta. Se conservan las acciones sin equivalente. El perfil clásico mantiene sus ocho teclas y cuatro modos. Con `format = 2` en la raíz del TOML se admiten entre una y ocho teclas consecutivas y hasta dieciséis modos, incluido un perfil sin anillo. Los índices empiezan en uno. Ejemplo para un perfil clásico con una asignación parcial de botones y otra de diales en dos modelos diferentes.
+
+```toml
+[devices.CTL-4100]
+keys = [8, 3]
+
+[devices.PTK670]
+dial1 = [1, 2, 3]
+dial2 = [4, 3, 2]
+```
+
+Para autorizar el modelo solo después de comprobarlo, crea por ejemplo `touch "${XDG_CONFIG_HOME:-$HOME/.config}/wacom-deck/enable-PTH-860-usb"` y reinicia `wacom-deck.service`. Elimina ese archivo y reinicia para volver a solo lectura. Comprueba que no hay otro gestor de atajos activo.
+
+## Diseño inicial
+
 Propuesta del 23 de diciembre de 2026. La única combinación validada con hardware es la Intuos Pro M PTH-660 por USB. El objetivo inicial es que la misma instalación se adapte a la tableta conectada, manteniendo el editor y los perfiles actuales.
 
 ## Qué necesita saber el programa

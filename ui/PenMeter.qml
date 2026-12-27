@@ -137,6 +137,6 @@ Rectangle {
     }
     Label {
         x: 20; y: 325; font.pixelSize: 11
-        text: card.active ? "X " + card.sample.x + "    Y " + card.sample.y : "Wacom Deck  ·  Intuos Pro M"
+        text: card.active ? "X " + card.sample.x + "    Y " + card.sample.y : "Wacom Deck  ·  " + (card.sample.model || "Intuos Pro")
     }
 }

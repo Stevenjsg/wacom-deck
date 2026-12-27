@@ -2,6 +2,12 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-27 — Recuperación tras suspensión y catálogo de tabletas
+
+Se guardaron [INC-016 e INC-017](INCIDENCIAS.md#inc-016). La fase 5.1 renueva la entrada y el foco al reanudar, vuelve a crear la superficie del mapa y espera al socket de Wayland. Queda probar una suspensión real con Krita abierta.
+
+La [fase 6](06-modelos.md) incorpora cinco disposiciones, lectura evdev para tres de ellas, editor y asignaciones por modelo. Solo la PTH-660 USB emite atajos sin habilitar expresamente el modelo en modo nativo. Pasaron las pruebas de perfiles, simulación y QML.
+
 ## 2026-12-23 — Compatibilidad con otros modelos y revisión de la reanudación
 
 El usuario dibujó varias horas sin errores graves. Se documentó la [propuesta para admitir más tabletas](06-modelos.md) tras revisar el código y contrastar las fichas locales de libwacom. Se propone conservar la PTH-660 USB como referencia, validar primero la PTH-860 USB y probar diseños con botones y diales distintos.

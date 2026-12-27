@@ -33,6 +33,28 @@ Item {
             if (!text.length) keyClick(Qt.Key_Backspace)
             for (const c of text) keyClick(c)
         }
+        function test_modelLayouts() {
+            view.load({profiles:view.library.profiles,system:view.library.system,catalog:{
+                models:[{code:"CTL-4100",keys:4,dials:0,modes:0,relative:false},
+                    {code:"PTK670",keys:8,dials:2,modes:3,relative:true}]}})
+            compare(view.keyCount,4)
+            verify(!findChild(view,"page1").visible)
+            findChild(view,"assignKey0").activated(6)
+            compare(findChild(view,"buttonName0").text,"Tecla 7")
+            findChild(view,"tabletPicker").activated(1)
+            compare(view.keyCount,8)
+            view.go(1)
+            compare(view.modeCount,3)
+            findChild(view,"dialPicker").activated(1)
+            findChild(view,"assignMode0").activated(3)
+            compare(view.slot("dial2",0),3)
+            compare(view.slot("dial1",0),0)
+            view.save()
+            const data = JSON.parse(saved.signalArguments[0][1]).data
+            compare(data.devices["CTL-4100"].keys[0],7)
+            compare(data.devices.PTK670.dial2[0],4)
+            compare(data.ring.modes.length,4)
+        }
         function test_newProfile() {
             view.windowClasses = view.availableClasses([{class:"KRITA"}, {class:"inkscape"}, {class:"Inkscape"}, {class:""}])
             compare(view.windowClasses.join(","), "inkscape")

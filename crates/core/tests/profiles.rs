@@ -466,3 +466,49 @@ fn live_settings_survive_bad_saves_and_replaced_files() {
     state.focus(Some("other".into()));
     assert!(state.snapshot().contains(r#""notification_ms":950"#));
 }
+
+#[test]
+fn independent_dials_and_device_slots() {
+    use wacom_deck_core::model::Device;
+    let dir = Folder::new();
+    dir.write(
+        "a.toml",
+        &format!("{KRITA}\n[devices.PTK670]\ndial2 = [4,2,1]\nkeys=[3,1]\n"),
+    );
+    let mut e = Engine::new(Profiles::load(&dir.0).unwrap());
+    e.focus("krita");
+    let device = Device::identify("0003", "03f7").unwrap();
+    e.select(device);
+    assert_eq!(e.button(1, true), [Press("KEY_E".into())]);
+    assert_eq!(e.button(1, false), [Release("KEY_E".into())]);
+    e.dial_down(0, 0);
+    assert_eq!(e.dial_up(0, 100), [ModeChanged(2)]);
+    assert_eq!(e.mode_at(1).unwrap().1.name, "Capas");
+    assert_eq!(
+        e.turn(1, 1),
+        [Press("KEY_PAGEUP".into()), Release("KEY_PAGEUP".into())]
+    );
+    assert_eq!(e.mode_at(0).unwrap().0, 2);
+    e.select(Device::default());
+    assert_eq!(e.mode().unwrap().0, 1);
+    e.select(device);
+    assert_eq!(e.mode().unwrap().0, 2);
+}
+#[test]
+fn compact_profile_without_ring_releases_on_disconnect() {
+    use wacom_deck_core::model::Device;
+    let dir = Folder::new();
+    dir.write(
+        "a.toml",
+        &format!("format=2\n{}", KRITA.split("[buttons.5]").next().unwrap()),
+    );
+    let mut e = Engine::new(Profiles::load(&dir.0).unwrap());
+    e.focus("krita");
+    e.select(Device::identify("0003", "0374").unwrap());
+    assert_eq!(e.key_count(), 4);
+    assert_eq!(e.total(), 0);
+    assert!(e.mode().is_none());
+    assert!(e.button(5, true).is_empty());
+    assert_eq!(e.button(3, true), [Press("KEY_E".into())]);
+    assert_eq!(e.reset(), [Release("KEY_E".into())]);
+}

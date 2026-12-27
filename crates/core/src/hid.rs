@@ -6,6 +6,8 @@ pub struct PadReport {
     pub pressed: u8,
     pub contacts: u8,
     pub center: bool,
+    pub second: bool,
+    pub turns: [i32; 2],
     pub ring: Option<u8>,
 }
 
@@ -30,13 +32,14 @@ impl PadReport {
             contacts,
             center: buttons & 1 != 0,
             ring,
+            ..Default::default()
         })
     }
 
     /// Cada informe contiene el estado completo. Los contactos nunca inyectan teclas.
     pub fn apply(self, previous: Self, engine: &mut Engine, now: u64) -> Vec<Action> {
         let mut actions = engine.set_contacts(self.contacts, now);
-        for i in 0..8 {
+        for i in 0..engine.key_count() {
             let mask = 1 << i;
             if (self.pressed ^ previous.pressed) & mask != 0 {
                 actions.extend(engine.button(i + 1, self.pressed & mask != 0));
@@ -47,6 +50,18 @@ impl PadReport {
                 engine.center_down(now);
             } else {
                 actions.extend(engine.center_up(now));
+            }
+        }
+        if self.second != previous.second {
+            if self.second {
+                engine.dial_down(1, now)
+            } else {
+                actions.extend(engine.dial_up(1, now))
+            }
+        }
+        for (dial, steps) in self.turns.into_iter().enumerate() {
+            if steps != 0 {
+                actions.extend(engine.turn(dial, steps));
             }
         }
         if let Some(position) = self.ring {
@@ -81,7 +96,8 @@ mod tests {
                 pressed: 1,
                 contacts: 128,
                 center: true,
-                ring: Some(71)
+                ring: Some(71),
+                ..Default::default()
             })
         );
     }

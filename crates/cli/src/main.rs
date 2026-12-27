@@ -6,13 +6,14 @@ mod pen_control;
 use std::{env, fs, path::PathBuf, process::ExitCode};
 use wacom_deck_core::{
     engine::{Action, Engine},
+    model::{Device, Model},
     pads,
     profiles::Profiles,
 };
 
 const INVENTORY: &str = "/proc/bus/input/devices";
-const HELP: &str = "Wacom Deck · Intuos Pro M (PTH-660)
-Uso: wacom-deck devices
+const HELP: &str = "Wacom Deck · Tabletas gráficas
+Uso: wacom-deck devices [--catalog | --models]
      wacom-deck pen [--panel | --json] [--demo]
      wacom-deck led
      wacom-deck output rust|python
@@ -71,6 +72,25 @@ fn run(args: &[String]) -> Result<(), String> {
         ("preview", args) => return preview(args),
         ("pen", args) => return pen::run(args),
         ("devices", []) => return devices(),
+        ("devices", [flag]) if flag == "--models" => {
+            for model in wacom_deck_core::model::MODELS {
+                println!(
+                    "{} · {} · Teclas {} · Controles de giro {} · Modos {}",
+                    model.code,
+                    wacom_deck_core::model::description(*model)
+                        .as_deref()
+                        .unwrap_or("Wacom"),
+                    model.keys,
+                    model.dials,
+                    model.modes
+                );
+            }
+            return Ok(());
+        }
+        ("devices", [flag]) if flag == "--catalog" => {
+            println!("{}", wacom_deck_core::model::catalog());
+            return Ok(());
+        }
         ("led", []) => return led(),
         ("settings", [] | [_]) => {
             let profiles = Profiles::load(&wacom_deck_core::profile_dir()?)?;
@@ -111,6 +131,7 @@ fn run(args: &[String]) -> Result<(), String> {
         return Ok(());
     };
     let mut engine = Engine::new(profiles);
+    engine.select(simulated_device()?);
     engine.focus(class);
     if let Some(initial) = initial {
         return monitor::run(&mut engine, path, initial);
@@ -145,13 +166,17 @@ fn show_map(engine: &Engine) {
     };
     status(engine);
     println!("{} · ExpressKeys", profile.name);
-    for (i, b) in profile.buttons.iter().enumerate() {
+    for i in 0..engine.key_count() {
+        let b = engine.assignment(i).unwrap();
         let mark = if engine.contacts() & (1 << i) != 0 {
             "●"
         } else {
             " "
         };
         println!("{mark} {}  {} · {}", i + 1, b.name, b.keys.join(" + "));
+    }
+    if engine.total() == 0 {
+        return;
     }
     println!(
         "Touch Ring · Apoyar el dedo {} ms en una ExpressKey o mantener pulsado el centro {} ms",
@@ -182,7 +207,9 @@ fn render(engine: &Engine, actions: Vec<Action>) {
 }
 fn status(engine: &Engine) {
     if let (Some(p), Some((n, m))) = (engine.profile(), engine.mode()) {
-        println!("{} · {n}/4 · {}", p.name, m.name);
+        println!("{} · {n}/{} · {}", p.name, engine.total(), m.name);
+    } else if let Some(p) = engine.profile() {
+        println!("{} · ExpressKeys", p.name);
     } else {
         println!("Sin perfil · atajos suspendidos");
     }
@@ -197,7 +224,7 @@ fn simulate(engine: &mut Engine, event: &str, now: &mut u64) -> Result<Vec<Actio
         let n = number
             .parse::<usize>()
             .ok()
-            .filter(|n| (1..=8).contains(n))
+            .filter(|n| (1..=engine.key_count()).contains(n))
             .ok_or_else(invalid)?;
         let bit = 1 << (n - 1);
         let mask = if event.starts_with("touch:") {
@@ -206,6 +233,15 @@ fn simulate(engine: &mut Engine, event: &str, now: &mut u64) -> Result<Vec<Actio
             engine.contacts() & !bit
         };
         return Ok(engine.set_contacts(mask, *now));
+    }
+    for dial in 0..engine.device.model.dials {
+        if let Some(raw) = event.strip_prefix(&format!("dial{}:", dial + 1)) {
+            if raw == "center" {
+                engine.dial_down(dial, *now);
+                return Ok(engine.dial_up(dial, *now));
+            }
+            return Ok(engine.turn(dial, raw.parse().map_err(|_| invalid())?));
+        }
     }
     if event == "lift" {
         engine.lift();
@@ -237,7 +273,7 @@ fn simulate(engine: &mut Engine, event: &str, now: &mut u64) -> Result<Vec<Actio
         let n = n
             .parse()
             .ok()
-            .filter(|n| (1..=8).contains(n))
+            .filter(|n| (1..=engine.key_count()).contains(n))
             .ok_or_else(invalid)?;
         return Ok(engine.button(n, event.starts_with('+')));
     }
@@ -263,15 +299,38 @@ fn devices() -> Result<(), String> {
         fs::read_to_string(INVENTORY).map_err(|e| format!("No se pudo leer {INVENTORY}: {e}"))?;
     let mut devices = pads(&inventory).peekable();
     if devices.peek().is_none() {
-        println!("Linux no muestra ningún pad compatible con la PTH-660.");
+        println!("Linux no muestra ningún pad del catálogo de Wacom Deck.");
     }
     for pad in devices {
         println!(
-            "{} · 056a:{} · /dev/input/{}",
-            pad.name, pad.product, pad.event
+            "{} · {} · 056a:{} · {} · /dev/input/{} · Teclas {} · Controles de giro {} · {} · {}",
+            pad.name,
+            pad.device.model.code,
+            pad.product,
+            pad.device.bus(),
+            pad.event,
+            pad.device.model.keys,
+            pad.device.model.dials,
+            if pad.device.raw() { "hidraw" } else { "evdev" },
+            if pad.device.verified() {
+                "validado"
+            } else if pad.device.allowed() {
+                "experimental habilitado"
+            } else {
+                "experimental · solo lectura"
+            }
         );
     }
     Ok(())
+}
+
+fn simulated_device() -> Result<Device, String> {
+    let mut device = Device::default();
+    if let Ok(code) = env::var("WACOM_DECK_MODEL") {
+        device.model =
+            Model::find(&code).ok_or("Modelo desconocido. Consulta devices --catalog")?;
+    }
+    Ok(device)
 }
 
 fn preview(args: &[String]) -> Result<(), String> {
@@ -287,15 +346,21 @@ fn preview(args: &[String]) -> Result<(), String> {
     if profiles.find(class).is_none() {
         return Err(format!("Sin perfil para {class}"));
     }
+    let modes = profiles.find(class).unwrap().modes.len();
     let mut state = wacom_deck_core::state::State::new(profiles);
     state.focus(Some(class.to_owned()));
-    state.connect(true);
+    let device = simulated_device()?;
+    state.select(device);
     use wacom_deck_core::hid::PadReport;
     let sample = if ring {
         // El motor simulado solo produce JSON. No se abre el teclado ni el pad.
         state.set_native(true);
         let mut pairs = Vec::new();
-        for ms in 0..4 {
+        let total = device.model.modes.min(modes);
+        if total < 2 {
+            return Err("Este modelo no cambia de modo".into());
+        }
+        for ms in 0..total as u64 {
             state.report(
                 PadReport {
                     center: true,

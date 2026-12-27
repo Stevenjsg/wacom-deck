@@ -1,2 +1,6 @@
 # PTH-660 USB. Solo la interfaz 00 (pad y lápiz), no la 02 de gestos.
 SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="056a", ENV{ID_USB_MODEL_ID}=="0357", ENV{ID_USB_INTERFACE_NUM}=="00", TAG+="uaccess"
+# PTH-860 USB experimental. Solo interfaz 00.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ENV{ID_USB_VENDOR_ID}=="056a", ENV{ID_USB_MODEL_ID}=="0358", ENV{ID_USB_INTERFACE_NUM}=="00", TAG+="uaccess"
+# Para evdev solo se concede acceso al nodo Pad de estos productos USB.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Wacom * Pad", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="056a", ATTRS{id/product}=="0392|03dc|03f7|0374", TAG+="uaccess"

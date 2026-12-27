@@ -31,6 +31,7 @@ pub enum Event {
 pub struct Monitor {
     control: Option<(Child, ChildStdout)>,
     device: Option<File>,
+    pub source: wacom_deck_core::model::Device,
     enabled: Option<bool>,
     fallback: bool,
 }
@@ -74,6 +75,7 @@ impl Monitor {
         Ok(Self {
             control,
             device: None,
+            source: Default::default(),
             enabled: None,
             fallback,
         })
@@ -86,7 +88,9 @@ impl Monitor {
         let first = self.enabled.is_none();
         self.enabled = Some(enabled);
         self.device = if enabled {
-            Some(usb::open_pad()?.1)
+            let (_, file, source) = usb::open_pad()?;
+            self.source = source;
+            Some(file)
         } else {
             None
         };
@@ -99,7 +103,7 @@ impl Monitor {
                 return Err("Monitor desactivado en settings.toml (pen.enabled = false)".into());
             }
             self.set_enabled(true)?;
-            return usb::next_pen(self.device.as_mut().unwrap()).map(Event::Sample);
+            return usb::next_pen(self.device.as_mut().unwrap(), self.source).map(Event::Sample);
         }
         loop {
             let (_, output) = self.control.as_mut().unwrap();
@@ -142,7 +146,7 @@ impl Monitor {
                 if n == 0 {
                     return Err("Tableta desconectada".into());
                 }
-                if let Some(p) = PenReport::decode(&data[..n]) {
+                if let Some(p) = PenReport::decode_for(&data[..n], self.source) {
                     return Ok(Event::Sample(p));
                 }
             }
@@ -189,6 +193,7 @@ mod tests {
         let mut monitor = Monitor {
             control: Some(control),
             device: None,
+            source: Default::default(),
             enabled: None,
             fallback: true,
         };

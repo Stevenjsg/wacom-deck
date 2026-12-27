@@ -33,7 +33,29 @@ Rectangle {
     property bool busy: false
     property string problem: ""
     property string message: ""
-    readonly property var pages: ["ExpressKeys", "Touch Ring", "Perfil", "Ajustes globales", "Prueba de lápiz"]
+    readonly property var models: library?.catalog?.models ?? [{code:"PTH-660",keys:8,dials:1,modes:4,relative:false}]
+    property int modelIndex: 0
+    property int dialIndex: 0
+    readonly property var tabletModel: models[modelIndex] ?? models[0]
+    readonly property int keyCount: Math.min(tabletModel.keys, Object.keys(draft?.buttons ?? {}).length)
+    readonly property int modeCount: Math.min(tabletModel.modes, draft?.ring?.modes?.length ?? 0)
+    readonly property string dialKey: "dial" + (dialIndex+1)
+    function slot(group, index) {
+        return (draft?.devices?.[tabletModel.code]?.[group]?.[index] ?? index+1) - 1
+    }
+    function assign(group, index, value) {
+        const d = JSON.parse(JSON.stringify(draft))
+        if (!d.devices) d.devices = {}
+        if (!d.devices[tabletModel.code]) d.devices[tabletModel.code] = {}
+        const layout = d.devices[tabletModel.code]
+        const list = layout[group] ?? []
+        while (list.length <= index) list.push(list.length+1)
+        list[index] = value+1
+        layout[group] = list
+        draft = d
+        changed()
+    }
+    readonly property var pages: ["ExpressKeys", tabletModel.relative ? "Diales" : "Touch Ring", "Perfil", "Ajustes globales", "Prueba de lápiz"]
     readonly property var current: library ? (page === 3 ? library.system : library.profiles[profileIndex]) : null
     readonly property var defaults: library?.system.data ?? ({})
     signal saveRequested(string file, string request)
@@ -42,7 +64,9 @@ Rectangle {
     function load(data, selectedFile) {
         const previous = selectedFile || library?.profiles[profileIndex]?.file
         creating = false
+        const code = library ? tabletModel.code : data.catalog?.selected
         library = data
+        modelIndex = Math.max(0, models.findIndex(m => m.code === code))
         kritaState = data.krita ?? {point:data.kritaPoint}
         profileIndex = Math.max(0, data.profiles.findIndex(p => p.file === previous))
         reset()
@@ -84,6 +108,7 @@ Rectangle {
         creating = false
         draft = current ? JSON.parse(JSON.stringify(current.data)) : null
         dirty = false
+        if (page === 1 && modeCount === 0) page = 0
         highlight = -1
         problem = ""
         message = ""
@@ -304,6 +329,7 @@ Rectangle {
                     required property int index
                     required property string modelData
                     objectName: "page" + index
+                    visible: index !== 1 || (view.page === 3 ? view.tabletModel.dials > 0 : view.modeCount > 0)
                     readonly property bool selected: view.page === index
                     Layout.fillWidth: true
                     Layout.preferredHeight: 43
@@ -328,7 +354,7 @@ Rectangle {
             Item { Layout.fillHeight: true }
             Rectangle {
                 id: tablet
-                visible: view.height >= 604
+                visible: view.height >= 642
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 170; implicitHeight: 112; radius: 9
                 color: view.surface; border.color: view.line
@@ -338,17 +364,32 @@ Rectangle {
                     Caption { anchors.centerIn: parent; color: view.soft; text: "+" }
                 }
                 Repeater {
-                    model: 8
+                    model: view.tabletModel.keys
                     delegate: Rectangle {
                         required property int index
-                        x: 11; y: 13 + index * 8 + (index >= 4 ? 25 : 0)
+                        x: view.tabletModel.relative ? 27 + Math.floor(index/4)*82 + [0,14,0,-14][index%4] : !view.tabletModel.dials ? 36 + index*28 : 11
+                        y: view.tabletModel.relative ? [6,17,28,17][index%4] : !view.tabletModel.dials ? 6 : 13 + index*8 + (index >= view.tabletModel.keys/2 ? 25 : 0)
                         width: 11; height: 5; radius: 1
                         color: view.page === 0 && view.highlight === index ? view.accent : view.line
                     }
                 }
-                Rectangle { x: 6; y: 46; width: 21; height: 21; radius: 11; color: "transparent"; border.color: view.page === 1 ? view.accent : view.soft }
+                Rectangle { visible: view.tabletModel.dials === 1; x: 6; y: 46; width: 21; height: 21; radius: 11; color: "transparent"; border.color: view.page === 1 ? view.accent : view.soft }
             }
-            Caption { Layout.alignment: Qt.AlignHCenter; text: "Intuos Pro M   ·   PTH-660"; color: view.soft; font.pixelSize: 12 }
+            ThemePicker {
+                objectName: "tabletPicker"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                model: view.models.map(m => m.code)
+                currentIndex: view.modelIndex
+                enabled: !view.busy && view.page < 3
+                Accessible.name: "Modelo para editar"
+                onActivated: index => {
+                    view.dialIndex = 0
+                    view.modelIndex = index
+                    view.highlight = -1
+                    if (!view.modeCount && view.page === 1) view.go(0)
+                }
+            }
         }
     }
     ColumnLayout {
@@ -363,8 +404,8 @@ Rectangle {
         Caption {
             Layout.fillWidth: true
             color: view.soft
-            text: ["Escribe los atajos con + entre las teclas. Por ejemplo, Ctrl + Z.",
-                "Asigna una tecla por sentido. Un paso mayor requiere más giro.",
+            text: ["Elige una acción por número. Los nombres y atajos se comparten entre modelos.",
+                view.tabletModel.relative ? "Cada dial conserva su modo. Un paso físico equivale a una acción." : "Asigna una tecla por sentido. Un paso mayor requiere más giro.",
                 view.creating ? "Copia de " + view.current.data.profile.name + ". Revisa los atajos antes de crear el perfil." : "Deja un tiempo vacío para heredar el ajuste global.",
                 "Estos valores se aplican a todos los perfiles sin ajuste propio.",
                 "Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones."][view.page]
@@ -393,19 +434,26 @@ Rectangle {
             spacing: 12
             RowLayout {
                 spacing: 14
-                Caption { Layout.preferredWidth: 34; text: "N.º"; color: view.soft; font.pixelSize: 12 }
+                Caption { Layout.preferredWidth: 118; text: "Tecla   ·   Acción"; color: view.soft; font.pixelSize: 12 }
                 Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: "Función"; color: view.soft; font.pixelSize: 12 }
                 Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: "Atajo"; color: view.soft; font.pixelSize: 12 }
             }
             Repeater {
-                model: 8
+                model: view.keyCount
                 delegate: RowLayout {
                     id: keyRow
                     required property int index
-                    readonly property var button: view.draft?.buttons?.[index + 1]
+                    readonly property var button: view.draft?.buttons?.[view.slot("keys",index) + 1]
                     Layout.fillWidth: true
                     spacing: 14
                     NumberTag { number: keyRow.index + 1 }
+                    ThemePicker {
+                        objectName: "assignKey" + keyRow.index
+                        Layout.preferredWidth: 70
+                        model: Object.keys(view.draft?.buttons ?? {}).map((_,i) => String(i+1))
+                        currentIndex: view.slot("keys",keyRow.index)
+                        onActivated: i => view.assign("keys",keyRow.index,i)
+                    }
                     Field {
                         objectName: "buttonName" + keyRow.index
                         mark: keyRow.index
@@ -432,9 +480,17 @@ Rectangle {
         id: ringPage
         ColumnLayout {
             spacing: 12
+            ThemePicker {
+                objectName: "dialPicker"
+                visible: view.tabletModel.dials > 1
+                Layout.preferredWidth: 200
+                model: ["Dial izquierdo","Dial derecho"]
+                currentIndex: view.dialIndex
+                onActivated: i => {view.dialIndex=i;view.highlight=-1}
+            }
             RowLayout {
                 spacing: 10
-                Item { implicitWidth: 34 }
+                Item { implicitWidth: 114 }
                 Repeater {
                     model: ["Función", "↻  Horario", "↺  Antihorario", "Paso"]
                     delegate: Caption {
@@ -447,13 +503,20 @@ Rectangle {
                 }
             }
             Repeater {
-                model: 4
+                model: view.modeCount
                 delegate: RowLayout {
                     id: modeRow
                     required property int index
-                    readonly property var mode: view.draft?.ring?.modes?.[index]
+                    readonly property var mode: view.draft?.ring?.modes?.[view.slot(view.dialKey,index)]
                     spacing: 10
                     NumberTag { number: modeRow.index + 1 }
+                    ThemePicker {
+                        objectName: "assignMode" + modeRow.index
+                        Layout.preferredWidth: 70
+                        model: (view.draft?.ring?.modes ?? []).map((_,i) => String(i+1))
+                        currentIndex: view.slot(view.dialKey,modeRow.index)
+                        onActivated: i => view.assign(view.dialKey,modeRow.index,i)
+                    }
                     Field {
                         mark: modeRow.index; Layout.preferredWidth: 185
                         text: modeRow.mode?.name ?? ""
@@ -470,6 +533,7 @@ Rectangle {
                         }
                     }
                     Field {
+                        enabled: !view.tabletModel.relative
                         objectName: "step" + modeRow.index
                         mark: modeRow.index; Layout.fillWidth: false; Layout.preferredWidth: 66
                         validator: IntValidator { bottom: 1; top: 72 }
@@ -484,8 +548,8 @@ Rectangle {
                 RingNotice {
                     snapshot: {
                         const index = Math.max(0, view.highlight)
-                        return {mode: index + 1, total: 4, revision: view.revision,
-                            profile: view.draft?.profile?.name, label: view.draft?.ring?.modes?.[index]?.name}
+                        return {mode: index + 1, total: view.modeCount, revision: view.revision, device: view.tabletModel, dial:view.dialIndex+1,
+                            profile: view.draft?.profile?.name, label: view.draft?.ring?.modes?.[view.slot(view.dialKey,index)]?.name}
                     }
                     surface: view.surface; ink: view.ink; accent: view.accent
                 }
@@ -493,7 +557,7 @@ Rectangle {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: view.soft
-                    text: "Selecciona un campo para ver su cuadrante. El paso admite valores de 1 a 72."
+                    text: view.tabletModel.relative ? "Elige la acción de cada modo para este dial." : "Selecciona un campo para ver su sector. El paso admite valores de 1 a 72."
                 }
             }
         }

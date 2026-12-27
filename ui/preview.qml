@@ -25,9 +25,10 @@ ShellRoot {
                 model.update(preview.frames[step++])
                 return
             }
-            if (step === 16) {
+            const end = JSON.parse(preview.frames[0]).buttons.length * 2
+            if (step === end) {
                 model.close()
-            } else if (step > 16) {
+            } else if (step > end) {
                 Qt.quit()
             } else {
                 const data = JSON.parse(preview.frames[0])

@@ -7,18 +7,28 @@ use std::{
 };
 
 pub fn device() -> Result<PathBuf, String> {
+    raw_device().map(|(path, _)| path)
+}
+pub fn raw_device() -> Result<(PathBuf, crate::model::Device), String> {
     let entries = fs::read_dir("/sys/class/hidraw")
         .map_err(|e| format!("No se puede consultar hidraw: {e}"))?;
+    let mut found = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| e.to_string())?;
         let root = entry.path().join("device");
         let Ok(info) = fs::read_to_string(root.join("uevent")) else {
             continue;
         };
-        if !info
-            .lines()
-            .any(|line| line == "HID_ID=0003:0000056A:00000357")
-        {
+        let Some(id) = info.lines().find_map(|line| line.strip_prefix("HID_ID=")) else {
+            continue;
+        };
+        let Some((bus, product)) = id.split_once(":0000056A:0000") else {
+            continue;
+        };
+        let Some(device) = crate::model::Device::identify(bus, product) else {
+            continue;
+        };
+        if !device.raw() || !device.selected() {
             continue;
         }
         let descriptor = fs::read(root.join("report_descriptor")).map_err(|e| e.to_string())?;
@@ -27,14 +37,18 @@ pub fn device() -> Result<PathBuf, String> {
             0x85, 0x11, 0x09, 0x39, 0xa1, 0x00, 0x1a, 0x10, 0x09, 0x2a, 0x17, 0x09,
         ];
         if descriptor.windows(pad.len()).any(|w| w == pad) {
-            return Ok(PathBuf::from("/dev").join(entry.file_name()));
+            found.push((PathBuf::from("/dev").join(entry.file_name()), device));
         }
     }
-    Err("No se encontró el pad USB de la PTH-660 (056a:0357) en hidraw".into())
+    found.sort_by_key(|(path, device)| (!device.verified(), path.clone()));
+    found
+        .into_iter()
+        .next()
+        .ok_or_else(|| "No se encontró una Intuos Pro compatible en hidraw".into())
 }
 
-pub fn open_pad() -> Result<(PathBuf, File), String> {
-    let path = device()?;
+pub fn open_pad() -> Result<(PathBuf, File, crate::model::Device), String> {
+    let (path, dev) = raw_device()?;
     let file = File::open(&path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
             format!("Sin permiso para leer {}. Consulta «Permisos USB» en README.md para instalar la regla 70-wacom-deck.rules. Ejecuta Cargo sin sudo.", path.display())
@@ -42,18 +56,21 @@ pub fn open_pad() -> Result<(PathBuf, File), String> {
             format!("No se puede abrir {} en modo lectura: {e}", path.display())
         }
     })?;
-    Ok((path, file))
+    Ok((path, file, dev))
 }
 
 pub fn next_report(file: &mut impl Read) -> Result<PadReport, String> {
     next_matching(file, PadReport::decode)
 }
 
-pub fn next_pen(file: &mut impl Read) -> Result<PenReport, String> {
-    next_matching(file, PenReport::decode)
+pub fn next_pen(file: &mut impl Read, device: crate::model::Device) -> Result<PenReport, String> {
+    next_matching(file, |data| PenReport::decode_for(data, device))
 }
 
-fn next_matching<T>(file: &mut impl Read, decode: fn(&[u8]) -> Option<T>) -> Result<T, String> {
+fn next_matching<T>(
+    file: &mut impl Read,
+    decode: impl Fn(&[u8]) -> Option<T>,
+) -> Result<T, String> {
     let mut bytes = [0; 512];
     loop {
         match file.read(&mut bytes) {

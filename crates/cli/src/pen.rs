@@ -8,7 +8,7 @@ use std::{
 use wacom_deck_core::pen::{PRESSURE_MAX, PenReport};
 
 const HELP: &str = "Uso: wacom-deck pen [--panel | --json] [--demo]
-Lectura de la PTH-660 USB. Ctrl+C para terminar.
+Lectura de la PTH-660 y PTH-860. Ctrl+C para terminar.
 --panel  Indicador flotante sobre el lienzo
 --json   Una muestra por línea al cambiar los valores
 --demo   Secuencia simulada sin acceder al dispositivo";
@@ -112,7 +112,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
         }
         let text = if json {
-            p.json()
+            p.json_for(device.as_ref().map(|m| m.source).unwrap_or_default())
         } else {
             summary(p, interactive)
         };

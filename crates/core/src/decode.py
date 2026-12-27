@@ -53,15 +53,27 @@ def settings(doc, profile=False):
 
 
 def decode(doc):
-    table(doc, ("profile", "buttons", "ring"), "TOML", ("expresskeys", "pen"))
+    table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "devices", "format"))
+    if "format" in doc and (type(doc["format"]) is not int or doc["format"] != 2):
+        raise ValueError("format debe ser 2")
+    if "format" not in doc and (len(doc["buttons"]) != 8 or len(doc.get("ring", {}).get("modes", [])) != 4):
+        raise ValueError("El perfil clásico requiere ocho botones y cuatro modos")
+    if doc.get("format") == 2:
+        ring = doc.setdefault("ring", {})
+        if not isinstance(ring, dict):
+            raise ValueError("ring debe ser una tabla")
+        ring.setdefault("button", "BTN_8")
+        ring.setdefault("modes", [])
     settings(doc, profile=True)
     profile = doc["profile"]
     table(profile, ("name", "applications"), "profile")
     emit("profile.name", profile["name"])
     strings("profile.applications", profile["applications"])
     buttons = doc["buttons"]
-    table(buttons, "12345678", "buttons")
-    for number in "12345678":
+    numbers = [str(n+1) for n in range(len(buttons))]
+    table(buttons, numbers, "buttons")
+    print(len(numbers))
+    for number in numbers:
         button = buttons[number]
         path = f"buttons.{number}"
         table(button, ("name", "keys"), path)
@@ -78,6 +90,19 @@ def decode(doc):
         emit(path + ".step", mode["step"], int)
         for key in ("clockwise", "counterclockwise"):
             emit(path + "." + key, mode[key])
+
+    devices = doc.get("devices", {})
+    if not isinstance(devices, dict):
+        raise ValueError("devices debe ser una tabla")
+    print(len(devices))
+    for code, layout in devices.items():
+        emit("devices",code)
+        table(layout, (), code, ("keys", "dial1", "dial2"))
+        for k in ("keys", "dial1", "dial2"):
+            indexes = array(layout.get(k, []), k)
+            print(len(indexes))
+            for idx in indexes:
+                emit(k,idx,int)
 
 
 try:

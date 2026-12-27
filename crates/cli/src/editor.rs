@@ -25,6 +25,7 @@ fn read(dir: &Path) -> Result<(), String> {
         .arg(profiles.settings.json())
         .arg(Profiles::settings_path(dir))
         .arg(krita::read(dir))
+        .arg(wacom_deck_core::model::catalog())
         .args(Profiles::files(dir)?)
         .output()
         .map_err(|e| e.to_string())?;

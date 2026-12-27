@@ -1,14 +1,17 @@
-//! Identificación del pad y motor de perfiles para la Intuos Pro M.
+//! Identificación del pad y motor de perfiles para las tabletas compatibles.
 
 pub mod config;
 pub mod engine;
 pub mod hid;
+pub mod input;
+pub mod model;
 pub mod pen;
 pub mod profiles;
 pub mod resume;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Pad<'a> {
+    pub device: model::Device,
     pub name: &'a str,
     pub product: &'a str,
     pub event: &'a str,
@@ -22,9 +25,10 @@ fn parse_pad(block: &str) -> Option<Pad<'_>> {
             .find_map(|part| part.strip_prefix(key))
     };
     let product = value("Product=")?;
-    if !value("Vendor=")?.eq_ignore_ascii_case("056a") || !matches!(product, "0357" | "0360") {
+    if !value("Vendor=")?.eq_ignore_ascii_case("056a") {
         return None;
     }
+    let device = model::Device::identify(value("Bus=")?, product)?;
     // El lápiz y el panel táctil comparten los identificadores del pad.
     let name = field("N: Name=")?.trim_matches('"');
     if !name.ends_with(" Pad") {
@@ -36,6 +40,7 @@ fn parse_pad(block: &str) -> Option<Pad<'_>> {
             .is_some_and(|n| n.parse::<u32>().is_ok())
     })?;
     Some(Pad {
+        device,
         name,
         product,
         event,
@@ -64,6 +69,7 @@ mod tests {
         assert_eq!(
             pads(&inventory).collect::<Vec<_>>(),
             [Pad {
+                device: model::Device::default(),
                 name: "Wacom Intuos Pro M Pad",
                 product: "0357",
                 event: "event12"
@@ -73,7 +79,7 @@ mod tests {
 
     #[test]
     fn recognizes_second_product() {
-        assert_eq!(pads(&PAD.replace("0357", "0360")).count(), 1);
+        assert_eq!(pads(&PAD.replace("0357", "0358")).count(), 1);
     }
 
     #[test]

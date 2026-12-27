@@ -1,0 +1,168 @@
+//! Capacidades por combinación de producto y transporte. Los códigos de control
+//! corresponden a las fichas de libwacom. Un modelo reconocido puede ser experimental.
+use std::{env, fs};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Model {
+    pub code: &'static str,
+    pub usb: &'static [&'static str],
+    pub keys: usize,
+    pub dials: usize,
+    pub modes: usize,
+    pub relative: bool,
+    pub pen: Option<(u32, u32)>,
+}
+pub const M: Model = Model {
+    code: "PTH-660",
+    usb: &["0357"],
+    keys: 8,
+    dials: 1,
+    modes: 4,
+    relative: false,
+    pen: Some((44800, 29600)),
+};
+pub const MODELS: &[Model] = &[
+    M,
+    Model {
+        code: "PTH-860",
+        usb: &["0358"],
+        pen: Some((62200, 43200)),
+        ..M
+    },
+    Model {
+        code: "PTH-460",
+        usb: &["0392", "03dc"],
+        keys: 6,
+        modes: 1,
+        pen: None,
+        ..M
+    },
+    Model {
+        code: "PTK670",
+        usb: &["03f7"],
+        dials: 2,
+        modes: 3,
+        relative: true,
+        pen: None,
+        ..M
+    },
+    Model {
+        code: "CTL-4100",
+        usb: &["0374"],
+        keys: 4,
+        dials: 0,
+        modes: 0,
+        pen: None,
+        ..M
+    },
+];
+impl Model {
+    pub fn find(code: &str) -> Option<Self> {
+        MODELS
+            .iter()
+            .copied()
+            .find(|m| m.code.eq_ignore_ascii_case(code))
+    }
+    pub fn json(self) -> String {
+        format!(
+            r#"{{"code":"{}","keys":{},"dials":{},"modes":{},"relative":{}}}"#,
+            self.code, self.keys, self.dials, self.modes, self.relative
+        )
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Device {
+    pub model: Model,
+    pub bluetooth: bool,
+}
+impl Default for Device {
+    fn default() -> Self {
+        Self {
+            model: M,
+            bluetooth: false,
+        }
+    }
+}
+impl Device {
+    pub fn identify(bus: &str, product: &str) -> Option<Self> {
+        if bus != "0003" {
+            return None;
+        }
+        MODELS
+            .iter()
+            .find(|m| m.usb.iter().any(|id| product.eq_ignore_ascii_case(id)))
+            .map(|m| Self {
+                model: *m,
+                bluetooth: false,
+            })
+    }
+    pub fn bus(self) -> &'static str {
+        if self.bluetooth { "bluetooth" } else { "usb" }
+    }
+    pub fn raw(self) -> bool {
+        self.model.pen.is_some()
+    }
+    pub fn verified(self) -> bool {
+        self == Self::default()
+    }
+    pub fn allowed(self) -> bool {
+        self.verified()
+            || crate::profile_dir().is_ok_and(|dir| {
+                dir.with_file_name(format!("enable-{}-{}", self.model.code, self.bus()))
+                    .is_file()
+            })
+    }
+    pub fn selected(self) -> bool {
+        env::var("WACOM_DECK_MODEL")
+            .map_or(true, |code| self.model.code.eq_ignore_ascii_case(&code))
+    }
+}
+pub fn detected() -> Option<Model> {
+    if let Ok(code) = env::var("WACOM_DECK_MODEL") {
+        return Model::find(&code);
+    }
+    let inventory = fs::read_to_string("/proc/bus/input/devices").ok()?;
+    crate::pads(&inventory)
+        .map(|p| p.device.model)
+        .min_by_key(|m| m.code != M.code)
+}
+/// Usar la ficha instalada solo para metadatos. El lector requiere un ID admitido.
+pub fn description(model: Model) -> Option<String> {
+    let entries = fs::read_dir("/usr/share/libwacom").ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|s| s != "tablet") {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(path) else {
+            continue;
+        };
+        if text
+            .lines()
+            .any(|l| l.strip_prefix("ModelName=") == Some(model.code))
+            && text
+                .lines()
+                .filter_map(|line| line.strip_prefix("DeviceMatch="))
+                .flat_map(|line| line.split(';'))
+                .any(|id| {
+                    id.strip_prefix("usb|056a|")
+                        .is_some_and(|id| model.usb.contains(&id))
+                })
+        {
+            return text
+                .lines()
+                .find_map(|l| l.strip_prefix("Name=").map(str::to_owned));
+        }
+    }
+    None
+}
+pub fn catalog() -> String {
+    format!(
+        r#"{{"selected":"{}","models":[{}]}}"#,
+        detected().unwrap_or(M).code,
+        MODELS
+            .iter()
+            .map(|m| m.json())
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}

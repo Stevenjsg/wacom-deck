@@ -65,12 +65,19 @@ pub struct Mode {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct Layout {
+    pub keys: Vec<usize>,
+    pub dials: [Vec<usize>; 2],
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct Profile {
     pub name: String,
     pub applications: Vec<String>,
-    pub buttons: [Button; 8],
+    pub buttons: Vec<Button>,
     pub settings: Settings,
-    pub modes: [Mode; 4],
+    pub modes: Vec<Mode>,
+    pub layouts: BTreeMap<String, Layout>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -266,7 +273,11 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
     let name = fields.text("profile.name")?;
     let applications = fields.list("profile.applications")?;
     let mut buttons = Vec::new();
-    for i in 1..=8 {
+    let count = fields.number::<usize>("buttons")?;
+    if !(1..=8).contains(&count) {
+        return Err("Se admiten de 1 a 8 botones".into());
+    }
+    for i in 1..=count {
         let name = fields.text(&format!("buttons.{i}.name"))?;
         let keys = fields.list(&format!("buttons.{i}.keys"))?;
         let mut seen = HashSet::new();
@@ -281,11 +292,12 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
     if fields.text("ring.button")? != "BTN_8" {
         return Err("ring.button debe ser BTN_8".into());
     }
-    if fields.number::<usize>("ring.modes")? != 4 {
-        return Err("ring.modes requiere cuatro modos".into());
+    let count = fields.number::<usize>("ring.modes")?;
+    if count > 16 {
+        return Err("Máximo de 16 modos".into());
     }
     let mut modes = Vec::new();
-    for i in 0..4 {
+    for i in 0..count {
         let path = format!("ring.modes[{i}]");
         let name = fields.text(&format!("{path}.name"))?;
         let step = fields.number(&format!("{path}.step"))?;
@@ -299,11 +311,44 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
             counterclockwise: fields.key(&format!("{path}.counterclockwise"))?,
         });
     }
+    let mut layouts = BTreeMap::new();
+    for _ in 0..fields.number::<usize>("devices")? {
+        let code = fields.text("devices")?;
+        let model = crate::model::Model::find(&code)
+            .filter(|m| m.code == code)
+            .ok_or("Modelo desconocido en devices")?;
+        let mut indexes = |size: usize, limit: usize| -> Result<Vec<usize>, String> {
+            let n = fields.number::<usize>("devices")?;
+            if n > size {
+                return Err(format!("Demasiados controles en {code}"));
+            }
+            (0..n)
+                .map(|_| {
+                    let v = fields.number::<usize>("devices")?;
+                    if v == 0 || v > limit {
+                        return Err(format!("Asignación fuera de rango en {code}"));
+                    }
+                    Ok(v - 1)
+                })
+                .collect()
+        };
+        let keys = indexes(model.keys, buttons.len())?;
+        let first = indexes(model.modes, modes.len())?;
+        let second = indexes(if model.dials > 1 { model.modes } else { 0 }, modes.len())?;
+        layouts.insert(
+            code,
+            Layout {
+                keys,
+                dials: [first, second],
+            },
+        );
+    }
     Ok(Profile {
         name,
         applications,
-        buttons: buttons.try_into().unwrap(),
+        buttons,
         settings,
-        modes: modes.try_into().unwrap(),
+        modes,
+        layouts,
     })
 }

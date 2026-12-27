@@ -22,6 +22,10 @@ pub struct PenReport {
 
 impl PenReport {
     pub fn decode(data: &[u8]) -> Option<Self> {
+        Self::decode_for(data, crate::model::Device::default())
+    }
+    pub fn decode_for(data: &[u8], device: crate::model::Device) -> Option<Self> {
+        let (max_x, max_y) = device.model.pen?;
         if data.len() != 27 || data[0] != 0x10 {
             return None;
         }
@@ -38,8 +42,8 @@ impl PenReport {
         let pressure = u16::from_le_bytes([data[8], data[9]]);
         let tilt_x = data[10] as i8;
         let tilt_y = data[11] as i8;
-        if x > X_MAX
-            || y > Y_MAX
+        if x > max_x
+            || y > max_y
             || pressure > PRESSURE_MAX
             || data[16] > 63
             || !(-64..=63).contains(&tilt_x)
@@ -68,6 +72,11 @@ impl PenReport {
     }
 
     pub fn json(self) -> String {
+        self.json_for(crate::model::Device::default())
+    }
+    pub fn json_for(self, device: crate::model::Device) -> String {
+        let (max_x, max_y) = device.model.pen.unwrap_or((X_MAX, Y_MAX));
+        let code = device.model.code;
         let tool = if !self.in_range {
             "null"
         } else if self.eraser {
@@ -84,7 +93,7 @@ impl PenReport {
             r#""x":null,"y":null,"tilt_x":null,"tilt_y":null,"distance":null"#.into()
         };
         format!(
-            r#"{{"version":1,"proximity":{},"in_range":{},"tool":{tool},"contact":{},"button":{},"pressure":{},"pressure_max":{PRESSURE_MAX},"percent":{:.2},"x_max":{X_MAX},"y_max":{Y_MAX},{axes}}}"#,
+            r#"{{"version":1,"proximity":{},"in_range":{},"tool":{tool},"contact":{},"button":{},"pressure":{},"pressure_max":{PRESSURE_MAX},"percent":{:.2},"model":"{code}","x_max":{max_x},"y_max":{max_y},{axes}}}"#,
             self.proximity,
             self.in_range,
             self.contact,

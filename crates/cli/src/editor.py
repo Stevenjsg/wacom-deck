@@ -48,7 +48,7 @@ def patch():
             lines.append(emit(key, value) + newline)
 
     for line in text.splitlines(keepends=True):
-        header = re.match(r'^\s*\[+(\w+(?:\.\w+)*)\]+\s*(?:#.*)?$', line)
+        header = re.match(r'^\s*\[+([\w-]+(?:\.[\w-]+)*)\]+\s*(?:#.*)?$', line)
         if header:
             finish()
             group = tuple(header[1].split("."))
@@ -99,7 +99,7 @@ try:
         config["data"] = json.loads(sys.argv[2])
         krita = json.loads(sys.argv[4])
         print(json.dumps(dict(system=config, krita=krita, kritaPoint=krita.get("point"),
-                              profiles=[item(p) for p in sys.argv[5:]]), ensure_ascii=False))
+                              catalog=json.loads(sys.argv[5]), profiles=[item(p) for p in sys.argv[6:]]), ensure_ascii=False))
     else:
         patch()
 except (ValueError, KeyError, TypeError, IndexError, OSError, AttributeError) as error:

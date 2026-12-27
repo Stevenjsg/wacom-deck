@@ -15,7 +15,10 @@ Rectangle {
     readonly property color contrastInk: 0.299 * accent.r + 0.587 * accent.g + 0.114 * accent.b > 0.56 ? "#111111" : "#ffffff"
     readonly property var buttons: snapshot.buttons || []
     implicitWidth: 386
-    implicitHeight: 502
+    readonly property int splitAt: Math.ceil(buttons.length / 2)
+    readonly property bool hasRing: snapshot.total !== 0
+    readonly property int ringTop: 84 + splitAt * 39
+    implicitHeight: 118 + buttons.length * 39 + (hasRing ? 72 : 0)
     color: surface
     border.color: line
 
@@ -85,7 +88,7 @@ Rectangle {
             readonly property bool contact: !!button.touched
             readonly property color labelColor: down ? deck.contrastInk : deck.ink
             objectName: "button" + (index + 1)
-            x: 12; y: 73 + index * 39 + (index >= 4 ? 72 : 0)
+            x: 12; y: 73 + index * 39 + (deck.hasRing && index >= deck.splitAt ? 72 : 0)
             width: deck.width - 24; height: 38
             color: down ? deck.accent : contact ? deck.mix(deck.surface, deck.accent, 0.14) : deck.surface
             Behavior on color { ColorAnimation { duration: 70 } }
@@ -127,7 +130,8 @@ Rectangle {
     }
 
     Item {
-        x: 19; y: 240; width: 50; height: 50
+        visible: deck.hasRing
+        x: 19; y: deck.ringTop; width: 50; height: 50
         Rectangle {
             anchors.fill: parent; radius: 25
             color: deck.raised
@@ -162,18 +166,19 @@ Rectangle {
     }
     Label {
         objectName: "ringMode"
-        x: 83; y: 245; width: deck.width - 104
-        text: deck.snapshot.read_only === false && deck.snapshot.label
+        visible: deck.hasRing
+        x: 83; y: deck.ringTop+5; width: deck.width - 104
+        text: (deck.snapshot.read_only === false || deck.snapshot.experimental) && deck.snapshot.label
             ? deck.snapshot.label + "  ·  " + deck.snapshot.mode + "/" + deck.snapshot.total
             : "Touch Ring"
         font.bold: true
         font.pixelSize: 14
     }
-    Label { x: 83; y: 267; text: qsTr("Pulsa el centro para cambiar de modo"); color: deck.dim; font.pixelSize: 13 }
-    Rectangle { x: 20; y: 467; width: parent.width - 40; height: 1; color: deck.line }
+    Label { visible: deck.hasRing; x: 83; y: deck.ringTop + 27; text: deck.snapshot.device?.relative ? "Dial " + deck.snapshot.dial : deck.snapshot.total === 1 ? "Touch Ring" : qsTr("Pulsa el centro para cambiar de modo"); color: deck.dim; font.pixelSize: 13 }
+    Rectangle { x: 20; y: deck.height - 35; width: parent.width - 40; height: 1; color: deck.line }
     Label {
-        x: 21; y: 467; height: 35
-        text: "INTUOS PRO M"
+        x: 21; y: deck.height - 35; height: 35
+        text: deck.snapshot.device?.code ?? "INTUOS PRO M"
         font.pixelSize: 10
         font.letterSpacing: 1.4
         font.bold: true
@@ -182,7 +187,7 @@ Rectangle {
     Label {
         anchors.right: parent.right
         anchors.rightMargin: 22
-        y: 467; height: 35
+        y: deck.height - 35; height: 35
         text: deck.demo ? qsTr("Vista previa") : deck.buttons.some(b => b.pressed) ? qsTr("Pulsación") : deck.buttons.some(b => b.touched) ? qsTr("Contacto") : qsTr("ExpressKeys")
         font.pixelSize: 12
         color: deck.dim

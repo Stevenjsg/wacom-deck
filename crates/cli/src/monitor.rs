@@ -3,7 +3,7 @@ use std::{
     sync::mpsc::{self, RecvTimeoutError},
     time::{Duration, Instant},
 };
-use wacom_deck_core::usb::{next_report, open_pad};
+use wacom_deck_core::input::Reader;
 use wacom_deck_core::{config, engine::Engine, hid::PadReport, profiles::Profiles};
 
 enum Update {
@@ -19,8 +19,12 @@ pub fn run(
     engine
         .profile()
         .ok_or("El monitor necesita una clase con perfil")?;
-    let (path, mut file) = open_pad()?;
-    println!("{} · Solo lectura · Ctrl+C para terminar", path.display());
+    let mut reader = Reader::open()?;
+    engine.select(reader.device);
+    println!(
+        "{} · Solo lectura · Ctrl+C para terminar",
+        reader.path.display()
+    );
     status(engine);
     let start = Instant::now();
     let (tx, rx) = mpsc::sync_channel(64);
@@ -31,7 +35,9 @@ pub fn run(
     // El lector se bloquea en hidraw sin impedir que venza la espera del mapa.
     std::thread::spawn(move || {
         loop {
-            let item = next_report(&mut file).map(|report| Update::Pad(report, start.elapsed()));
+            let item = reader
+                .report()
+                .map(|report| Update::Pad(report, start.elapsed()));
             let failed = item.is_err();
             if tx.send(item).is_err() || failed {
                 return;
@@ -71,6 +77,9 @@ pub fn run(
             let actions = engine.tick(elapsed.as_millis() as u64);
             render(engine, actions);
         }
+        if report.second != last.second || report.turns != [0, 0] {
+            println!("Centro 2 · {} · Pasos {:?}", report.second, report.turns);
+        }
         if report.center != last.center {
             println!(
                 "Centro · {}",
@@ -83,7 +92,7 @@ pub fn run(
                 None => println!("Anillo · dedo levantado"),
             }
         }
-        for i in 0..8 {
+        for i in 0..engine.key_count() {
             if (report.pressed ^ last.pressed) & (1 << i) != 0 {
                 println!(
                     "Botón {} · {}",
