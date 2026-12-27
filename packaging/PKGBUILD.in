@@ -1,5 +1,5 @@
 pkgname=wacom-deck
-pkgver=1.0.0rc1
+pkgver=1.0.0rc2
 pkgrel=1
 pkgdesc='Perfiles y mapas de controles Wacom para Hyprland'
 arch=('x86_64')

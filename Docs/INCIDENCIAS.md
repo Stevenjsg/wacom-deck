@@ -61,7 +61,9 @@ Reiniciar `wacom-deck.service`, enfocar el lienzo de Krita y comprobar que el ma
 
 **2026-12-27.** Al principio el repositorio no existía y el cliente gh no podía conectar con api.github.com. Después se verificó la existencia del repositorio público, se configuró el remoto y se incorporó el archivo de exclusiones del commit inicial. La primera escritura devolvió 403 porque el conector solo tenía acceso a una selección de repositorios. El paquete local funciona de forma independiente. Queda verificar el contenido publicado y la entrega preliminar.
 
-**2026-12-27 — Código publicado.** Tras conceder acceso al conector se publicaron las fases en [main](https://github.com/Stevenjsg/wacom-deck) con el commit inicial intacto. Los 85 archivos de [a772302](https://github.com/Stevenjsg/wacom-deck/commit/a772302efb6eb088428bcf710808d2159c29382a) coinciden con la candidata. El acceso de escritura del conector está resuelto. Queda la [entrega preliminar](08-entrega.md#publicar-la-candidata) porque el conector carece de operaciones para etiquetas y Releases y la terminal no resuelve los dominios de GitHub.
+**2026-12-27 — Código publicado.** Tras conceder acceso al conector se publicaron las fases en [main](https://github.com/Stevenjsg/wacom-deck) con el commit inicial intacto. Los 85 archivos de [a772302](https://github.com/Stevenjsg/wacom-deck/commit/a772302efb6eb088428bcf710808d2159c29382a) coinciden con la candidata. El acceso de escritura del conector está resuelto. Queda la [entrega preliminar](08-entrega.md#publicar-una-versión) porque el conector carece de operaciones para etiquetas y Releases y la terminal no resuelve los dominios de GitHub.
+
+**2026-12-28 — Resuelta.** La candidata 1.0.0-rc.1 figura como versión preliminar en GitHub Releases. El script de publicación admite ya las versiones siguientes.
 
 <a id="inc-018"></a>
 ## 2026-12-27 — INC-018 · La terminal muestra los modos originales al reasignar un dial

@@ -1,4 +1,4 @@
-# Fase 8 · Wacom Deck 1.0.0-rc.1
+# Fase 8 · Wacom Deck 1.0.0-rc.2
 
 Esta candidata permite probar la recuperación tras suspensión y ampliar la validación a otras tabletas. La PTH-660 USB es el modelo de referencia. Los demás lectores siguen en pruebas. La versión requiere Linux, Hyprland y Quickshell. En Arch se incluye una receta para x86_64.
 
@@ -12,12 +12,12 @@ Desde la carpeta `target/dist` de la compilación local ejecuta lo siguiente.
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo pacman -U ./wacom-deck-1.0.0rc1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./wacom-deck-1.0.0rc2-1-x86_64.pkg.tar.zst
 ```
 
 ### Compilación con la receta de la entrega
 
-Coloca el archivo fuente `wacom-deck-1.0.0rc1.tar.gz`, `PKGBUILD` y `SHA256SUMS.public` en la misma carpeta. Con las herramientas de base-devel instaladas, revisa la receta y compila sin sudo.
+Coloca el archivo fuente `wacom-deck-1.0.0rc2.tar.gz`, `PKGBUILD` y `SHA256SUMS.public` en la misma carpeta. Con las herramientas de base-devel instaladas, revisa la receta y compila sin sudo.
 
 ```bash
 sha256sum -c SHA256SUMS.public
@@ -52,16 +52,16 @@ Si no usas el emisor anterior y ya tienes permiso de sesión sobre `/dev/uinput`
 
 Desde un clon Git, `./packaging/release.sh` compila HEAD en un directorio temporal con makepkg y Cargo sin descargas. También acepta una revisión. Genera el archivo fuente, la receta con la suma SHA-256, el paquete y el manifiesto en `target/dist/`. Comprueba los binarios y las rutas de los paneles en una instalación extraída. El archivo `packaging/PKGBUILD.in` es la plantilla de la receta.
 
-## Publicar la candidata
+## Publicar una versión
 
-El código de [1.0.0-rc.1](https://github.com/Stevenjsg/wacom-deck/tree/a772302efb6eb088428bcf710808d2159c29382a) ya está en el historial público. Puedes compilarlo desde un clon con `./packaging/release.sh a772302efb6e`.
-
-Para crear la versión preliminar desde el repositorio de trabajo original se necesitan la rama local `public`, la etiqueta local `v1.0.0-rc.1`, los archivos de `target/dist/` generados desde esa etiqueta y una sesión de gh autenticada con acceso de escritura. Si necesitas regenerar esos archivos, usa `./packaging/release.sh v1.0.0-rc.1` en ese repositorio.
+Actualiza la versión en los tres `Cargo.toml`, `Cargo.lock` y `packaging/PKGBUILD.in`, y escribe las novedades en `packaging/release-notes.md`. Después del commit, crea la etiqueta, genera los archivos y publica con una sesión de gh autenticada con acceso de escritura.
 
 ```bash
-./packaging/publish.sh Stevenjsg/wacom-deck a772302efb6e
+git tag -a v1.0.0-rc.2 -m 'Wacom Deck 1.0.0-rc.2'
+./packaging/release.sh v1.0.0-rc.2
+./packaging/publish.sh Stevenjsg/wacom-deck
 ```
 
-El segundo argumento identifica la revisión de GitHub que se va a etiquetar. El script comprueba la cuenta, la visibilidad, el correo de privacidad del historial local y las sumas. Verifica que la revisión pertenezca a main y que su árbol coincida exactamente con la candidata. Así se conservan los commits posteriores de documentación y mantenimiento. Los identificadores de los commits locales y públicos son distintos porque el historial público conserva el commit inicial de GitHub.
+El script comprueba la cuenta, la visibilidad y las sumas. El contenido de `main` en GitHub debe coincidir con una revisión local. Encima se añaden solo los commits posteriores, uno a uno, con la dirección de correo privada de GitHub. Por eso los identificadores locales y públicos son distintos. Si `main` tiene cambios ajenos o la etiqueta ya existe, no se publica nada. Las versiones `-rc` se marcan como preliminares.
 
-La versión preliminar distribuye el código y la receta verificable. El binario creado en el equipo de desarrollo se reserva para uso local porque sus metadatos de Arch incluyen el inventario de paquetes de ese equipo.
+La entrega pública distribuye el código y la receta verificable. El binario creado en el equipo de desarrollo se reserva para uso local porque sus metadatos de Arch incluyen el inventario de paquetes de ese equipo.

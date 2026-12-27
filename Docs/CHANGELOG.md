@@ -2,6 +2,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-28 — Versión 1.0.0-rc.2
+
+Se preparó la segunda candidata con las mejoras de Bluetooth. El script de publicación deja de estar limitado a la rc.1. Añade a GitHub los commits nuevos por separado y con el correo privado, y rechaza etiquetas repetidas o cambios ajenos en `main`. La prueba simulada cubre esos casos. Se cerró [INC-019](INCIDENCIAS.md#inc-019) y se ordenaron las fases 9 y 10. Consulta la [entrega](08-entrega.md).
+
 ## 2026-12-28 — Corte de datos al pulsar el centro por Bluetooth
 
 Una captura con btmon mostró que el cambio automático del LED detiene los informes de la PTH-660 cerca de un segundo, también los del lápiz. La regla de udev desactiva ese avance por Bluetooth y el LED queda fijo. El usuario comprobó el cambio a mano con 36 pulsaciones correctas de 36. La espera de fábrica de `[bluetooth] hold_ms` pasa de 1300 a 500 ms ([INC-022](INCIDENCIAS.md#inc-022)). Pasaron 67 pruebas de Rust, 34 comprobaciones Qt, siete scripts y la verificación de la regla. El usuario instaló la regla y se comprobó que se aplica sola al reconectar. Se cerró INC-022. Se anotaron dos cortes seguidos en [INC-023](INCIDENCIAS.md#inc-023).

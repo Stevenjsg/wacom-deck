@@ -1,6 +1,6 @@
 # Desarrollo y migración
 
-## Fases a 27 de diciembre de 2026
+## Fases a 28 de diciembre de 2026
 
 | Fase | Entrega |
 | --- | --- |
@@ -8,10 +8,10 @@
 | 5 | [Editor y ajustes de Krita](05-editor.md). El usuario completó varias horas de dibujo. |
 | 5.1 | Recuperación tras suspender y espera de Wayland. Falta repetir [INC-016](INCIDENCIAS.md#inc-016) y [INC-017](INCIDENCIAS.md#inc-017) en una sesión real. |
 | 6 | [Cinco modelos USB](06-modelos.md) y perfiles por disposición. La PTH-660 es la referencia física. |
-| 7 | [Bluetooth experimental](07-bluetooth.md) con informes sintéticos de pad y lápiz. |
-| 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Sigue pendiente la entrega en GitHub Releases. |
-
-Los menús radiales y la publicación en AUR quedan como mejoras opcionales.
+| 7 | [Bluetooth experimental](07-bluetooth.md). Comprobado en la PTH-660. Siguen abiertos sus apagados en [INC-023](INCIDENCIAS.md#inc-023). |
+| 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Las versiones preliminares están en [GitHub Releases](https://github.com/Stevenjsg/wacom-deck/releases). |
+| 9 | Menús radiales. Siguiente fase. |
+| 10 | Publicación en AUR. Pendiente. |
 
 ## Hitos
 

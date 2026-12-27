@@ -2,7 +2,7 @@
 
 Consulta las asignaciones de tu tableta Wacom mientras dibujas en Hyprland. Wacom Deck selecciona el perfil según la ventana activa, muestra el mapa de ExpressKeys y avisa al cambiar de modo del anillo o de los diales. Incluye editor gráfico, monitor de presión y una integración opcional con Krita.
 
-**1.0.0-rc.1** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
+**1.0.0-rc.2** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
 
 ## Primeros pasos
 
