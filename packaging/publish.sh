@@ -7,7 +7,7 @@ tag=v1.0.0-rc.1
 ref=refs/tags/$tag
 [[ $repo =~ ^[A-Za-z0-9-]+/wacom-deck$ ]]
 rev=$(git rev-parse --verify "$ref^{commit}")
-[[ $(git rev-parse public) == "$rev" ]]
+git merge-base --is-ancestor "$rev" public
 # Evitar publicar el correo de los commits de trabajo.
 emails=$(git log --format='%ae%n%ce' "$rev" | sort -u)
 [[ $emails =~ ^[A-Za-z0-9+-]+@users\.noreply\.github\.com$ ]] || {
@@ -29,7 +29,19 @@ github_git() {
 }
 github_git fetch --no-tags "$url" refs/heads/main
 head=$(git rev-parse FETCH_HEAD)
-if ! git diff --quiet "$head" "$rev"; then
+# main puede haber avanzado desde la entrega. Con una revisión explícita,
+# solo se etiqueta el commit publicado si su contenido coincide byte a byte.
+published=${2:-}
+if [[ -n "$published" ]]; then
+    [[ $published =~ ^[0-9a-f]{7,40}$ ]]
+    candidate=$(git rev-parse --verify "$published^{commit}")
+    if ! git merge-base --is-ancestor "$candidate" "$head" ||
+       ! git diff --quiet "$candidate" "$rev"; then
+        echo 'La revisión indicada no pertenece a main o difiere de la entrega.' >&2
+        exit 1
+    fi
+    github_git push "$url" "$candidate:$ref"
+elif ! git diff --quiet "$head" "$rev"; then
     # Solo se une automáticamente una rama inicial que contenga el mismo .gitignore.
     if [[ $(git ls-tree -r --name-only "$head") != .gitignore ]] ||
        ! git diff --quiet "$head" "$rev" -- .gitignore; then
@@ -38,8 +50,10 @@ if ! git diff --quiet "$head" "$rev"; then
     fi
     head=$(git -c user.email="$emails" -c user.name="$owner" commit-tree "$rev^{tree}" \
         -p "$head" -p "$rev" -m 'Integra las fases de Wacom Deck en main')
+    github_git push --atomic "$url" "$head:refs/heads/main" "$head:$ref"
+else
+    github_git push "$url" "$head:$ref"
 fi
-github_git push --atomic "$url" "$head:refs/heads/main" "$head:$ref"
 # .BUILDINFO del paquete local enumera los paquetes del equipo de compilación.
 # La entrega pública solo incluye el código y la receta con suma verificada.
 cd "$dir"

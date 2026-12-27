@@ -2,6 +2,12 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-27 — Código publicado en GitHub y revisión de la candidata
+
+Se publicaron los commits por fase en [Stevenjsg/wacom-deck](https://github.com/Stevenjsg/wacom-deck) conservando el commit inicial. Se verificó el árbol completo de [a772302](https://github.com/Stevenjsg/wacom-deck/commit/a772302efb6eb088428bcf710808d2159c29382a) frente a la candidata local. Se actualizó [INC-019](INCIDENCIAS.md#inc-019). Queda crear la etiqueta remota y la versión preliminar desde una conexión con acceso a GitHub Releases.
+
+Pasaron 59 pruebas de Rust, 32 comprobaciones de Qt y siete scripts. La prueba de publicación verifica además que se puede etiquetar la revisión ya comprobada sin alterar los cambios posteriores de main y que se rechaza una revisión con contenido diferente.
+
 ## 2026-12-27 — Repositorio público y conservación del commit inicial
 
 Se comprobó la visibilidad de [Stevenjsg/wacom-deck](https://github.com/Stevenjsg/wacom-deck), se configuró origin y se conservó el .gitignore del repositorio. La publicación encontró una restricción de acceso del conector en [INC-019](INCIDENCIAS.md#inc-019). El séptimo script de integración comprueba en un remoto local que se conserva el historial y que cualquier cambio independiente impide publicar.

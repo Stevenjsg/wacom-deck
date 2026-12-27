@@ -52,3 +52,14 @@ git push -q "$tmp/remote.git" HEAD:main
 if bash packaging/publish.sh Test/wacom-deck >"$tmp/log" 2>&1; then exit 1; fi
 grep -q 'cambios adicionales' "$tmp/log"
 test ! -e "$HOME/published"
+# La entrega ya está en el historial remoto, seguida de un commit independiente.
+release=$(git --git-dir="$tmp/remote.git" rev-parse v1.0.0-rc.1)
+git --git-dir="$tmp/remote.git" tag -d v1.0.0-rc.1 >/dev/null
+latest=$(git rev-parse HEAD)
+if bash packaging/publish.sh Test/wacom-deck "$latest" >"$tmp/log" 2>&1; then exit 1; fi
+grep -q 'difiere de la entrega' "$tmp/log"
+test ! -e "$HOME/published"
+bash packaging/publish.sh Test/wacom-deck "$release"
+test -e "$HOME/published"
+test "$(git --git-dir="$tmp/remote.git" rev-parse main)" = "$latest"
+test "$(git --git-dir="$tmp/remote.git" rev-parse v1.0.0-rc.1)" = "$release"

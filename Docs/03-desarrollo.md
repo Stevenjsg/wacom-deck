@@ -9,7 +9,7 @@
 | 5.1 | Recuperación tras suspender y espera de Wayland. Falta repetir [INC-016](INCIDENCIAS.md#inc-016) y [INC-017](INCIDENCIAS.md#inc-017) en una sesión real. |
 | 6 | [Cinco modelos USB](06-modelos.md) y perfiles por disposición. La PTH-660 es la referencia física. |
 | 7 | [Bluetooth experimental](07-bluetooth.md) con informes sintéticos de pad y lápiz. |
-| 8 | [Versión candidata y paquete de Arch](08-entrega.md). Publicación pública pendiente de conexión a GitHub. |
+| 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Sigue pendiente la entrega en GitHub Releases. |
 
 La batería, los menús radiales y la publicación en AUR quedan como mejoras opcionales.
 
