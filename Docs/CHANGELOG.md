@@ -2,6 +2,14 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-28 — Corte por Bluetooth durante el uso
+
+Se analizó el corte de las 00:38:38. El editor se abrió 34 s después, así que no lo causó. La tableta estaba en uso, lo que descarta la inactividad en este caso. Se anotó en [INC-023](INCIDENCIAS.md#inc-023) y se preparó una captura del siguiente corte. Una captura del corte siguiente, a las 00:41:48, muestra el centro del anillo mantenido 3 s, el gesto de emparejamiento de la tableta. El corte se repitió a las 00:43:04 con el mismo gesto y el mismo intervalo. Otro corte, a las 00:44:26, llegó sin ningún informe y no se explica por ese gesto. A petición del usuario, mantener el centro por Bluetooth deja de abrir el mapa y muestra un aviso para soltarlo, también sin perfil. Pasaron 77 pruebas de Rust, 41 comprobaciones Qt y siete scripts. Una prueba del usuario confirmó otra causa: la tableta se apaga sola unos 17 s después de conectar si no se usa. Se incluyó en el mismo commit que el menú radial. Falta probar el aviso en la tableta.
+
+## 2026-12-28 — Fase 9 · Menú radial
+
+Una ExpressKey puede abrir un [menú radial](09-menu-radial.md) de dos a ocho acciones por perfil. Se elige con el anillo o los diales y se ejecuta al soltar. El centro cancela. Se añadieron la página del editor, `wacom-deck preview --menu` y el menú en `status`, `watch`, `monitor` y `simulate`. El editor ya puede retirar secciones completas de un perfil. Pasaron 75 pruebas de Rust, 40 comprobaciones Qt y siete scripts, y el panel se abrió en la sesión con datos simulados. Queda la prueba con la tableta. Se publicó antes la [1.0.0-rc.2](https://github.com/Stevenjsg/wacom-deck/releases/tag/v1.0.0-rc.2), que no incluye el menú.
+
 ## 2026-12-28 — Versión 1.0.0-rc.2
 
 Se preparó la segunda candidata con las mejoras de Bluetooth. El script de publicación deja de estar limitado a la rc.1. Añade a GitHub los commits nuevos por separado y con el correo privado, y rechaza etiquetas repetidas o cambios ajenos en `main`. La prueba simulada cubre esos casos. Se cerró [INC-019](INCIDENCIAS.md#inc-019) y se ordenaron las fases 9 y 10. Consulta la [entrega](08-entrega.md).

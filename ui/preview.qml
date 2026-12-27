@@ -4,7 +4,8 @@ import Quickshell
 ShellRoot {
     id: preview
     readonly property var frames: Quickshell.env("WACOM_DECK_PREVIEW").trim().split("\n")
-    readonly property bool ring: frames.length > 1
+    readonly property bool menu: Quickshell.env("WACOM_DECK_PREVIEW_KIND") === "menu"
+    readonly property bool ring: !menu && frames.length > 1
     Feed { id: model }
     Overlay { feed: model; demo: true }
     Timer {
@@ -16,6 +17,11 @@ ShellRoot {
         repeat: true
         property int step: 0
         onTriggered: {
+            if (preview.menu) {
+                if (step < preview.frames.length) model.update(preview.frames[step++])
+                else Qt.quit()
+                return
+            }
             if (preview.ring) {
                 if (step >= preview.frames.length) {
                     Qt.quit()

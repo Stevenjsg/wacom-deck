@@ -13,7 +13,8 @@ const SUMMARY: &str = r#"
 "Atajos · " + (if .read_only then "Solo lectura" else "Rust (uinput)" end),
 (if .settings then "Espera · ExpressKeys \(.settings.expresskeys.hold_ms) ms · Centro \((if .transport == "bluetooth" then .settings.bluetooth.hold_ms else null end) // .settings.ring.hold_ms) ms · Aviso \(.settings.ring.notification_ms) ms" else empty end),
 (if .mode then (if .device.relative then "Dial \(.dial)" else "Touch Ring" end) + " · \(.mode)/\(.total) · \(.label)" else empty end),
-(if .map_visible then "Mapa visible" else empty end)
+(if .map_visible then "Mapa visible" else empty end),
+(if .center_warning then "Suelta el centro · La tableta se va a desconectar" else empty end)
 "#;
 
 // Comparar la línea visible permite conservar las transiciones completas en --json.
@@ -24,6 +25,8 @@ def summary:
 (if .battery then "Batería \(.battery.percent) %" + (if .battery.charging then " (cargando)" else "" end) else empty end),
 (if .mode then "\(.profile) " + (if .device.relative then "Dial \(.dial) · " else "" end) + "\(.mode)/\(.total) · \(.label)" elif .profile then .profile else "Sin perfil" end),
 (if .map_visible then "Mapa" else empty end),
+(if .center_warning then "Suelta el centro" else empty end),
+(if .menu then "Menú · " + (if .menu.selected then .menu.items[.menu.selected - 1].name else "Sin elegir" end) else empty end),
 (.buttons[] | select(.touched or .pressed) | "\(.number) · \(.name)"),
 (if .position != null then "Anillo \(.position)" else empty end)] | join(" · ");
 foreach ((., inputs) | summary) as $line
@@ -162,6 +165,11 @@ mod tests {
             );
             assert!(render(SUMMARY, &data).contains(&format!("Centro {expected} ms")));
         }
+        let held = r#"{"connected":true,"center_warning":true,"buttons":[]}"#;
+        assert!(render(LIVE, held).contains("Suelta el centro"));
+        let menu =
+            r#"{"menu":{"selected":2,"items":[{"name":"A"},{"name":"Guardar"}]},"buttons":[]}"#;
+        assert!(render(LIVE, menu).contains("Menú · Guardar"));
         let battery = r#"{"connected":true,"battery":{"percent":18,"charging":true},"buttons":[]}"#;
         assert!(render(SUMMARY, battery).contains("Batería · 18 % · Cargando"));
         assert!(render(LIVE, battery).contains("Batería 18 % (cargando)"));

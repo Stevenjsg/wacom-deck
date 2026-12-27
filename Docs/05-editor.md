@@ -26,6 +26,10 @@ El editor genera el nombre del archivo a partir del nombre del perfil y añade u
 
 El orden de los modos sigue los LED físicos desde abajo a la izquierda, en sentido horario. En **Touch Ring**, selecciona un campo para ver su cuadrante. Escribe una única tecla por sentido y un paso de 1 a 72. Un paso de 6 requiere recorrer seis posiciones para activar la tecla. Un valor mayor reduce el número de acciones por vuelta.
 
+## Menú radial
+
+En **Menú radial** puedes asignar a una ExpressKey un menú de dos a ocho acciones que se recorre con el anillo o los diales. Consulta la [guía del menú](09-menu-radial.md).
+
 ## Perfil y ajustes globales
 
 En **Perfil** puedes cambiar el nombre, las clases de ventana y los tiempos de la aplicación. Para identificar una clase, ejecuta `wacom-deck watch` y enfoca la ventana deseada. Escribe las clases separadas por comas. Un campo de tiempo vacío hereda el global. Para el monitor del lápiz, elige la opción Global si quieres heredar su estado.

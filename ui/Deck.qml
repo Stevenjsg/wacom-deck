@@ -122,7 +122,7 @@ Rectangle {
                 anchors.rightMargin: 12
                 height: parent.height
                 width: Math.min(148, implicitWidth)
-                text: (row.button.keys || []).map(k => deck.keyName(k)).join(" + ")
+                text: row.button.menu ? qsTr("Mantener") : (row.button.keys || []).map(k => deck.keyName(k)).join(" + ")
                 horizontalAlignment: Text.AlignRight
                 font.family: "monospace"
                 font.pixelSize: 12

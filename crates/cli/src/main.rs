@@ -20,7 +20,7 @@ Uso: wacom-deck init | --version
      wacom-deck output rust|python
      wacom-deck status [--json]
      wacom-deck watch [--json]
-     wacom-deck preview [--ring] [CLASE] [--json]
+     wacom-deck preview [--ring|--menu] [CLASE] [--json]
      wacom-deck edit
      wacom-deck settings [CLASE]
      wacom-deck profiles [RUTA]
@@ -178,7 +178,9 @@ fn run(args: &[String]) -> Result<(), String> {
         let mut now = 0;
         for event in events {
             let previous = (engine.contacts(), engine.map_visible());
+            let before = engine.menu().map(|(_, selected)| selected);
             let actions = simulate(&mut engine, event, &mut now)?;
+            show_menu(&engine, before);
             render(&engine, actions);
             if previous.1 && engine.map_visible() && previous.0 != engine.contacts() {
                 show_map(&engine);
@@ -204,7 +206,19 @@ fn show_map(engine: &Engine) {
         } else {
             " "
         };
+        if engine.opens_menu(i) {
+            println!("{mark} {}  Menú radial", i + 1);
+            continue;
+        }
         println!("{mark} {}  {} · {}", i + 1, b.name, b.keys.join(" + "));
+    }
+    if let Some(menu) = &profile.menu
+        && (0..engine.key_count()).any(|i| engine.opens_menu(i))
+    {
+        println!("Menú radial");
+        for (i, item) in menu.items.iter().enumerate() {
+            println!("{}  {} · {}", i + 1, item.name, item.keys.join(" + "));
+        }
     }
     if engine.total() == 0 {
         return;
@@ -238,6 +252,18 @@ fn show_map(engine: &Engine) {
                 );
             }
         }
+    }
+}
+
+fn show_menu(engine: &Engine, before: Option<Option<usize>>) {
+    let current = engine.menu();
+    if current.map(|(_, selected)| selected) == before {
+        return;
+    }
+    match current {
+        Some((menu, Some(i))) => println!("Menú · {} · {}", i + 1, menu.items[i].name),
+        Some((_, None)) => println!("Menú abierto"),
+        None => println!("Menú cerrado"),
     }
 }
 
@@ -387,24 +413,54 @@ fn simulated_device() -> Result<Device, String> {
 
 fn preview(args: &[String]) -> Result<(), String> {
     let ring = args.first().is_some_and(|s| s == "--ring");
-    let args = &args[usize::from(ring)..];
+    let menu = args.first().is_some_and(|s| s == "--menu");
+    let args = &args[usize::from(ring || menu)..];
     let json = args.last().is_some_and(|s| s == "--json");
     let class = match &args[..args.len() - usize::from(json)] {
         [] => "krita",
         [class] => class.as_str(),
-        _ => return Err("Uso: wacom-deck preview [--ring] [CLASE] [--json]".into()),
+        _ => return Err("Uso: wacom-deck preview [--ring|--menu] [CLASE] [--json]".into()),
     };
     let profiles = Profiles::load(&wacom_deck_core::profile_dir()?)?;
     if profiles.find(class).is_none() {
         return Err(format!("Sin perfil para {class}"));
     }
-    let modes = profiles.find(class).unwrap().modes.len();
+    let profile = profiles.find(class).unwrap();
+    let modes = profile.modes.len();
+    let sectors = profile.menu.as_ref().map_or(0, |m| m.items.len());
     let mut state = wacom_deck_core::state::State::new(profiles);
     state.focus(Some(class.to_owned()));
     let device = simulated_device()?;
     state.select(device);
     use wacom_deck_core::hid::{Battery, PadReport};
-    let sample = if ring {
+    let sample = if menu {
+        let key = state.menu_key().ok_or(
+            "El perfil no tiene un menú radial para este modelo. Configúralo en wacom-deck edit",
+        )?;
+        let held = PadReport {
+            pressed: 1 << key,
+            ..Default::default()
+        };
+        state.report(held, 0);
+        let mut frames = state.snapshot();
+        for i in 0..sectors {
+            let report = if device.model.relative {
+                PadReport {
+                    turns: [1, 0],
+                    ..held
+                }
+            } else {
+                PadReport {
+                    ring: Some(((18 + i * 72 / sectors) % 72) as u8),
+                    ..held
+                }
+            };
+            state.report(report, 0);
+            frames += &state.snapshot();
+        }
+        state.report(PadReport::default(), 0);
+        frames + &state.snapshot()
+    } else if ring {
         // El motor simulado solo produce JSON. No se abre el teclado ni el pad.
         state.set_native(true);
         let mut pairs = Vec::new();
@@ -456,6 +512,7 @@ fn preview(args: &[String]) -> Result<(), String> {
         .arg("-p")
         .arg(path)
         .env("WACOM_DECK_PREVIEW", sample)
+        .env("WACOM_DECK_PREVIEW_KIND", if menu { "menu" } else { "" })
         .status()
         .map_err(|e| format!("Quickshell: {e}"))?;
     if status.success() {

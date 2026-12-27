@@ -118,3 +118,6 @@ pub fn runtime_dir() -> Result<PathBuf, String> {
 pub fn socket_path() -> Result<PathBuf, String> {
     Ok(runtime_dir()?.join("wacom-deck.sock"))
 }
+
+#[cfg(test)]
+pub(crate) const MENU_SAMPLE: &str = include_str!("../tests/menu.toml");

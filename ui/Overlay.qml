@@ -24,9 +24,9 @@ PanelWindow {
     readonly property real factor: !screen ? 1 : Math.min(baseSize / 12,
         (screen.width - 40) / card.implicitWidth, (screen.height - 70) / card.implicitHeight)
     property int baseSize: 12
-    implicitWidth: 20 + Math.ceil(card.implicitWidth * factor)
-    implicitHeight: Math.ceil(card.implicitHeight * factor)
-    visible: feed.showing || card.opacity > 0 || feed.ringVisible
+    implicitWidth: 20 + Math.ceil(Math.max(card.implicitWidth, radial.implicitWidth) * factor)
+    implicitHeight: Math.ceil(Math.max(card.implicitHeight, radial.implicitHeight) * factor)
+    visible: feed.warning || feed.showing || card.opacity > 0 || feed.choosing || radial.opacity > 0 || feed.ringVisible
 
     FileView {
         path: win.current + "/theme.generation"
@@ -61,17 +61,42 @@ PanelWindow {
             win.baseSize = match ? Math.max(10, Number(match[1])) : 12
         }
     }
+    CenterNotice {
+        x: 20
+        anchors.verticalCenter: parent.verticalCenter
+        scale: win.factor
+        transformOrigin: Item.Left
+        visible: win.feed.warning
+        surface: card.surface
+        ink: card.ink
+        accent: card.accent
+    }
     RingNotice {
         x: 20
         anchors.verticalCenter: parent.verticalCenter
         scale: win.factor
         transformOrigin: Item.Left
-        visible: win.feed.ringVisible
+        visible: win.feed.ringVisible && !win.feed.warning
         snapshot: win.feed.ring
         surface: card.surface
         ink: card.ink
         accent: card.accent
         demo: win.demo
+    }
+    Radial {
+        id: radial
+        visible: !win.feed.warning
+        x: 20
+        anchors.verticalCenter: parent.verticalCenter
+        menu: win.feed.menu
+        surface: card.surface
+        ink: card.ink
+        accent: card.accent
+        keyName: card.keyName
+        transformOrigin: Item.Left
+        scale: win.factor
+        opacity: win.feed.choosing ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
     }
     Deck {
         id: card
@@ -80,7 +105,7 @@ PanelWindow {
         demo: win.demo
         transformOrigin: Item.TopLeft
         scale: win.factor
-        visible: !win.feed.ringVisible
+        visible: !win.feed.ringVisible && !win.feed.choosing && !win.feed.warning
         opacity: win.feed.showing ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 105; easing.type: Easing.OutCubic } }
     }

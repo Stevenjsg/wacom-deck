@@ -47,6 +47,16 @@ def patch():
                 lines.append(newline)
             lines.append(emit(key, value) + newline)
 
+    def removed(path):
+        if path[:2] == ("ring", "modes"):
+            return False
+        node = desired
+        for part in path:
+            if not isinstance(node, dict) or part not in node:
+                return True
+            node = node[part]
+        return False
+
     for line in text.splitlines(keepends=True):
         header = re.match(r'^\s*\[+([\w-]+(?:\.[\w-]+)*)\]+\s*(?:#.*)?$', line)
         if header:
@@ -55,7 +65,8 @@ def patch():
             if group == ("ring", "modes"):
                 mode += 1
                 group += (str(mode),)
-            lines.append(line)
+            if not removed(group):
+                lines.append(line)
             continue
         match = re.match(r'^\s*(\w+)\s*=', line)
         if not match:

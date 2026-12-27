@@ -8,7 +8,7 @@ wacom-deck watch --json | jq --unbuffered '{transport,connected,read_only,profil
 wacom-deck pen --panel
 ```
 
-Comprueba las ocho pulsaciones y liberaciones, el giro en los dos sentidos, el cambio de modo, la presión, la goma y los botones del lápiz. En la PTH-660, apoya el dedo sin pulsar una ExpressKey durante el tiempo de `expresskeys.hold_ms`. Comprueba que se resalta la tecla correspondiente y que al retirar el dedo se oculta el mapa. El contacto por sí solo no genera atajos. Siguen disponibles la consulta por pulsación y el centro mantenido. No se escriben los LED y el primero queda encendido. Apaga la tableta con una tecla pulsada y vuelve a conectarla con Krita en primer plano. El estado debe pasar por desconectado y recuperar el perfil sin teclas retenidas.
+Comprueba las ocho pulsaciones y liberaciones, el giro en los dos sentidos, el cambio de modo, la presión, la goma y los botones del lápiz. En la PTH-660, apoya el dedo sin pulsar una ExpressKey durante el tiempo de `expresskeys.hold_ms`. Comprueba que se resalta la tecla correspondiente y que al retirar el dedo se oculta el mapa. El contacto por sí solo no genera atajos. Sigue disponible la consulta por pulsación. No se escriben los LED y el primero queda encendido. Apaga la tableta con una tecla pulsada y vuelve a conectarla con Krita en primer plano. El estado debe pasar por desconectado y recuperar el perfil sin teclas retenidas.
 
 La emisión de atajos por Bluetooth requiere el modo nativo y autorización independiente, por ejemplo `touch "${XDG_CONFIG_HOME:-$HOME/.config}/wacom-deck/enable-PTH-660-bluetooth"` y reiniciar el servicio. Retira ese archivo y reinicia para desactivarla. No la habilites hasta verificar el comportamiento de tu modelo.
 
@@ -16,7 +16,17 @@ La emisión de atajos por Bluetooth requiere el modo nativo y autorización inde
 
 `wacom-deck devices` muestra si el modelo tiene autorización en disco. Después de crear o retirar el marcador, ejecuta `systemctl --user restart wacom-deck.service` y comprueba la salida activa con `wacom-deck status`. Debe indicar «Atajos · Rust (uinput)». Si se indica «Solo lectura», los giros no envían teclas aunque cambie el LED de la tableta.
 
-Con el perfil de ejemplo, enfoca el lienzo y gira para cambiar el tamaño del pincel. Pulsa y suelta el centro para pasar a Zoom y gira en ambas direcciones. Mantener el centro durante `bluetooth.hold_ms` (500 ms) consulta el mapa. El usuario confirmó el cambio de tamaño, el aviso de Zoom y el giro en ese modo en la PTH-660 por Bluetooth ([INC-022](INCIDENCIAS.md#inc-022)). Rotación y capas se han comprobado por simulación.
+Con el perfil de ejemplo, enfoca el lienzo y gira para cambiar el tamaño del pincel. Pulsa y suelta el centro para pasar a Zoom y gira en ambas direcciones. Una pulsación de `bluetooth.hold_ms` (500 ms) o más no cambia de función. El usuario confirmó el cambio de tamaño, el aviso de Zoom y el giro en ese modo en la PTH-660 por Bluetooth ([INC-022](INCIDENCIAS.md#inc-022)). Rotación y capas se han comprobado por simulación.
+
+## No mantener el centro
+
+Mantener el centro del anillo unos tres segundos inicia el emparejamiento y la PTH-660 cierra la conexión ([INC-023](INCIDENCIAS.md#inc-023)). Es una función de la tableta y Wacom Deck no la puede desactivar. Por eso el centro mantenido no abre el mapa por Bluetooth. En su lugar aparece **Suelta el centro**, con cualquier ventana enfocada. Para ver el mapa, apoya el dedo en una ExpressKey.
+
+El aviso sale tras `bluetooth.hold_ms` y nunca después de 1,5 s. Por USB, mantener el centro sigue abriendo el mapa.
+
+## Usarla al conectar
+
+La PTH-660 se apaga sola unos 17 segundos después de conectar si no recibe ninguna señal. Se ha medido dos veces. Acerca el lápiz en cuanto conecte. Falta comprobar que con eso basta.
 
 ## LED fijo por Bluetooth
 

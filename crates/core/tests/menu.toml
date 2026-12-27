@@ -1,0 +1,19 @@
+
+[menu]
+button = 8
+
+[menu.items.1]
+name = "Guardar copia"
+keys = ["KEY_LEFTCTRL", "KEY_LEFTSHIFT", "KEY_S"]
+
+[menu.items.2]
+name = "Guardar"
+keys = ["KEY_LEFTCTRL", "KEY_S"]
+
+[menu.items.3]
+name = "Espejo"
+keys = ["KEY_M"]
+
+[menu.items.4]
+name = "Ajustar a la vista"
+keys = ["KEY_F13"]

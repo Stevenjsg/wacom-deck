@@ -5,13 +5,14 @@
 hold_ms = 1000
 
 [ring]
-# Mantener el centro abre el mapa sin cambiar de modo.
+# Por USB, mantener el centro abre el mapa sin cambiar de modo.
 hold_ms = 500
 # Duración del aviso de cambio de modo, en milisegundos.
 notification_ms = 1500
 
 [bluetooth]
-# Sustituye a ring.hold_ms por Bluetooth. Sin la regla de udev actualizada usa
+# Duración máxima de una pulsación del centro para cambiar de modo por Bluetooth.
+# Después aparece un aviso: a los tres segundos la tableta se desconecta. Sin la regla de udev actualizada usa
 # 1300, porque la tableta avisa tarde de que se ha soltado el centro.
 hold_ms = 500
 

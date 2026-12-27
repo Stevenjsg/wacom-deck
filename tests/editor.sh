@@ -43,6 +43,25 @@ cmp packaging/settings.toml "$copy"
 "$cli" edit --read | jq -c '.profiles[0] | del(.data.expresskeys.hold_ms)' > "$tmp/change"
 "$cli" edit --save krita.toml < "$tmp/change" >/dev/null
 "$cli" settings krita | grep -q 'hold_ms = 810'
+# El menú radial se añade, se edita y se retira sin tocar el resto del archivo.
+cp "$root/profiles/krita.toml" "$tmp/sin-menu"
+if WACOM_DECK_MODEL=PTH-660 "$cli" preview --menu --json 2>"$tmp/error"; then exit 1; fi
+grep -q 'menú radial' "$tmp/error"
+"$cli" edit --read | jq -c '.profiles[0] | .data.menu={button:8,items:{"1":{name:"Guardar",keys:["KEY_LEFTCTRL","KEY_S"]},"2":{name:"Espejo",keys:["KEY_M"]},"3":{name:"Vista",keys:["KEY_2"]}}}' > "$tmp/change"
+"$cli" edit --save krita.toml < "$tmp/change" >/dev/null
+WACOM_DECK_MODEL=PTH-660 "$cli" preview --menu --json |
+    jq -se 'length==5 and .[0].menu.selected==null and [.[1:4][].menu.selected]==[1,2,3] and .[4].menu==null and (map(.map_visible)|any|not)' >/dev/null
+WACOM_DECK_MODEL=PTK670 "$cli" preview --menu --json | jq -se '[.[1:4][].menu.selected]==[1,2,3]' >/dev/null
+if WACOM_DECK_MODEL=CTL-4100 "$cli" preview --menu --json >/dev/null 2>&1; then exit 1; fi
+"$cli" simulate krita "$root/profiles" +8 18 42 -8 > "$tmp/simulated"
+grep -q '^Menú · 2 · Espejo$' "$tmp/simulated"
+grep -q '^↓ KEY_M$' "$tmp/simulated"
+"$cli" edit --read | jq -c '.profiles[0] | .data.menu.items |= del(.["3"])' > "$tmp/change"
+"$cli" edit --save krita.toml < "$tmp/change" >/dev/null
+"$cli" edit --read | jq -e '.profiles[0].data.menu.items|length==2' >/dev/null
+"$cli" edit --read | jq -c '.profiles[0] | del(.data.menu)' > "$tmp/change"
+"$cli" edit --save krita.toml < "$tmp/change" >/dev/null
+diff -B "$tmp/sin-menu" "$root/profiles/krita.toml"
 sed 's/Krita/Otro/g;s/krita/otro/g' Docs/krita.toml > "$root/profiles/otro.toml"
 "$cli" edit --read | jq -c '.profiles[] | select(.file=="otro.toml") | .data.profile.applications=["krita"]' > "$tmp/change"
 if "$cli" edit --save otro.toml < "$tmp/change" 2>"$tmp/error"; then exit 1; fi

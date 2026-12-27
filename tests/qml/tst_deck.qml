@@ -23,6 +23,26 @@ Item {
                 map_visible: true, center: false, buttons: buttons }
         }
 
+        function test_centerWarning() {
+            const data = state()
+            data.map_visible = false
+            data.center = true
+            data.center_warning = true
+            feed.update(JSON.stringify(data))
+            verify(feed.warning && !feed.showing)
+            // Sin perfil no hay mapa, pero la tableta se desconecta igual.
+            data.profile = null
+            data.buttons = []
+            feed.update(JSON.stringify(data))
+            verify(feed.warning && !feed.available)
+            data.center_warning = false
+            feed.update(JSON.stringify(data))
+            verify(!feed.warning)
+            data.center_warning = true
+            data.connected = false
+            feed.update(JSON.stringify(data))
+            verify(!feed.warning)
+        }
         function test_bluetoothReadOnlyMap() {
             const data = state()
             data.device = {code:"PTH-660",keys:8,modes:4}

@@ -87,6 +87,14 @@ pub struct Layout {
     pub dials: [Vec<usize>; 2],
 }
 
+/// Se abre con una ExpressKey y se recorre con el anillo o los diales.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Menu {
+    /// Índice de la acción de `buttons` que se sustituye.
+    pub button: usize,
+    pub items: Vec<Button>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Profile {
     pub name: String,
@@ -95,6 +103,7 @@ pub struct Profile {
     pub settings: Settings,
     pub modes: Vec<Mode>,
     pub layouts: BTreeMap<String, Layout>,
+    pub menu: Option<Menu>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -263,6 +272,22 @@ impl Fields<'_> {
         }
         (0..n).map(|_| self.text(field)).collect()
     }
+    fn buttons(&mut self, path: &str, count: usize) -> Result<Vec<Button>, String> {
+        let mut buttons = Vec::new();
+        for i in 1..=count {
+            let name = self.text(&format!("{path}.{i}.name"))?;
+            let keys = self.list(&format!("{path}.{i}.keys"))?;
+            let mut seen = HashSet::new();
+            for key in &keys {
+                let code = key_code(key).map_err(|e| format!("{path}.{i}: {e}"))?;
+                if !seen.insert(code) {
+                    return Err(format!("{path}.{i}: tecla duplicada {key}"));
+                }
+            }
+            buttons.push(Button { name, keys });
+        }
+        Ok(buttons)
+    }
     fn key(&mut self, field: &str) -> Result<String, String> {
         let key = self.text(field)?;
         key_code(&key).map_err(|e| format!("{field}: {e}"))?;
@@ -290,23 +315,11 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
     let settings = fields.settings(defaults)?;
     let name = fields.text("profile.name")?;
     let applications = fields.list("profile.applications")?;
-    let mut buttons = Vec::new();
     let count = fields.number::<usize>("buttons")?;
     if !(1..=8).contains(&count) {
         return Err("Se admiten de 1 a 8 botones".into());
     }
-    for i in 1..=count {
-        let name = fields.text(&format!("buttons.{i}.name"))?;
-        let keys = fields.list(&format!("buttons.{i}.keys"))?;
-        let mut seen = HashSet::new();
-        for key in &keys {
-            let code = key_code(key).map_err(|e| format!("buttons.{i}: {e}"))?;
-            if !seen.insert(code) {
-                return Err(format!("buttons.{i}: tecla duplicada {key}"));
-            }
-        }
-        buttons.push(Button { name, keys });
-    }
+    let buttons = fields.buttons("buttons", count)?;
     if fields.text("ring.button")? != "BTN_8" {
         return Err("ring.button debe ser BTN_8".into());
     }
@@ -361,7 +374,24 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
             },
         );
     }
+    let menu = match fields.number::<usize>("menu.items")? {
+        0 => None,
+        count => {
+            let button = fields.number::<usize>("menu.button")?;
+            if !(1..=buttons.len()).contains(&button) {
+                return Err(format!(
+                    "menu.button debe estar entre 1 y {}",
+                    buttons.len()
+                ));
+            }
+            Some(Menu {
+                button: button - 1,
+                items: fields.buttons("menu.items", count)?,
+            })
+        }
+    };
     Ok(Profile {
+        menu,
         name,
         applications,
         buttons,

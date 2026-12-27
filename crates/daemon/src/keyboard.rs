@@ -63,7 +63,8 @@ fn key_codes(profiles: &Profiles) -> Result<BTreeSet<u32>, String> {
             .modes
             .iter()
             .flat_map(|m| [&m.clockwise, &m.counterclockwise]);
-        for name in buttons.chain(ring) {
+        let menu = p.menu.iter().flat_map(|m| &m.items).flat_map(|i| &i.keys);
+        for name in buttons.chain(ring).chain(menu) {
             codes.insert(key_code(name)? as u32);
         }
     }
@@ -292,6 +293,20 @@ mod tests {
             );
             now += 600;
         }
+    }
+    #[test]
+    fn menu_keys_are_declared() {
+        let dir = std::env::temp_dir().join(format!("wacom-deck-keys-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let text = include_str!("../../../Docs/krita.toml").to_owned()
+            + include_str!("../../core/tests/menu.toml");
+        std::fs::write(dir.join("krita.toml"), text).unwrap();
+        let profiles = Profiles::load(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        // F13 solo aparece en el menú y queda fuera del bloque alfanumérico.
+        let code = key_code("KEY_F13").unwrap() as u32;
+        assert!(code > 58);
+        assert!(key_codes(&profiles.unwrap()).unwrap().contains(&code));
     }
     #[test]
     fn bluetooth_ring_switches_from_brush_to_zoom_on_release() {

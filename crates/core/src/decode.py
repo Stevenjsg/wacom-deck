@@ -56,7 +56,7 @@ def settings(doc, profile=False):
 
 
 def decode(doc):
-    table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "bluetooth", "devices", "format"))
+    table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "bluetooth", "devices", "menu", "format"))
     if "format" in doc and (type(doc["format"]) is not int or doc["format"] != 2):
         raise ValueError("format debe ser 2")
     if "format" not in doc and (len(doc["buttons"]) != 8 or len(doc.get("ring", {}).get("modes", [])) != 4):
@@ -106,6 +106,24 @@ def decode(doc):
             print(len(indexes))
             for idx in indexes:
                 emit(k,idx,int)
+
+    if "menu" not in doc:
+        print(0)
+        return
+    menu = doc["menu"]
+    table(menu, ("button", "items"), "menu")
+    items = menu["items"]
+    if not isinstance(items, dict) or not 2 <= len(items) <= 8:
+        raise ValueError("menu.items admite de 2 a 8 sectores")
+    numbers = [str(n+1) for n in range(len(items))]
+    table(items, numbers, "menu.items")
+    print(len(numbers))
+    emit("menu.button", menu["button"], int)
+    for number in numbers:
+        path = f"menu.items.{number}"
+        table(items[number], ("name", "keys"), path)
+        emit(path + ".name", items[number]["name"])
+        strings(path + ".keys", items[number]["keys"])
 
 
 try:

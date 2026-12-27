@@ -535,8 +535,9 @@ fn late_bluetooth_center_release_still_changes_mode() {
     }
     e.center_down(20000);
     assert!(e.tick(21299).is_empty());
-    assert_eq!(e.tick(21300), [ShowMap]);
-    assert_eq!(e.center_up(21400), [HideMap]);
+    assert!(e.tick(21300).is_empty(), "por Bluetooth no abre el mapa");
+    assert_eq!(e.deadline(), None);
+    assert!(e.center_up(21400).is_empty());
     assert_eq!(e.mode().unwrap().0, 4);
     // Por USB se mantiene la espera del anillo.
     e.select(Device::default());

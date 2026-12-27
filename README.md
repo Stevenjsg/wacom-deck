@@ -32,8 +32,8 @@ Edita `~/.config/wacom-deck/settings.toml` y guarda el archivo. Si usas `XDG_CON
 | Campo | Valor predeterminado | Efecto |
 | --- | --- | --- |
 | `expresskeys.hold_ms` | 1000 | Tiempo de contacto con una ExpressKey antes de abrir el mapa |
-| `ring.hold_ms` | 500 | Tiempo de pulsación del centro para consultar el mapa |
-| `bluetooth.hold_ms` | 500 | Sustituye a `ring.hold_ms` cuando la tableta usa Bluetooth. Usa 1300 si no puedes instalar la [regla de udev](#permisos-usb) actualizada |
+| `ring.hold_ms` | 500 | Tiempo de pulsación del centro para consultar el mapa por USB |
+| `bluetooth.hold_ms` | 500 | Por Bluetooth, duración máxima de la pulsación del centro para cambiar de función. Al superarla aparece un [aviso para soltarlo](Docs/07-bluetooth.md#no-mantener-el-centro). Usa 1300 si no puedes instalar la [regla de udev](#permisos-usb) actualizada |
 | `ring.notification_ms` | 1500 | Duración del aviso del modo del dial |
 | `pen.enabled` | true | Permite la lectura del monitor del lápiz de Wacom Deck |
 
@@ -62,6 +62,10 @@ Con el teclado Rust activo, pulsa brevemente el centro. Al soltar, el panel mues
 - `wacom-deck led` consulta el LED seleccionado por el controlador y los permisos del selector USB. Si indica «Solo lectura», Linux gestiona el LED y puede diferir del modo que indica el panel. El servicio solo intenta sincronizar el LED si ya tiene permiso de escritura y el teclado Rust está activo.
 
 Después de actualizar los binarios y el panel, activa la nueva versión una vez en tu sesión con `systemctl --user restart wacom-deck.service wacom-deck-panel.service`. El reinicio devuelve los perfiles al primer modo. Consulta las [pruebas del Touch Ring](Docs/03-desarrollo.md#pruebas-de-la-fase-4).
+
+## Menú radial
+
+Una ExpressKey puede abrir un menú de dos a ocho acciones. Mantén la tecla, elige con el Touch Ring y suelta. El centro cancela. Actívalo en **Menú radial** dentro de `wacom-deck edit` y míralo sin tableta con `wacom-deck preview --menu`. Consulta la [guía](Docs/09-menu-radial.md).
 
 ## Monitor del lápiz
 
@@ -225,7 +229,8 @@ El número de evento puede cambiar al reconectar. El comando solo consulta `/pro
 4. [Presión, botones del lápiz y propuesta de editor](Docs/04-lapiz.md)
 5. [Editor gráfico de perfiles y ajustes](Docs/05-editor.md)
 6. [Propuesta de compatibilidad con varias tabletas](Docs/06-modelos.md)
-7. [Perfil de referencia para Krita](Docs/krita.toml)
+7. [Menú radial](Docs/09-menu-radial.md)
+8. [Perfil de referencia para Krita](Docs/krita.toml)
 
 ## Registro del proyecto
 

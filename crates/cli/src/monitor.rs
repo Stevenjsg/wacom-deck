@@ -106,7 +106,9 @@ pub fn run(
             }
         }
         let was_visible = engine.map_visible();
+        let menu = engine.menu().map(|(_, selected)| selected);
         let actions = report.apply(last, engine, elapsed.as_millis() as u64);
+        super::show_menu(engine, menu);
         render(engine, actions);
         if was_visible && engine.map_visible() && report.contacts != last.contacts {
             super::show_map(engine);

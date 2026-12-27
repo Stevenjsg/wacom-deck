@@ -51,7 +51,7 @@ El descriptor local de 056a:0357 contiene un informe de nueve bytes con identifi
 
 `PadReport::decode` normaliza la posición con `(71 - raw + 13) % 72`. La fórmula sigue el ajuste de Linux para este producto. Véanse las [definiciones HID](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.h) y la función [wacom_wac_pad_event](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c).
 
-El motor registra cada contacto de inmediato en `buttons[].touched`. Para abrir el mapa, una misma ExpressKey debe mantener el contacto durante `expresskeys.hold_ms` (1000 ms por defecto). Cada tecla tiene su propio plazo. Los informes repetidos no lo reinician y retirar el dedo antes de tiempo lo cancela. Una vez abierto por contacto, el mapa permanece visible mientras haya algún dedo apoyado. La pulsación larga del centro usa `ring.hold_ms` (500 ms por defecto) o `bluetooth.hold_ms` (500 ms) si la tableta está conectada por Bluetooth.
+El motor registra cada contacto de inmediato en `buttons[].touched`. Para abrir el mapa, una misma ExpressKey debe mantener el contacto durante `expresskeys.hold_ms` (1000 ms por defecto). Cada tecla tiene su propio plazo. Los informes repetidos no lo reinician y retirar el dedo antes de tiempo lo cancela. Una vez abierto por contacto, el mapa permanece visible mientras haya algún dedo apoyado. Por USB, mantener el centro durante `ring.hold_ms` (500 ms por defecto) también abre el mapa. Por Bluetooth no lo abre: tras `bluetooth.hold_ms`, con un máximo de 1500 ms, el estado publica `center_warning` y el panel pide soltarlo. El aviso no depende del perfil.
 
 `Engine::deadline` indica el próximo vencimiento. El servicio y el monitor llaman a `tick` aunque no lleguen nuevos informes USB. El contacto por sí solo no activa un atajo. El monitor usa la misma fuente para los botones y el anillo para evitar duplicar eventos. La lectura USB se comprobó en la sesión gráfica.
 
@@ -76,8 +76,10 @@ El socket Unix `$XDG_RUNTIME_DIR/wacom-deck.sock` tiene permisos 0600. Acepta ha
 | `version`, `read_only` | Versión 1. read_only vale true en observación y false con el teclado nativo |
 | `hyprland`, `class`, `focus_id` | Conexión al compositor, clase activa y contador de cambios de foco. La dirección y el título quedan fuera del socket. |
 | `connected`, `position`, `center` | USB conectado, posición 0 a 71 o null, pulsación del centro |
+| `center_warning` | true si el centro lleva demasiado tiempo pulsado por Bluetooth, incluso sin perfil |
 | `battery` | Objeto con `percent` y `charging` por Bluetooth, o null si no hay dato |
 | `settings` | Valores efectivos de `expresskeys`, `ring`, `bluetooth` y `pen` para la ventana activa, o los globales sin perfil |
+| `menu` | Menú radial abierto, con `items` y `selected` desde 1 o `null` sin elección. Vale `null` cuando está cerrado. En `buttons[]`, `menu` indica la tecla que lo abre |
 | `profile`, `mode`, `total`, `label` | Perfil, número de modo empezando en 1, total y función actual |
 | `clockwise`, `counterclockwise` | Códigos de tecla previstos para cada sentido |
 | `map_visible`, `buttons` | Visibilidad solicitada del mapa y lista de botones con número, nombre, teclas, contacto y pulsación |

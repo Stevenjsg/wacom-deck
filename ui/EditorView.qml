@@ -55,7 +55,26 @@ Rectangle {
         draft = d
         changed()
     }
-    readonly property var pages: ["ExpressKeys", tabletModel.relative ? "Diales" : "Touch Ring", "Perfil", "Ajustes globales", "Prueba de lápiz"]
+    readonly property var pages: ["ExpressKeys", tabletModel.relative ? "Diales" : "Touch Ring", "Perfil", "Ajustes globales", "Prueba de lápiz", "Menú radial"]
+    // La página 5 pertenece al perfil y se muestra junto a sus controles.
+    readonly property var pageOrder: [0, 1, 5, 2, 3, 4]
+    function profilePage(index) { return index < 3 || index === 5 }
+    readonly property var menuNumbers: Object.keys(draft?.menu?.items ?? {})
+    function setMenu(button, total) {
+        const d = JSON.parse(JSON.stringify(draft))
+        if (!button) delete d.menu
+        else {
+            const old = d.menu?.items ?? {}
+            const items = {}
+            for (let i = 1; i <= total; i++) {
+                const source = old[i] ?? d.buttons[(i - 1) % Object.keys(d.buttons).length + 1]
+                items[i] = {name: source.name, keys: source.keys.slice()}
+            }
+            d.menu = {button: button, items: items}
+        }
+        draft = d
+        changed()
+    }
     readonly property var current: library ? (page === 3 ? library.system : library.profiles[profileIndex]) : null
     readonly property var defaults: library?.system.data ?? ({})
     signal saveRequested(string file, string request)
@@ -108,7 +127,7 @@ Rectangle {
         creating = false
         draft = current ? JSON.parse(JSON.stringify(current.data)) : null
         dirty = false
-        if (page === 1 && modeCount === 0) page = 0
+        if ((page === 1 && modeCount === 0) || (page === 5 && !tabletModel.dials)) page = 0
         highlight = -1
         problem = ""
         message = ""
@@ -120,7 +139,7 @@ Rectangle {
         dirty = creating || JSON.stringify(draft) !== JSON.stringify(current.data)
     }
     function go(index) {
-        if (index < 0 || index >= pages.length || busy || (dirty && (page >= 3 || index >= 3))) return
+        if (index < 0 || index >= pages.length || busy || (dirty && !(profilePage(page) && profilePage(index)))) return
         const switchFile = (page === 3) !== (index === 3)
         page = index
         scroll.contentY = 0
@@ -306,7 +325,7 @@ Rectangle {
                     model: view.library ? view.library.profiles.map(p => p.data.profile.name) : []
                     currentIndex: view.profileIndex
                     displayText: view.creating ? "Nuevo perfil" : currentText
-                    enabled: !view.dirty && !view.busy && view.page < 3
+                    enabled: !view.dirty && !view.busy && view.profilePage(view.page)
                     onActivated: index => { view.profileIndex = index; view.reset() }
                 }
                 ActionButton {
@@ -323,25 +342,25 @@ Rectangle {
             }
             Item { Layout.preferredHeight: 8 }
             Repeater {
-                model: view.pages
+                model: view.pageOrder
                 delegate: Button {
                     id: nav
-                    required property int index
-                    required property string modelData
+                    required property int modelData
+                    readonly property int index: modelData
                     objectName: "page" + index
-                    visible: index !== 1 || (view.page === 3 ? view.tabletModel.dials > 0 : view.modeCount > 0)
+                    visible: index === 5 ? view.tabletModel.dials > 0 : index !== 1 || (view.page === 3 ? view.tabletModel.dials > 0 : view.modeCount > 0)
                     readonly property bool selected: view.page === index
                     Layout.fillWidth: true
                     Layout.preferredHeight: 43
                     Layout.topMargin: index === 3 ? 14 : 0
-                    enabled: !view.busy && (!view.dirty || view.page === index || (view.page < 3 && index < 3))
+                    enabled: !view.busy && (!view.dirty || view.page === index || (view.profilePage(view.page) && view.profilePage(index)))
                     opacity: enabled ? 1 : 0.5
                     onClicked: view.go(index)
                     contentItem: Caption {
                         leftPadding: 12
                         font.bold: nav.selected
                         color: nav.selected ? view.accent : view.ink
-                        text: nav.modelData
+                        text: view.pages[nav.index]
                     }
                     background: Rectangle {
                         radius: 5
@@ -381,13 +400,13 @@ Rectangle {
                 Layout.preferredHeight: 36
                 model: view.models.map(m => m.code)
                 currentIndex: view.modelIndex
-                enabled: !view.busy && view.page < 3
+                enabled: !view.busy && view.profilePage(view.page)
                 Accessible.name: "Modelo para editar"
                 onActivated: index => {
                     view.dialIndex = 0
                     view.modelIndex = index
                     view.highlight = -1
-                    if (!view.modeCount && view.page === 1) view.go(0)
+                    if ((!view.modeCount && view.page === 1) || (!view.tabletModel.dials && view.page === 5)) view.go(0)
                 }
             }
         }
@@ -408,7 +427,8 @@ Rectangle {
                 view.tabletModel.relative ? "Cada dial conserva su modo. Un paso físico equivale a una acción." : "Asigna una tecla por sentido. Un paso mayor requiere más giro.",
                 view.creating ? "Copia de " + view.current.data.profile.name + ". Revisa los atajos antes de crear el perfil." : "Deja un tiempo vacío para heredar el ajuste global.",
                 "Estos valores se aplican a todos los perfiles sin ajuste propio.",
-                "Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones."][view.page]
+                "Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones.",
+                view.tabletModel.relative ? "Mantén la tecla, gira un dial para elegir y suelta. El centro cancela." : "Mantén la tecla, desliza el dedo por el anillo y suelta. El centro cancela."][view.page]
             wrapMode: Text.WordWrap
         }
         Flickable {
@@ -424,7 +444,7 @@ Rectangle {
                 id: form
                 focus: true
                 width: parent.width - 12
-                sourceComponent: !view.draft ? null : view.page === 0 ? keysPage : view.page === 1 ? ringPage : view.page === 4 ? labPage : settingsPage
+                sourceComponent: !view.draft ? null : view.page === 0 ? keysPage : view.page === 1 ? ringPage : view.page === 4 ? labPage : view.page === 5 ? menuPage : settingsPage
             }
         }
     }
@@ -563,6 +583,85 @@ Rectangle {
         }
     }
     Component {
+        id: menuPage
+        ColumnLayout {
+            spacing: 12
+            RowLayout {
+                spacing: 14
+                Caption { text: "Tecla que lo abre" }
+                ThemePicker {
+                    objectName: "menuButton"
+                    Layout.fillWidth: true
+                    model: ["Sin menú"].concat(Object.keys(view.draft?.buttons ?? {}).map(n => n + " · " + view.draft.buttons[n].name))
+                    currentIndex: view.draft?.menu?.button ?? 0
+                    onActivated: i => view.setMenu(i, view.menuNumbers.length || 4)
+                }
+                Caption { visible: !!view.draft?.menu; text: "Sectores" }
+                ThemePicker {
+                    objectName: "menuSize"
+                    visible: !!view.draft?.menu
+                    Layout.preferredWidth: 78
+                    model: ["2", "3", "4", "5", "6", "7", "8"]
+                    currentIndex: view.menuNumbers.length - 2
+                    onActivated: i => view.setMenu(view.draft.menu.button, i + 2)
+                }
+            }
+            Caption {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: view.soft
+                text: view.draft?.menu ? "Mientras exista el menú, esta acción se sustituye en la tecla elegida. Se conserva por si lo quitas."
+                    : "Elige una tecla para crear un menú. Empezará con tus primeras cuatro acciones."
+            }
+            RowLayout {
+                visible: !!view.draft?.menu
+                spacing: 20
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Repeater {
+                        model: view.menuNumbers.length
+                        delegate: RowLayout {
+                            id: menuRow
+                            required property int index
+                            readonly property var item: view.draft?.menu?.items?.[index + 1]
+                            spacing: 10
+                            NumberTag { number: menuRow.index + 1 }
+                            Field {
+                                objectName: "menuName" + menuRow.index
+                                mark: menuRow.index
+                                Layout.preferredWidth: 130
+                                text: menuRow.item?.name ?? ""
+                                onTextEdited: { menuRow.item.name = text; view.changed() }
+                            }
+                            Field {
+                                objectName: "menuKeys" + menuRow.index
+                                mark: menuRow.index
+                                Layout.preferredWidth: 130
+                                font.family: "monospace"
+                                text: (menuRow.item?.keys ?? []).map(view.label).join(" + ")
+                                onTextEdited: { menuRow.item.keys = text.split("+").map(view.code); view.changed() }
+                            }
+                        }
+                    }
+                }
+                Item {
+                    implicitWidth: 270; implicitHeight: 270
+                    Layout.alignment: Qt.AlignTop
+                    Radial {
+                        objectName: "menuPreview"
+                        anchors.centerIn: parent
+                        scale: 0.7
+                        menu: ({selected: view.highlight >= 0 ? view.highlight + 1 : null, revision: view.revision,
+                            items: view.menuNumbers.map(n => view.draft.menu.items[n])})
+                        surface: view.surface; ink: view.ink; accent: view.accent
+                        keyName: view.label
+                    }
+                }
+            }
+        }
+    }
+    Component {
         id: labPage
         PressureLab {
             objectName: "pressureLab"
@@ -616,7 +715,7 @@ Rectangle {
             Repeater {
                 model: [["expresskeys", "hold_ms", "Contacto con una ExpressKey"],
                         ["ring", "hold_ms", "Pulsación del centro del anillo"],
-                        ["bluetooth", "hold_ms", "Pulsación del centro por Bluetooth"],
+                        ["bluetooth", "hold_ms", "Pulsación breve del centro por Bluetooth"],
                         ["ring", "notification_ms", "Duración del aviso del anillo"]]
                 delegate: RowLayout {
                     id: timeRow
