@@ -13,7 +13,8 @@ use wacom_deck_core::{
 
 const INVENTORY: &str = "/proc/bus/input/devices";
 const HELP: &str = "Wacom Deck · Tabletas gráficas
-Uso: wacom-deck devices [--catalog | --models]
+Uso: wacom-deck init | --version
+     wacom-deck devices [--catalog | --models]
      wacom-deck pen [--panel | --json] [--demo]
      wacom-deck led
      wacom-deck output rust|python
@@ -34,6 +35,17 @@ Eventos simulados: +1 a +8, -1 a -8, 0 a 71, lift, touch:1, leave:1, wait:MS, ce
 Ejemplo: wacom-deck simulate krita Docs/krita.toml center:100 70 0 4
 output cambia el emisor de atajos. monitor y simulate son de solo lectura.";
 
+// En instalaciones de usuario y de sistema, bin y share comparten prefijo.
+fn resources() -> Result<PathBuf, String> {
+    let exe = env::current_exe().map_err(|e| e.to_string())?;
+    if let Some(bin) = exe.parent().filter(|p| p.ends_with("bin"))
+        && let Some(prefix) = bin.parent()
+    {
+        return Ok(prefix.join("share/wacom-deck"));
+    }
+    Ok(PathBuf::from(env::var_os("HOME").ok_or("Falta HOME")?).join(".local/share/wacom-deck"))
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     match run(&args) {
@@ -51,17 +63,27 @@ fn run(args: &[String]) -> Result<(), String> {
         return Ok(());
     };
     let (class, path, events) = match (cmd.as_str(), rest) {
+        ("init", []) => return editor::init(),
+        ("--version" | "-V", []) => {
+            println!("wacom-deck {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
         ("-h" | "--help", []) => {
             println!("{HELP}");
             return Ok(());
         }
         ("output", [mode]) if matches!(mode.as_str(), "rust" | "python") => {
             use std::os::unix::process::CommandExt;
-            let path = PathBuf::from(env::var_os("HOME").ok_or("Falta HOME")?)
-                .join(".local/share/wacom-deck/switch-output.sh");
+            let path = crate::resources()?.join("switch-output.sh");
             return Err(format!(
                 "No se pudo iniciar el cambio: {}",
-                std::process::Command::new(path).arg(mode).exec()
+                std::process::Command::new(path)
+                    .env(
+                        "WACOM_DECK_CLI",
+                        env::current_exe().map_err(|e| e.to_string())?
+                    )
+                    .arg(mode)
+                    .exec()
             ));
         }
         ("status", []) => return client::read(false, false),
@@ -183,19 +205,34 @@ fn show_map(engine: &Engine) {
     if engine.total() == 0 {
         return;
     }
-    println!(
-        "Touch Ring · Apoyar el dedo {} ms en una ExpressKey o mantener pulsado el centro {} ms",
-        profile.settings.expresskeys_ms, profile.settings.center_ms
-    );
-    for (i, m) in profile.modes.iter().enumerate() {
+    if engine.device.raw() && !engine.device.bluetooth {
         println!(
-            "{}  {} · ↻ {} · ↺ {} · paso {}",
-            i + 1,
-            m.name,
-            m.clockwise,
-            m.counterclockwise,
-            m.step
+            "Apoyar el dedo {} ms en una ExpressKey o mantener pulsado el centro {} ms",
+            profile.settings.expresskeys_ms, profile.settings.center_ms
         );
+    } else {
+        println!(
+            "Mantener pulsado el centro {} ms para consultar el mapa",
+            profile.settings.center_ms
+        );
+    }
+    for dial in 0..engine.device.model.dials {
+        if engine.device.model.relative {
+            println!("Dial {}", dial + 1);
+        } else {
+            println!("Touch Ring");
+        }
+        for i in 0..engine.total() {
+            if let Some(m) = engine.assigned_mode(dial, i) {
+                println!(
+                    "{}  {} · ↻ {} · ↺ {}",
+                    i + 1,
+                    m.name,
+                    m.clockwise,
+                    m.counterclockwise
+                );
+            }
+        }
     }
 }
 
@@ -402,8 +439,7 @@ fn preview(args: &[String]) -> Result<(), String> {
         print!("{sample}");
         return Ok(());
     }
-    let path = PathBuf::from(env::var_os("HOME").ok_or("Falta HOME")?)
-        .join(".local/share/wacom-deck/ui/preview.qml");
+    let path = crate::resources()?.join("ui/preview.qml");
     if !path.is_file() {
         return Err("Falta el panel. Ejecuta ./packaging/install-user.sh".into());
     }

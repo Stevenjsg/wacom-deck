@@ -2,6 +2,16 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md).
 
+<a id="inc-019"></a>
+## 2026-12-27 — INC-019 · Publicación en GitHub sin conexión
+
+**Pendiente.** El conector no encuentra el repositorio y no ofrece creación de repositorios. El cliente gh no puede conectar con api.github.com desde el entorno de trabajo. El paquete local funciona de forma independiente. Para resolverlo, publicar la etiqueta desde un equipo con acceso y verificar la visibilidad pública de main y de la entrega preliminar.
+
+<a id="inc-018"></a>
+## 2026-12-27 — INC-018 · La terminal muestra los modos originales al reasignar un dial
+
+**Corregida.** La orden `show` recorría todos los modos del perfil y omitía las asignaciones particulares. Ahora consulta el mismo modo asignado que el motor para cada posición de cada dial. La prueba `tests/models.sh` verifica que la primera posición del segundo dial llama a la cuarta acción del perfil. También se evita presentar valores nulos en `watch` cuando el modelo carece de anillo.
+
 <a id="inc-017"></a>
 ## 2026-12-23 — INC-017 · El panel arranca antes de que Wayland esté disponible
 

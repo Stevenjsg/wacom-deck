@@ -33,14 +33,17 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err(HELP.into());
     }
     if panel {
-        let path = std::path::PathBuf::from(std::env::var_os("HOME").ok_or("Falta HOME")?)
-            .join(".local/share/wacom-deck/ui/pen.qml");
+        let path = crate::resources()?.join("ui/pen.qml");
         if !path.is_file() {
             return Err("Falta pen.qml. Ejecuta ./packaging/install-user.sh".into());
         }
         let error = Command::new("qs")
             .arg("-p")
             .arg(path)
+            .env(
+                "WACOM_DECK_CLI",
+                std::env::current_exe().map_err(|e| e.to_string())?,
+            )
             .env("WACOM_DECK_DEMO", if demo { "1" } else { "0" })
             .exec();
         return Err(format!("Quickshell: {error}"));

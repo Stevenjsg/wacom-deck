@@ -1,0 +1,36 @@
+pkgname=wacom-deck
+pkgver=1.0.0rc1
+pkgrel=1
+pkgdesc='Perfiles y mapas de controles Wacom para Hyprland'
+arch=('x86_64')
+depends=('glibc' 'gcc-libs' 'bash' 'libevdev' 'python>=3.11' 'jq' 'quickshell' 'hyprland' 'systemd' 'procps-ng' 'util-linux')
+optdepends=('libwacom: nombres del catálogo de tabletas' 'krita: integración de presión y botones')
+makedepends=('cargo')
+options=('!debug' '!lto')
+source=("$pkgname-$pkgver.tar.gz")
+# release.sh inserta la suma del archivo local antes de ejecutar makepkg.
+sha256sums=('@SHA256@')
+
+build() {
+    cd "$pkgname-$pkgver"
+    cargo build --workspace --release --locked --offline
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    cargo test --workspace --locked --offline --quiet
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    install -Dm755 target/release/wacom-deck{,d} -t "$pkgdir/usr/bin/"
+    install -Dm644 ui/*.qml -t "$pkgdir/usr/share/wacom-deck/ui/"
+    install -Dm755 packaging/{start-panel,switch-output}.sh -t "$pkgdir/usr/share/wacom-deck/"
+    install -Dm644 packaging/udev/*.rules -t "$pkgdir/usr/lib/udev/rules.d/"
+    install -Dm644 packaging/systemd/*.service -t "$pkgdir/usr/lib/systemd/user/"
+    sed -i 's|%h/.local/|/usr/|g' "$pkgdir/usr/lib/systemd/user/"wacom-deck*.service
+    install -Dm644 packaging/wacom-deck.desktop -t "$pkgdir/usr/share/applications/"
+    install -Dm644 packaging/wacom-deck.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
+    install -Dm644 README.md -t "$pkgdir/usr/share/doc/wacom-deck/"
+    install -Dm644 Docs/* -t "$pkgdir/usr/share/doc/wacom-deck/Docs/"
+}

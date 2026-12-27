@@ -1,8 +1,21 @@
 # Wacom Deck
 
-Asistente para consultar los ocho botones ExpressKeys y el modo del Touch Ring de una Wacom Intuos Pro M (PTH-660) mientras se dibuja en Omarchy con Hyprland.
+Consulta las asignaciones de tu tableta Wacom mientras dibujas en Hyprland. Wacom Deck selecciona el perfil según la ventana activa, muestra el mapa de ExpressKeys y avisa al cambiar de modo del anillo o de los diales. Incluye editor gráfico, monitor de presión y una integración opcional con Krita.
 
-**Estado actual** · El servicio Rust observa la PTH-660 USB y selecciona el perfil según la ventana activa de Hyprland. Por defecto, el script anterior sigue enviando los atajos. La [activación de Rust](#emisor-de-atajos-de-la-pth-660) es reversible. La terminal permite seguir los cambios. Quickshell muestra el mapa tras un segundo de contacto con una ExpressKey. El [acceso USB](#permisos-usb) funciona sin sudo en la máquina de prueba.
+**1.0.0-rc.1** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
+
+## Primeros pasos
+
+Consulta la [instalación del paquete de Arch](Docs/08-entrega.md) o, desde el código fuente con los [requisitos del servicio](#servicio-de-usuario), ejecuta lo siguiente en tu sesión gráfica.
+
+```bash
+./packaging/install-user.sh
+wacom-deck devices
+wacom-deck preview
+wacom-deck edit
+```
+
+En la PTH-660 USB, abre Krita y apoya el dedo un segundo sobre una ExpressKey sin apretar. Al retirarlo, el mapa se oculta. Si faltan permisos, consulta [la regla de acceso](#permisos-usb). La instalación conserva los perfiles y el modo de salida. Para activar atajos en una instalación nueva consulta la [puesta en marcha](Docs/08-entrega.md#puesta-en-marcha-del-paquete).
 
 ## Editor gráfico
 
@@ -160,7 +173,7 @@ sudo udevadm control --reload-rules
 
 Desconecta y vuelve a conectar la tableta por USB. En la sesión gráfica local activa ejecuta `cargo run --offline -- monitor krita Docs` sin sudo.
 
-La regla usa `uaccess` para conceder a la sesión local activa lectura y escritura en la interfaz hidraw 00 de la PTH-660 USB (056a:0357), compartida por pad y lápiz. El monitor solo abre el dispositivo para lectura. La interfaz 02 de gestos queda fuera. La regla es independiente de la configuración de Krita.
+La regla usa `uaccess` para conceder a la sesión local activa lectura y escritura en la interfaz hidraw 00 de la PTH-660 USB (056a:0357), compartida por pad y lápiz. El monitor solo abre el dispositivo para lectura. La interfaz 02 de gestos queda fuera. Para las otras tabletas, la regla se limita a la interfaz 00 de la PTH-860 USB, dos productos Bluetooth y los nodos de pad evdev del catálogo. La regla es independiente de la configuración de Krita.
 
 Para revertir el cambio elimina únicamente `/etc/udev/rules.d/70-wacom-deck.rules`, recarga las reglas y reconecta la tableta.
 
@@ -185,7 +198,7 @@ El monitor requiere acceso de lectura al nodo hidraw del pad. Selecciona la inte
 3. Gira tres posiciones en sentido horario en modo pincel. Debe aparecer KEY_RIGHTBRACE. Levanta el dedo y comprueba el sentido inverso.
 4. Pulsa brevemente el centro para cambiar de modo. Mantenerlo pulsado 500 ms permite consultar el mapa sin cambiar de modo.
 
-La salida de terminal permanece en el historial. Las indicaciones de mostrar y ocultar son eventos para el futuro panel gráfico.
+La salida de terminal permanece en el historial. El panel gráfico recibe los eventos del servicio.
 
 ## Probar la detección
 
@@ -220,9 +233,7 @@ Al terminar cada petición, actualizar el [historial de cambios](Docs/CHANGELOG.
 ## Comprobar el proyecto
 
 ```bash
-bash tests/switch-output.sh
-bash tests/editor.sh
-bash tests/krita.sh
+for prueba in tests/*.sh; do bash "$prueba" || exit 1; done
 cargo fmt --all --check
 cargo test --workspace --offline
 cargo clippy --workspace --all-targets --offline -- -D warnings

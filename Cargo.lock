@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "wacom-deck"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 dependencies = [
  "wacom-deck-core",
 ]
 
 [[package]]
 name = "wacom-deck-core"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 
 [[package]]
 name = "wacom-deckd"
-version = "0.1.0"
+version = "1.0.0-rc.1"
 dependencies = [
  "wacom-deck-core",
 ]

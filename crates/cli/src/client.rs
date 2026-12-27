@@ -11,7 +11,7 @@ const SUMMARY: &str = r#"
 "Perfil · " + (.profile // "Sin perfil"),
 "Atajos · " + (if .read_only then "Solo lectura" else "Rust (uinput)" end),
 (if .settings then "Espera · ExpressKeys \(.settings.expresskeys.hold_ms) ms · Centro \(.settings.ring.hold_ms) ms · Aviso \(.settings.ring.notification_ms) ms" else empty end),
-(if .mode then "Touch Ring · \(.mode)/\(.total) · \(.label)" else empty end),
+(if .mode then (if .device.relative then "Dial \(.dial)" else "Touch Ring" end) + " · \(.mode)/\(.total) · \(.label)" else empty end),
 (if .map_visible then "Mapa visible" else empty end)
 "#;
 
@@ -20,7 +20,7 @@ const LIVE: &str = r#"
 def summary:
 [(if .hyprland then ((.class // "Sin ventana") | @json) else "Sin Hyprland" end),
 (if .connected then ((.transport // "usb")|ascii_upcase) else "Sin tableta" end),
-(if .profile then "\(.profile) \(.mode)/\(.total) · \(.label)" else "Sin perfil" end),
+(if .mode then "\(.profile) " + (if .device.relative then "Dial \(.dial) · " else "" end) + "\(.mode)/\(.total) · \(.label)" elif .profile then .profile else "Sin perfil" end),
 (if .map_visible then "Mapa" else empty end),
 (.buttons[] | select(.touched or .pressed) | "\(.number) · \(.name)"),
 (if .position != null then "Anillo \(.position)" else empty end)] | join(" · ");

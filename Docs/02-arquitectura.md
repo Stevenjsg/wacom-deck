@@ -13,7 +13,7 @@ El repositorio usa un espacio de trabajo de Cargo. Hoy existen tres paquetes.
 El panel QML de Quickshell podrá cerrarse sin perder el estado. La salida uinput del diagrama se abre al activar Rust con el selector de emisor.
 
 ```text
-Pad ── hidraw ─────┐
+Pad ─ hidraw/evdev ┐
 Hyprland ── IPC ──┼──► wacom-deckd ──► uinput ──► aplicación activa
 Perfiles TOML ────┘         │
                             └── socket Unix ──► Quickshell y CLI
@@ -21,7 +21,8 @@ Perfiles TOML ────┘         │
 
 ## Decisiones de diseño
 
-- **Entrada.** Localizar los productos 0357 y 0360 de Wacom (056a). El monitor usa hidraw para la PTH-660 USB. La alternativa con [evdev](https://docs.rs/evdev/) y la lectura por Bluetooth quedan pendientes. El lápiz y el tacto seguirán bajo el control del sistema.
+- El [catálogo de modelos](06-modelos.md) valida bus, fabricante y producto. El lector hidraw interpreta los informes USB y Bluetooth de las PTH-660 y PTH-860. Para otros modelos se lee el nodo de pad evdev. El sistema conserva el control del trazo y la superficie táctil.
+- El servicio compara CLOCK_BOOTTIME y el reloj monotónico al leer la entrada y el foco. Si detecta una suspensión, renueva las conexiones y cancela los gestos en curso.
 - **Aplicación activa.** El servicio abre primero `.socket2.sock` para los eventos `activewindow` y `activewindowv2` de [Hyprland](https://wiki.hypr.land/ipc/). Después consulta `j/activewindow` en `.socket.sock` y extrae la clase y la dirección con jq. Un cambio de clase cancela la entrada de inmediato. Dentro de la misma clase solo la cancela una dirección distinta. El título se descarta. Al perder la conexión, liberar teclas y suspender las asignaciones hasta recuperar el foco conocido.
 - **Perfiles.** Leer TOML desde `~/.config/wacom-deck/profiles/`. Validar clases únicas, botones 1 a 8, códigos conocidos, cuatro modos y pasos positivos. Si falla una recarga, conservar el último perfil válido y explicar el error.
 - **Salida.** Usar [libevdev y uinput](https://docs.kernel.org/input/uinput.html) para emitir las teclas. El descriptor anuncia teclas alfanuméricas y todos los códigos de los perfiles. Cada EV_KEY va seguido de SYN_REPORT. Mantener un contador por tecla compartida entre combinaciones. Liberar en orden inverso al soltar, perder foco o desconectar.

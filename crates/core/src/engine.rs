@@ -125,13 +125,21 @@ impl Engine {
             .copied()
             .unwrap_or_default()
             % self.total();
+        Some((i + 1, self.assigned_mode(dial, i)?))
+    }
+    pub fn assigned_mode(&self, dial: usize, i: usize) -> Option<&Mode> {
+        let p = self.profile()?;
+        let model = self.device.model;
+        if dial >= model.dials || i >= self.total() {
+            return None;
+        }
         let slot = p
             .layouts
             .get(model.code)
             .and_then(|l| l.dials[dial].get(i))
             .copied()
             .unwrap_or(i);
-        Some((i + 1, p.modes.get(slot)?))
+        p.modes.get(slot)
     }
     pub fn turn(&mut self, dial: usize, steps: i32) -> Vec<Action> {
         let mut actions = vec![];

@@ -2,6 +2,12 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-27 — Fase 8 · Paquete de Arch y entrega pública autorizada
+
+Se preparó [1.0.0-rc.1](08-entrega.md) con instalación local y de sistema, inicialización sin sobrescribir perfiles, receta de Arch, fuentes y sumas de verificación. Se corrigió la presentación de los diales en [INC-018](INCIDENCIAS.md#inc-018). Se autorizó un repositorio público en GitHub. La publicación está bloqueada por [INC-019](INCIDENCIAS.md#inc-019). Se reserva el binario de esta máquina para uso local y se prepara la publicación del código y la receta con el correo de privacidad de GitHub.
+
+Pasaron 59 pruebas Rust, 32 comprobaciones de Qt contando inicio y cierre y seis scripts de integración. Se probó el paquete extraído con configuración temporal. El análisis estático QML conserva dos avisos sobre PanelWindow. Se instalaron los archivos de usuario y se verificó la integridad de los ajustes y perfiles de Wacom Deck y Krita. Falta reiniciar los servicios desde la sesión real por [INC-005](INCIDENCIAS.md#inc-005), repetir la suspensión y validar el hardware experimental.
+
 ## 2026-12-27 — Fase 7 · Bluetooth experimental
 
 Se añadió [lectura Bluetooth](07-bluetooth.md) del pad y el lápiz de la PTH-660 y la PTH-860. Los atajos requieren activación por transporte. Se probaron informes sintéticos válidos, truncados, con identificador incorrecto, fuera de rango y de salida del lápiz. Falta la comprobación física.

@@ -1,16 +1,15 @@
 # Desarrollo y migración
 
-## Fases propuestas
-
-Se han completado las fases 1 (mapa de ExpressKeys), 2 (teclado Rust) y 3 (monitor del lápiz).
+## Fases a 27 de diciembre de 2026
 
 | Fase | Entrega |
 | --- | --- |
-| 4 | Touch Ring. Aviso breve al cambiar de modo y comprobación de los LED físicos, si el controlador lo permite. |
-| 5 | En curso. [Creación y edición de perfiles, ajustes y prueba de presión](05-editor.md). Integración de Krita instalada. Queda validar los cambios en un lienzo con la tableta física. |
-| 6 | Versión 1.0. Verificar reconexión y cambios de aplicación, probar instalación limpia, preparar paquete y documentación. |
-
-La [propuesta para admitir varios modelos](06-modelos.md) conserva el soporte actual de la PTH-660 y separa el catálogo de dispositivos de la lectura de eventos. Antes de ampliar el soporte conviene reproducir [el fallo de las vistas previas al volver a Krita](INCIDENCIAS.md#inc-016).
+| 1–4 | Mapa de ExpressKeys, teclado Rust, monitor del lápiz, indicador del Touch Ring y sincronización opcional de los LED. |
+| 5 | [Editor y ajustes de Krita](05-editor.md). El usuario completó varias horas de dibujo. |
+| 5.1 | Recuperación tras suspender y espera de Wayland. Falta repetir [INC-016](INCIDENCIAS.md#inc-016) y [INC-017](INCIDENCIAS.md#inc-017) en una sesión real. |
+| 6 | [Cinco modelos USB](06-modelos.md) y perfiles por disposición. La PTH-660 es la referencia física. |
+| 7 | [Bluetooth experimental](07-bluetooth.md) con informes sintéticos de pad y lápiz. |
+| 8 | [Versión candidata y paquete de Arch](08-entrega.md). Publicación pública pendiente de conexión a GitHub. |
 
 La batería, los menús radiales y la publicación en AUR quedan como mejoras opcionales.
 

@@ -9,7 +9,7 @@ ShellRoot {
     readonly property bool demo: Quickshell.env("WACOM_DECK_DEMO") === "1"
     property bool monitorEnabled: true
     readonly property string home: Quickshell.env("HOME")
-    readonly property string executable: home + "/.local/bin/wacom-deck"
+    readonly property string executable: Quickshell.env("WACOM_DECK_CLI") || home + "/.local/bin/wacom-deck"
 
     Process {
         id: reader

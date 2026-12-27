@@ -8,7 +8,7 @@ config=${XDG_CONFIG_HOME:-$HOME/.config}
 native="$config/wacom-deck/native"
 startup="$config/hypr/autostart.lua"
 legacy="$HOME/.local/bin/wacom-pad-krita"
-cli="$HOME/.local/bin/wacom-deck"
+cli="${WACOM_DECK_CLI:-$HOME/.local/bin/wacom-deck}"
 unit=wacom-deck.service
 systemctl --user daemon-reload || fail "No se pudo acceder al gestor de usuario. No se ha cambiado el emisor."
 exec 9>"$XDG_RUNTIME_DIR/wacom-deck-switch.lock"

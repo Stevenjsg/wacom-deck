@@ -23,3 +23,5 @@ grep -q 'fuera de rango' "$tmp/error"
 echo "Perfiles clásicos, reasignaciones y simulación multimodelo comprobados."
 WACOM_DECK_TRANSPORT=bluetooth WACOM_DECK_MODEL=PTH-660 "$cli" preview --json | jq -e '.experimental and .transport=="bluetooth" and .map_visible' >/dev/null
 if WACOM_DECK_TRANSPORT=bluetooth WACOM_DECK_MODEL=CTL-4100 "$cli" preview --json >/dev/null 2>&1; then exit 1; fi
+WACOM_DECK_MODEL=PTK670 "$cli" show krita "$root/profiles" > "$tmp/show"
+grep -A1 '^Dial 2$' "$tmp/show" | grep -q '^1 .*KEY_PAGEUP'

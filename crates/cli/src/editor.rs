@@ -50,6 +50,29 @@ fn write_new(path: &Path, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+pub fn init() -> Result<(), String> {
+    let dir = profile_dir()?;
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let seed = |path: PathBuf, data: &[u8]| match write_new(&path, data) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    };
+    seed(
+        dir.with_file_name("settings.toml"),
+        include_bytes!("../../../packaging/settings.toml"),
+    )?;
+    if Profiles::files(&dir)?.is_empty() {
+        seed(
+            dir.join("krita.toml"),
+            include_bytes!("../../../Docs/krita.toml"),
+        )?;
+    }
+    Profiles::load(&dir)?;
+    println!("Perfiles preparados en {}", dir.display());
+    Ok(())
+}
+
 fn original(path: &Path) -> Result<Option<Vec<u8>>, String> {
     match path.symlink_metadata() {
         Ok(m) if m.is_file() => fs::read(path).map(Some).map_err(|e| e.to_string()),
@@ -172,8 +195,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let dir = profile_dir()?;
     match args {
         [] => {
-            let path = PathBuf::from(env::var_os("HOME").ok_or("Falta HOME")?)
-                .join(".local/share/wacom-deck/ui/editor.qml");
+            if !dir.exists() {
+                init()?;
+            }
+            let path = crate::resources()?.join("ui/editor.qml");
             if !path.is_file() {
                 return Err("Falta el editor. Ejecuta ./packaging/install-user.sh".into());
             }
