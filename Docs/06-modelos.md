@@ -24,6 +24,8 @@ WACOM_DECK_MODEL=CTL-4100 wacom-deck preview
 WACOM_DECK_MODEL=PTK670 wacom-deck simulate krita Docs/krita.toml dial2:1 dial1:center
 ```
 
+Debajo de cada tableta conectada, `wacom-deck devices` compara los controles que declara Linux con los del catálogo. No necesita permisos. El centro de cada anillo o dial cuenta como botón, así que una PTK670 muestra 10 botones y dos diales. Si algo no coincide, no actives los atajos y copia el resultado en una [incidencia de GitHub](https://github.com/Stevenjsg/wacom-deck/issues). Si coincide, falta comprobar el sentido de giro y cada tecla con `wacom-deck watch`. La lista de la PTK670 y la CTL-4100 se ha contrastado con [capturas de tabletas reales](https://github.com/linuxwacom/wacom-hid-descriptors) de la comunidad linuxwacom.
+
 En el editor elige una tableta y asigna las acciones del perfil a sus controles. El selector edita la distribución, sin forzar al servicio a cambiar de tableta. Se conservan las acciones sin equivalente. El perfil clásico mantiene sus ocho teclas y cuatro modos. Con `format = 2` en la raíz del TOML se admiten entre una y ocho teclas consecutivas y hasta dieciséis modos, incluido un perfil sin anillo. Los índices empiezan en uno. Ejemplo para un perfil clásico con una asignación parcial de botones y otra de diales en dos modelos diferentes.
 
 ```toml

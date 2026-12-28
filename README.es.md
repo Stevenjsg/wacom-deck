@@ -14,7 +14,7 @@ Wacom Deck configura las ExpressKeys y el Touch Ring de las tabletas Wacom Intuo
 
 **1.0.0-rc.4** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
 
-> **Usado en una sola tableta.** El programa solo se ha usado en la Intuos Pro M (PTH-660) del autor, por USB y por Bluetooth. Por Bluetooth la tableta se apaga sola a veces ([INC-023](Docs/INCIDENCIAS.md#inc-023)). La compatibilidad con los demás modelos se basa en libwacom y en el controlador de Linux, con pruebas simuladas. Nadie la ha comprobado en una tableta real, así que puede fallar.
+> **Usado en una sola tableta.** El programa solo se ha usado en la Intuos Pro M (PTH-660) del autor, por USB y por Bluetooth. Por Bluetooth la tableta se apaga sola a veces ([INC-023](Docs/INCIDENCIAS.md#inc-023)). La compatibilidad con los demás modelos se basa en libwacom y en el controlador de Linux, con pruebas simuladas. Nadie la ha comprobado en una tableta real, así que puede fallar. Si tienes otro modelo, ejecuta `wacom-deck devices` y comparte el resultado en una [incidencia](https://github.com/Stevenjsg/wacom-deck/issues).
 
 Wacom Deck es un proyecto independiente. No está afiliado a Wacom ni cuenta con su respaldo o patrocinio. Consulta [Marcas](#marcas).
 

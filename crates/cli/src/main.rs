@@ -6,6 +6,7 @@ mod pen;
 mod pen_control;
 use std::{env, fs, path::PathBuf, process::ExitCode};
 use wacom_deck_core::{
+    Controls,
     engine::{Action, Engine},
     model::{Device, Model},
     pads,
@@ -13,6 +14,7 @@ use wacom_deck_core::{
 };
 
 const INVENTORY: &str = "/proc/bus/input/devices";
+const ISSUES: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/issues");
 const HELP: &str = "Wacom Deck · Tabletas gráficas
 Uso: wacom-deck init | --version
      wacom-deck devices [--catalog | --models]
@@ -452,8 +454,39 @@ fn devices() -> Result<(), String> {
                 tr("experimental · solo lectura", "experimental · read only")
             }
         );
+        if let Some(found) = pad.declared {
+            println!(
+                "{}",
+                comparison(found, Controls::expected(pad.device.model))
+            );
+        }
     }
     Ok(())
+}
+
+/// Comparar lo que declara Linux con el catálogo que usa el lector.
+fn comparison(found: Controls, expected: Controls) -> String {
+    let list = |c: Controls| {
+        say!(
+            "Botones {} · Anillos {} · Diales {}",
+            "Buttons {} · Rings {} · Dials {}",
+            c.buttons,
+            c.rings,
+            c.dials
+        )
+    };
+    let shown = list(found);
+    if found == expected {
+        return say!(
+            "  Linux declara · {shown} · Coincide con el catálogo",
+            "  Linux declares · {shown} · Matches the catalog"
+        );
+    }
+    let wanted = list(expected);
+    say!(
+        "  Linux declara · {shown}\n  No coincide con el catálogo · {wanted}\n  Los atajos pueden salir cambiados. Copia estas líneas en {ISSUES}",
+        "  Linux declares · {shown}\n  Does not match the catalog · {wanted}\n  Shortcuts may be mixed up. Copy these lines to {ISSUES}"
+    )
 }
 
 fn simulated_device() -> Result<Device, String> {
@@ -605,5 +638,34 @@ fn preview(args: &[String]) -> Result<(), String> {
             "Could not show the preview",
         )
         .into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn devices_say_whether_the_tablet_matches_the_catalog() {
+        let expected = Controls::expected(Model::find("PTK670").unwrap());
+        let shown = tr(
+            "  Linux declara · Botones 10 · Anillos 0 · Diales 2",
+            "  Linux declares · Buttons 10 · Rings 0 · Dials 2",
+        );
+        let line = comparison(expected, expected);
+        let end = tr(" · Coincide con el catálogo", " · Matches the catalog");
+        assert_eq!(line, format!("{shown}{end}"));
+        // Una diferencia muestra las dos listas y dónde comunicarla.
+        let other = Controls::expected(Model::find("PTH-460").unwrap());
+        let text = comparison(expected, other);
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines.len(), 3, "{text}");
+        assert_eq!(lines[0], shown);
+        let wanted = tr(
+            "Botones 7 · Anillos 1 · Diales 0",
+            "Buttons 7 · Rings 1 · Dials 0",
+        );
+        assert!(lines[1].ends_with(wanted), "{text}");
+        assert!(lines[2].ends_with("github.com/Stevenjsg/wacom-deck/issues"));
     }
 }

@@ -27,8 +27,9 @@ No se incluyen en este repositorio. Se instalan aparte.
 | [Controlador Wacom de Linux](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c) | Formato de los informes, orden de los eventos y fórmula de la posición del anillo | GPL-2.0-or-later |
 | [Fichas de libwacom](https://github.com/linuxwacom/libwacom/tree/master/data) | Identificadores, número de teclas, diales y modos de cada modelo | Permisiva, de tipo MIT |
 | [Entrada de Krita](https://github.com/KDE/krita/tree/master/libs/ui/input) | Formato de los perfiles de entrada | GPL-2.0-or-later |
+| [Capturas de tabletas de linuxwacom](https://github.com/linuxwacom/wacom-hid-descriptors) | Controles que declaran una PTK670 y una CTL-4100 reales, para las pruebas | ODbL-1.0 |
 
-Las tres son compatibles con GPL-3.0-or-later.
+Las tres primeras son compatibles con GPL-3.0-or-later. La ODbL se aplica a bases de datos. De las capturas solo se usan unos pocos valores y no se incluye ningún archivo.
 
 ## Ejemplos de Wacom
 
@@ -53,10 +54,10 @@ Se compara con el lector evdev, el que usan la PTH-460, la PTK670 y la CTL-4100.
 | Pérdida de eventos | No la detecta | Reinicia la lectura |
 | Desconexión y suspensión | No las gestiona | Suelta las teclas y vuelve a conectar |
 | Estado al empezar | `ioctl.c` consulta la posición y la presión actuales | Espera al primer cambio |
-| Capacidades | `supported-event-types.c` enumera las teclas y ejes declarados | Usa el catálogo, sin contrastarlo |
+| Capacidades | `supported-event-types.c` enumera las teclas y ejes declarados | `wacom-deck devices` las compara con el catálogo |
 | LED | Lee `status_led0_select` | Lee y escribe el mismo selector, y comprueba que corresponde a la tableta |
 
-Las dos ideas aprovechables son consultar el estado al empezar y contrastar el catálogo con las capacidades declaradas. Ninguna está hecha.
+De la revisión salieron dos ideas. Contrastar el catálogo con las capacidades declaradas ya está hecho, con código propio. Consultar el estado al empezar queda pendiente.
 
 ## Antes de copiar código
 

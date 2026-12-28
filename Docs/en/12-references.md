@@ -27,8 +27,9 @@ They are not included in this repository. They are installed separately.
 | [Linux Wacom driver](https://github.com/torvalds/linux/blob/master/drivers/hid/wacom_wac.c) | Report format, order of the events and formula for the ring position | GPL-2.0-or-later |
 | [libwacom entries](https://github.com/linuxwacom/libwacom/tree/master/data) | Identifiers, number of keys, dials and modes of each model | Permissive, MIT style |
 | [Krita input](https://github.com/KDE/krita/tree/master/libs/ui/input) | Format of the input profiles | GPL-2.0-or-later |
+| [linuxwacom tablet captures](https://github.com/linuxwacom/wacom-hid-descriptors) | Controls declared by a real PTK670 and a real CTL-4100, for the tests | ODbL-1.0 |
 
-All three are compatible with GPL-3.0-or-later.
+The first three are compatible with GPL-3.0-or-later. The ODbL applies to databases. Only a few values from the captures are used and no file is included.
 
 ## Wacom samples
 
@@ -53,10 +54,10 @@ This compares the evdev reader, used by the PTH-460, the PTK670 and the CTL-4100
 | Dropped events | Not detected | Restarts the reading |
 | Disconnection and suspend | Not handled | Releases the keys and connects again |
 | State at the start | `ioctl.c` reads the current position and pressure | Waits for the first change |
-| Capabilities | `supported-event-types.c` lists the declared keys and axes | Uses the catalog, without checking it |
+| Capabilities | `supported-event-types.c` lists the declared keys and axes | `wacom-deck devices` compares them with the catalog |
 | LED | Reads `status_led0_select` | Reads and writes the same selector, and checks that it belongs to the tablet |
 
-The two useful ideas are reading the state at the start and checking the catalog against the declared capabilities. Neither is done.
+The review produced two ideas. Checking the catalog against the declared capabilities is done, with our own code. Reading the state at the start is pending.
 
 ## Before copying code
 

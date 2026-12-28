@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Comparison of the tablet with the catalog
+
+`wacom-deck devices` says whether the buttons, rings and dials that Linux declares [match the catalog](06-models.md) and where to report a difference. It needs no permissions and does not change the shortcuts. The catalog matches captures of a real PTK670 and a real CTL-4100 from the linuxwacom community. There was no capture of the PTH-460. That confirms the number of controls, not the turn direction or the shortcut output. 139 Rust tests in each language, 46 Qt checks and nine scripts passed. The user checked it with their PTH-660 over USB: 9 buttons, one ring and a match with the catalog. It was installed on their computer. It is not included in rc.4.
+
 ## 2026-12-28 — References, licenses and Wacom samples
 
 The Wacom samples for Linux were reviewed and compared with the evdev reader. No code was copied. The Wayland tablet protocol cannot replace direct reading: Hyprland 0.57.2 does not forward the ring, and the protocol does not report a finger resting on a key. Two ideas are not done: reading the state at the start and checking the catalog against what the tablet declares. The [References and licenses](12-references.md) page lists the projects used and consulted.
