@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Pruebas de los scripts de publicación
+
+Se cubrió el hueco 5 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas comprueban que un correo personal, otra cuenta, un repositorio privado o una suma incorrecta impiden publicar sin cambiar nada en GitHub ni en AUR. `publish.sh` verificaba las sumas públicas después de subir la etiqueta y ahora lo hace antes ([INC-025](INCIDENCIAS.md#inc-025)). Se detectan 52 de 56 errores en `publish.sh`, antes 39, y 44 de 45 en `aur.sh`, antes 30. Pasaron 103 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. No se publicó nada. Quedan los huecos 4, 6, 7 y 8.
+
 ## 2026-12-28 — Lectura evdev de la PTH-460, la PTK670 y la CTL-4100
 
 Se cubrió el hueco 2 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento) con las secuencias del controlador de Linux. Apareció un fallo real en la PTH-460: con una tecla pulsada, levantar el dedo del anillo podía emitir atajos, y abrir el menú radial y soltar ejecutaba una acción sin elegirla. Se corrigió en [INC-024](INCIDENCIAS.md#inc-024). Se detectan 61 de 62 errores en `input.rs`, antes 24 de 56. Pasaron 103 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Falta comprobarlo con una PTH-460. No cambia nada en la PTH-660.

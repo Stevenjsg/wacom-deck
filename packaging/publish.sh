@@ -19,7 +19,8 @@ notes=$PWD/packaging/release-notes.md
 }
 expected=$(git archive --prefix="wacom-deck-$arch/" --format=tar "$rev" | gzip -n | sha256sum)
 [[ ${expected%% *} == "$(sha256sum "$dir/$src" | cut -d' ' -f1)" ]]
-(cd "$dir" && sha256sum -c SHA256SUMS)
+# Comprobar todo antes de subir: una etiqueta publicada no se puede repetir.
+(cd "$dir" && sha256sum -c SHA256SUMS && sha256sum -c SHA256SUMS.public)
 export GH_HOST=github.com
 owner=$(gh api user --jq .login)
 [[ $repo == "$owner/wacom-deck" ]]
@@ -60,7 +61,6 @@ github_git push --atomic "$url" "$new:refs/heads/main" "$new:$ref"
 # .BUILDINFO del paquete local enumera los paquetes del equipo de compilación.
 # La entrega pública solo incluye el código y la receta con suma verificada.
 cd "$dir"
-sha256sum -c SHA256SUMS.public
 kind=(--latest)
 if [[ $version == *-rc.* ]]; then kind=(--prerelease); fi
 gh release create "$tag" --repo "$repo" --verify-tag "${kind[@]}" --title "Wacom Deck $tag" \

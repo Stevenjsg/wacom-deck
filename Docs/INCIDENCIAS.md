@@ -4,6 +4,17 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md). Escribir la entrada en los dos idiomas.
 
+<a id="inc-025"></a>
+## 2026-12-28 — INC-025 · Una suma pública incorrecta se detectaba después de subir la etiqueta
+
+**Cerrada.** Se encontró al ampliar las pruebas de publicación. No llegó a ocurrir en ninguna entrega.
+
+`packaging/publish.sh` comprobaba `SHA256SUMS.public` después de enviar `main` y la etiqueta a GitHub. Si el archivo faltaba o estaba anticuado, quedaba una etiqueta pública sin entrega. Al repetir, el script respondía que la versión ya estaba publicada.
+
+**Solución.** Todas las sumas se comprueban antes de subir nada.
+
+**Comprobación.** `bash tests/publish.sh` altera y borra ese archivo, y verifica que GitHub simulado no cambia.
+
 <a id="inc-024"></a>
 ## 2026-12-28 — INC-024 · En la PTH-460 una tecla pulsada simulaba un contacto en el anillo
 

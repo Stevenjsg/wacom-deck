@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Tests for the publishing scripts
+
+Gap 5 of the [mutation report](11-mutation-testing.md#follow-up) was covered. The tests check that a personal email, another account, a private repository or a wrong checksum prevent publishing without changing anything on GitHub or AUR. `publish.sh` verified the public checksums after pushing the tag and now does it before ([INC-025](INCIDENTS.md#inc-025)). 52 of 56 errors are detected in `publish.sh`, up from 39, and 44 of 45 in `aur.sh`, up from 30. 103 Rust tests, 46 Qt checks and nine scripts passed. Nothing was published. Gaps 4, 6, 7 and 8 are pending.
+
 ## 2026-12-28 — evdev reading of the PTH-460, PTK670 and CTL-4100
 
 Gap 2 of the [mutation report](11-mutation-testing.md#follow-up) was covered with the sequences of the Linux driver. A real bug appeared on the PTH-460: with a key held, lifting the finger from the ring could send shortcuts, and opening the radial menu and releasing ran an action that had not been chosen. It was fixed in [INC-024](INCIDENTS.md#inc-024). 61 of 62 errors are detected in `input.rs`, up from 24 of 56. 103 Rust tests, 46 Qt checks and nine scripts passed. Checking it with a PTH-460 is pending. Nothing changes on the PTH-660.

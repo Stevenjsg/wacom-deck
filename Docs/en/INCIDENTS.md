@@ -4,6 +4,17 @@
 
 Record each problem with a consecutive identifier, the local Madrid date in YYYY-MM-DD format and a title. Include the status, the symptom, the impact and how to check the solution. Add dated updates to the same entry and keep the history when closing it. Link the changes from the [changelog](CHANGELOG.md). Write the entry in both languages.
 
+<a id="inc-025"></a>
+## 2026-12-28 — INC-025 · A wrong public checksum was detected after pushing the tag
+
+**Closed.** It was found while extending the publishing tests. It did not happen in any release.
+
+`packaging/publish.sh` checked `SHA256SUMS.public` after sending `main` and the tag to GitHub. If the file was missing or outdated, a public tag was left without a release. On the next attempt the script answered that the version was already published.
+
+**Solution.** All the checksums are verified before pushing anything.
+
+**Check.** `bash tests/publish.sh` alters and deletes that file, and verifies that the simulated GitHub does not change.
+
 <a id="inc-024"></a>
 ## 2026-12-28 — INC-024 · On the PTH-460 a held key simulated contact on the ring
 

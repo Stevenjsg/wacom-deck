@@ -28,7 +28,7 @@ The tests are good at detecting errors in the engine, the profiles and saving. T
 
 ## Important gaps
 
-This list and the tables describe the state when the report was made. Gaps 1, 2 and 3 were addressed [afterwards](#follow-up).
+This list and the tables describe the state when the report was made. Gaps 1, 2, 3 and 5 were addressed [afterwards](#follow-up).
 
 1. **Permission for unverified tablets.** `Device::allowed` can always return "yes" without any test failing. It is the protection that prevents sending keys on a model or connection that has not been enabled.
 2. **evdev reading.** The keys, the center and the dials that arrive through `input.rs` are barely checked. The models that do not use the direct reports depend on it.
@@ -61,7 +61,7 @@ The defect counted chance failures as detections. The 135 doubtful ones in Rust 
 
 ## Follow-up
 
-On the same day, tests were added for gaps 1, 2 and 3 and their mutants were run again.
+On the same day, tests were added for gaps 1, 2, 3 and 5 and their mutants were run again.
 
 | File | Before | After |
 | --- | --- | --- |
@@ -70,8 +70,11 @@ On the same day, tests were added for gaps 1, 2 and 3 and their mutants were run
 | `hypr` | 9/14 | 13/14 |
 | `led` | 7/10 | 10/11 |
 | `keyboard` | 8/16 | 10/16 |
+| `publish.sh` | 39/56 | 52/56 |
+| `aur.sh` | 30/45 | 44/45 |
 
 - **Permission.** All the changes to `Device::allowed` are detected, and so are those to the manual model selection. One test goes through the models with and without permission, and another checks that the service sends nothing without it.
 - **evdev reading.** The keys, the center, the dials and the ring of the three models are checked with the sequences of the Linux driver. This revealed [INC-024](INCIDENTS.md#inc-024), now fixed.
 - **Service.** The main loop is tested with a log instead of the keyboard. It covers releasing the keys on losing focus, disconnecting or reloading. The real executable is tested in read-only mode with a simulated Hyprland.
+- **Publishing.** Each rejection is forced from a correct release, checking that the simulated GitHub and AUR do not change: personal email, another account, private repository, checksums, release notes and version. This revealed [INC-025](INCIDENTS.md#inc-025), now fixed. The four survivors in `publish.sh` are checks that another line also covers.
 - **Not covered.** Creating the uinput keyboard, writing to it and reading a real tablet need the device. They are checked by hand.
