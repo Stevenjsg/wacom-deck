@@ -7,7 +7,7 @@ Registrar cada problema con un identificador consecutivo, la fecha local de Madr
 <a id="inc-028"></a>
 ## 2026-12-28 — INC-028 · El monitor del lápiz recibía tarde los cambios y podía no cerrarse
 
-**Corregida, sin comprobar en la tableta.** Se encontró al probar `wacom-deck pen` con un servicio simulado. Nadie la ha comunicado.
+**Cerrada.** Se encontró al probar `wacom-deck pen` con un servicio simulado. Nadie la ha comunicado.
 
 El monitor pasa el estado del servicio a `jq` por una tubería. La copia usaba `splice`, una operación del kernel que bloquea la tubería mientras espera el siguiente mensaje. `jq` no podía leer el que ya había llegado, y tampoco terminaba al detenerlo.
 
@@ -16,6 +16,8 @@ El monitor pasa el estado del servicio a `jq` por una tubería. La copia usaba `
 **Solución.** El estado se copia con lecturas y escrituras normales.
 
 **Comprobación.** `cargo test -p wacom-deck pen` se bloqueaba antes del cambio y ahora termina. Con la tableta, abrir `wacom-deck pen` sin tocar las teclas y desactivar y activar el lápiz en los ajustes. El aviso debe salir enseguida.
+
+**2026-12-28 — Cerrada.** El usuario confirmó que funciona en la PTH-660 por USB con la versión instalada. En su captura, el monitor pasa a «Monitor en pausa» y vuelve a «Monitor activo» al cambiar el ajuste. Al desconectar el cable termina con `Input/output error (os error 5)` y devuelve la terminal.
 
 <a id="inc-027"></a>
 ## 2026-12-28 — INC-027 · Un perfil clásico con tipos incorrectos mostraba un error interno

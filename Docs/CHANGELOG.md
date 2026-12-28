@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Instalación y prueba del monitor del lápiz
+
+Se instaló la versión con los ocho huecos del informe de mutación cubiertos. Los dos servicios arrancaron y los ajustes y perfiles no cambiaron. El usuario confirmó en la PTH-660 por USB que `wacom-deck pen` se pausa, se reanuda y termina al desconectar el cable. Se cerró [INC-028](INCIDENCIAS.md#inc-028). Solo cambia la documentación.
+
 ## 2026-12-28 — Pruebas de los clientes de la línea de comandos
 
 Se cubrió el hueco 4, el último del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). `status`, `watch`, `monitor` y `pen` se prueban con un servicio y una tableta simulados. Apareció un fallo real: `wacom-deck pen` podía recibir tarde los cambios de los ajustes y quedarse colgado al cerrarse ([INC-028](INCIDENCIAS.md#inc-028)). En los cinco archivos se detectan 208 de 220 errores, antes 71 de 218. Tres pruebas nuevas fallaban al azar con el equipo cargado y se corrigieron antes de medir. Pasaron 135 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Falta comprobar INC-028 con la tableta. La versión instalada no incluye estos cambios.

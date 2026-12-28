@@ -7,7 +7,7 @@ Record each problem with a consecutive identifier, the local Madrid date in YYYY
 <a id="inc-028"></a>
 ## 2026-12-28 — INC-028 · The pen monitor received changes late and could fail to close
 
-**Fixed, not checked on the tablet.** It was found while testing `wacom-deck pen` with a simulated service. Nobody has reported it.
+**Closed.** It was found while testing `wacom-deck pen` with a simulated service. Nobody has reported it.
 
 The monitor passes the state of the service to `jq` through a pipe. The copy used `splice`, a kernel operation that locks the pipe while waiting for the next message. `jq` could not read the one that had already arrived, and did not finish when stopped either.
 
@@ -16,6 +16,8 @@ The monitor passes the state of the service to `jq` through a pipe. The copy use
 **Solution.** The state is copied with normal reads and writes.
 
 **Check.** `cargo test -p wacom-deck pen` hung before the change and now finishes. With the tablet, open `wacom-deck pen` without touching the keys and turn the pen off and on in the settings. The notice must appear at once.
+
+**2026-12-28 — Closed.** The user confirmed that it works on the PTH-660 over USB with the installed version. In their screenshot, the monitor is paused and becomes active again when the setting changes. On unplugging the cable it ends with `Input/output error (os error 5)` and returns to the terminal.
 
 <a id="inc-027"></a>
 ## 2026-12-28 — INC-027 · A classic profile with wrong types showed an internal error

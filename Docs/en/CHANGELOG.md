@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Installation and pen monitor check
+
+The version covering the eight gaps in the mutation report was installed. Both services started and the settings and profiles did not change. The user confirmed on the PTH-660 over USB that `wacom-deck pen` pauses, resumes and ends when the cable is unplugged. [INC-028](INCIDENTS.md#inc-028) was closed. Only the documentation changes.
+
 ## 2026-12-28 — Tests for the command line clients
 
 Gap 4, the last one in the [mutation report](11-mutation-testing.md#follow-up), was covered. `status`, `watch`, `monitor` and `pen` are tested with a simulated service and tablet. A real bug appeared: `wacom-deck pen` could receive settings changes late and hang on closing ([INC-028](INCIDENTS.md#inc-028)). 208 of 220 errors are detected in the five files, up from 71 of 218. Three new tests failed at random when the computer was busy and were fixed before measuring. 135 Rust tests, 46 Qt checks and nine scripts passed. Checking INC-028 with the tablet is pending. The installed version does not include these changes.
