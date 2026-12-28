@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Tests for the command line clients
+
+Gap 4, the last one in the [mutation report](11-mutation-testing.md#follow-up), was covered. `status`, `watch`, `monitor` and `pen` are tested with a simulated service and tablet. A real bug appeared: `wacom-deck pen` could receive settings changes late and hang on closing ([INC-028](INCIDENTS.md#inc-028)). 208 of 220 errors are detected in the five files, up from 71 of 218. Three new tests failed at random when the computer was busy and were fixed before measuring. 135 Rust tests, 46 Qt checks and nine scripts passed. Checking INC-028 with the tablet is pending. The installed version does not include these changes.
+
 ## 2026-12-28 — Tests for the emitter switch and the panel startup
 
 Gap 6 of the [mutation report](11-mutation-testing.md#follow-up) was covered. The tests break each requirement separately and check that `wacom-deck output rust` touches nothing, and that it restores Python if something fails halfway. 116 of 125 errors are detected in `switch-output.sh`, up from 68, and 17 of 18 in `start-panel.sh`, up from 9. No bugs appeared in the scripts. 107 Rust tests and nine scripts passed, with simulated devices and processes. Gap 4 is pending.

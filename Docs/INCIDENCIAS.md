@@ -4,6 +4,19 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md). Escribir la entrada en los dos idiomas.
 
+<a id="inc-028"></a>
+## 2026-12-28 — INC-028 · El monitor del lápiz recibía tarde los cambios y podía no cerrarse
+
+**Corregida, sin comprobar en la tableta.** Se encontró al probar `wacom-deck pen` con un servicio simulado. Nadie la ha comunicado.
+
+El monitor pasa el estado del servicio a `jq` por una tubería. La copia usaba `splice`, una operación del kernel que bloquea la tubería mientras espera el siguiente mensaje. `jq` no podía leer el que ya había llegado, y tampoco terminaba al detenerlo.
+
+**Impacto.** Al abrirlo, pausarlo o reanudarlo desde los ajustes, el monitor podía esperar a que el servicio enviara otro estado, por ejemplo al tocar una tecla. Al cerrarse por un error, podía quedarse colgado. Depende del momento en que llegue cada mensaje. Los atajos y el dibujo no se ven afectados.
+
+**Solución.** El estado se copia con lecturas y escrituras normales.
+
+**Comprobación.** `cargo test -p wacom-deck pen` se bloqueaba antes del cambio y ahora termina. Con la tableta, abrir `wacom-deck pen` sin tocar las teclas y desactivar y activar el lápiz en los ajustes. El aviso debe salir enseguida.
+
 <a id="inc-027"></a>
 ## 2026-12-28 — INC-027 · Un perfil clásico con tipos incorrectos mostraba un error interno
 

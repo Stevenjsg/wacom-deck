@@ -28,7 +28,7 @@ Las pruebas detectan bien los errores en el motor, los perfiles y el guardado. S
 
 ## Huecos importantes
 
-Esta lista y las tablas describen el estado al hacer el informe. Los huecos 1, 2, 3, 5, 6, 7 y 8 se trataron [después](#seguimiento).
+Esta lista y las tablas describen el estado al hacer el informe. Los ocho huecos se trataron [después](#seguimiento).
 
 1. **Permiso para tabletas sin verificar.** `Device::allowed` puede devolver siempre «sí» sin que falle ninguna prueba. Es la protección que impide emitir teclas en un modelo o una conexión sin habilitar.
 2. **Lectura evdev.** Las teclas, el centro y los diales que llegan por `input.rs` apenas se comprueban. Los modelos que no usan los informes directos dependen de esa lectura.
@@ -61,7 +61,7 @@ El defecto contaba como detecciones lo que eran fallos casuales. Se repitieron l
 
 ## Seguimiento
 
-El mismo día se añadieron pruebas para los huecos 1, 2, 3, 5, 6, 7 y 8 y se repitieron sus mutantes.
+El mismo día se añadieron pruebas para los ocho huecos y se repitieron sus mutantes.
 
 | Archivo | Antes | Después |
 | --- | --- | --- |
@@ -72,6 +72,11 @@ El mismo día se añadieron pruebas para los huecos 1, 2, 3, 5, 6, 7 y 8 y se re
 | `keyboard` | 8/16 | 10/16 |
 | `publish.sh` | 39/56 | 52/56 |
 | `aur.sh` | 30/45 | 44/45 |
+| `client` | 3/17 | 16/17 |
+| `monitor` | 0/18 | 17/19 |
+| `pen` (CLI) | 6/68 | 65/69 |
+| `pen_control` | 7/17 | 12/17 |
+| `main` (CLI) | 55/98 | 98/98 |
 | `switch-output.sh` | 68/125 | 116/125 |
 | `start-panel.sh` | 9/18 | 17/18 |
 | `decode.py` | 99/118 | 116/116 |
@@ -83,6 +88,7 @@ El mismo día se añadieron pruebas para los huecos 1, 2, 3, 5, 6, 7 y 8 y se re
 - **Permiso.** Se detectan todos los cambios en `Device::allowed`, y también los de la selección manual del modelo. Una prueba recorre los modelos con y sin permiso, y otra comprueba que el servicio no emite nada sin él.
 - **Lectura evdev.** Se comprueban las teclas, el centro, los diales y el anillo de los tres modelos con las secuencias del controlador de Linux. Así apareció [INC-024](INCIDENCIAS.md#inc-024), ya corregida.
 - **Servicio.** El bucle principal se prueba con un registro en lugar del teclado. Cubre que las teclas se suelten al perder el foco, desconectar o recargar. El ejecutable real se prueba en modo de lectura con un Hyprland simulado.
+- **Clientes de la CLI.** El ejecutable real se prueba con un servicio simulado: espera al arranque, lectura única, seguimiento, silencio y cierre. `monitor` y `pen` reciben informes simulados en lugar de la tableta. Así apareció [INC-028](INCIDENCIAS.md#inc-028), ya corregida. Los supervivientes son equivalentes, dependen de una terminal o tratan errores del kernel que no se pueden provocar.
 - **Publicación.** Se fuerza cada rechazo a partir de una entrega correcta y se comprueba que GitHub y AUR simulados no cambian: correo personal, otra cuenta, repositorio privado, sumas, novedades y versión. Así apareció [INC-025](INCIDENCIAS.md#inc-025), ya corregida. Los cuatro supervivientes de `publish.sh` son comprobaciones que otra línea también cubre.
 - **Cambio de emisor.** Cada requisito se incumple por separado en una sesión simulada que sí podría cambiar, y se comprueba que no se detiene Python ni se modifica el arranque. También se prueba la recuperación si el servicio falla, el cambio se interrumpe o el teclado no desaparece. De los nueve supervivientes, dos son pausas y los demás repiten lo que otra línea ya cubre o necesitan otro usuario del sistema.
 - **Validación de perfiles.** Se comprueba el mensaje exacto de cada campo desconocido o de tipo incorrecto, y los límites de modos, sectores y asignaciones a ambos lados del valor. Así apareció [INC-027](INCIDENCIAS.md#inc-027), ya corregida.

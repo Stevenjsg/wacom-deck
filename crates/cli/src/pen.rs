@@ -60,14 +60,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err(format!("Quickshell: {error}"));
     }
 
-    let mut device = if demo { None } else { Some(Monitor::new()?) };
-    let mut out = io::stdout().lock();
+    let device = if demo { None } else { Some(Monitor::new()?) };
+    let out = io::stdout().lock();
     let interactive = !json && out.is_terminal();
     if !json {
         warn!(
             "Wacom Deck · PTH-660 · {} · Ctrl+C para salir",
             "Wacom Deck · PTH-660 · {} · Ctrl+C to quit",
-            if demo {
+            if device.is_none() {
                 tr("Simulación", "Simulation")
             } else {
                 tr(
@@ -77,6 +77,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
         );
     }
+    show(device, json, interactive, out)
+}
+
+/// Escribir las muestras de la tableta, o las simuladas si no se indica ninguna.
+fn show(
+    mut device: Option<Monitor>,
+    json: bool,
+    interactive: bool,
+    mut out: impl Write,
+) -> Result<(), String> {
     let mut last: Option<PenReport> = None;
     let mut drawn = Instant::now();
     for frame in 0.. {
@@ -236,5 +246,188 @@ fn sample(i: u32) -> PenReport {
         tilt_x: ((i as i16 - 80) / 3) as i8,
         tilt_y: -16,
         distance: height as u8,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pen_control::tests::{monitor, packet, permit, tablet};
+    use std::os::unix::net::UnixStream;
+
+    fn shown(device: Monitor, json: bool, interactive: bool) -> (String, String) {
+        let mut out = Vec::new();
+        let error = show(Some(device), json, interactive, &mut out).unwrap_err();
+        (String::from_utf8(out).unwrap(), error)
+    }
+
+    #[test]
+    fn repeated_samples_are_shown_once() {
+        let pen = tablet();
+        for pressure in [300, 300, 400, 400, 300] {
+            pen.send(&packet(pressure)).unwrap();
+        }
+        pen.send(&[]).unwrap();
+        let (text, error) = shown(monitor(None, true), true, false);
+        assert_eq!(error, tr("Tableta desconectada", "Tablet disconnected"));
+        let pressures: Vec<_> = text
+            .lines()
+            .map(|line| line.split("\"pressure\":").nth(1).unwrap())
+            .map(|line| line.split(',').next().unwrap())
+            .collect();
+        assert_eq!(pressures, ["300", "400", "300"]);
+        // La muestra lleva los límites de la tableta conectada.
+        assert_eq!(text.matches(r#""model":"PTH-860""#).count(), 3);
+    }
+
+    #[test]
+    fn pausing_is_reported_and_forgets_the_last_sample() {
+        let (mut service, stream) = UnixStream::pair().unwrap();
+        permit(&mut service, false);
+        permit(&mut service, true);
+        let pen = tablet();
+        pen.send(&packet(300)).unwrap();
+        pen.send(&[]).unwrap();
+        let (text, _) = shown(monitor(Some(stream), true), true, false);
+        let lines: Vec<_> = text.lines().collect();
+        assert_eq!(lines.len(), 3, "{text}");
+        assert_eq!(lines[0], r#"{"version":1,"enabled":false}"#);
+        assert_eq!(lines[1], r#"{"version":1,"enabled":true}"#);
+        assert!(lines[2].contains(r#""pressure":300"#));
+    }
+
+    /// Presiones que llegan a la terminal cuando se envían seguidas.
+    fn drawn(samples: &[[u8; 27]]) -> usize {
+        let pen = tablet();
+        for sample in samples {
+            pen.send(sample).unwrap();
+        }
+        pen.send(&[]).unwrap();
+        let (text, _) = shown(monitor(None, true), false, true);
+        let count = text.lines().count();
+        assert_eq!(count % 5, 0, "{text:?}");
+        // Cada dibujo sustituye al anterior, menos el primero.
+        assert_eq!(text.matches("\x1b[5A").count(), count / 5 - 1);
+        assert!(!text.starts_with("\x1b[5A"));
+        count / 5
+    }
+
+    #[test]
+    fn the_terminal_skips_only_small_quick_changes() {
+        let with = |index: usize, value: u8| {
+            let mut data = packet(300);
+            data[index] = value;
+            data
+        };
+        assert_eq!(drawn(&[packet(300), packet(310), packet(320)]), 1);
+        // Los cambios de estado y los extremos de presión se dibujan siempre.
+        for change in [
+            with(1, 0),
+            with(1, 0x40),
+            with(1, 0x60),
+            with(1, 0x63),
+            with(1, 0x71),
+            packet(0),
+            packet(PRESSURE_MAX),
+        ] {
+            assert_eq!(drawn(&[packet(300), change]), 2, "{change:?}");
+        }
+        // Mover el lápiz con la presión en un extremo no es un cambio de estado.
+        let mut moved = packet(PRESSURE_MAX);
+        moved[2] = 9;
+        assert_eq!(drawn(&[packet(PRESSURE_MAX), moved]), 1);
+    }
+
+    #[test]
+    fn the_terminal_draws_slower_changes() {
+        let pen = tablet();
+        let writer = std::thread::spawn(move || {
+            for pressure in [300, 310, 320] {
+                pen.send(&packet(pressure)).unwrap();
+                std::thread::sleep(Duration::from_millis(80));
+            }
+            pen.send(&[]).unwrap();
+        });
+        let (text, _) = shown(monitor(None, true), false, true);
+        writer.join().unwrap();
+        assert_eq!(text.lines().count(), 15);
+    }
+
+    #[test]
+    fn summary_describes_each_state() {
+        let air = PenReport {
+            proximity: true,
+            in_range: true,
+            x: 7,
+            y: 14000,
+            tilt_x: 5,
+            tilt_y: -16,
+            distance: 9,
+            ..Default::default()
+        };
+        let line = |p| summary(p, false);
+        let text = line(air);
+        assert_eq!(
+            text,
+            say!(
+                "Lápiz · En el aire · Presión     {}   0.0%  (0/8191) · Posición    X     7    Y 14000    Distancia 9/63 · Inclinación X +5°    Y -16° · Botón lateral  —",
+                "Pen · Hovering · Pressure    {}   0.0%  (0/8191) · Position    X     7    Y 14000    Distance 9/63 · Tilt        X +5°    Y -16° · Side button    —",
+                "░".repeat(24)
+            )
+        );
+        let contact = PenReport {
+            contact: true,
+            eraser: true,
+            button: 2,
+            pressure: PRESSURE_MAX / 2,
+            ..air
+        };
+        let text = line(contact);
+        assert!(text.starts_with(tr("Goma · Contacto", "Eraser · Contact")));
+        assert!(text.contains(&format!("{}{}", "█".repeat(12), "░".repeat(12))));
+        assert!(text.contains(" 50.0%") && text.ends_with("  2"), "{text}");
+        let near = PenReport {
+            proximity: true,
+            ..Default::default()
+        };
+        assert!(line(near).starts_with(tr("En proximidad · —", "In proximity · —")));
+        let away = line(PenReport::default());
+        assert!(away.starts_with(tr("Fuera de alcance · —", "Out of range · —")));
+        assert_eq!(away.matches("X —    Y —").count(), 2);
+        // En la terminal cada línea borra la que sustituye.
+        assert_eq!(summary(air, true).matches("\x1b[2K").count(), 5);
+        assert_eq!(summary(air, true).lines().count(), 5);
+    }
+
+    #[test]
+    fn the_demo_approaches_writes_and_leaves() {
+        for i in [0, 4, 155, 160] {
+            assert_eq!(sample(i), PenReport::default());
+        }
+        // Se acerca, escribe dos trazos y se aleja.
+        for (i, distance) in [(5, 10), (14, 1), (15, 0), (144, 0), (145, 1), (154, 10)] {
+            assert_eq!(sample(i).distance, distance, "{i}");
+        }
+        for (i, contact) in [(15, false), (16, true), (79, true), (80, false), (81, true)] {
+            assert_eq!(sample(i).contact, contact, "{i}");
+        }
+        assert!(sample(47).pressure > 8180 && sample(112).pressure > 8180);
+        assert!(sample(144).contact && !sample(145).contact);
+        for (i, button) in [
+            (29, 0),
+            (30, 1),
+            (45, 1),
+            (46, 0),
+            (89, 0),
+            (90, 2),
+            (105, 2),
+            (106, 0),
+        ] {
+            assert_eq!(sample(i).button, button, "{i}");
+        }
+        assert!(!sample(119).eraser && sample(120).eraser);
+        let (a, b) = (sample(20), sample(140));
+        assert_eq!((a.x, b.x, a.y), (9000, 33000, 14000));
+        assert_eq!((a.tilt_x, b.tilt_x, a.tilt_y), (-20, 20, -16));
     }
 }

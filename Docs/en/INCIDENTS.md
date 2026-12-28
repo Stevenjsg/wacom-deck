@@ -4,6 +4,19 @@
 
 Record each problem with a consecutive identifier, the local Madrid date in YYYY-MM-DD format and a title. Include the status, the symptom, the impact and how to check the solution. Add dated updates to the same entry and keep the history when closing it. Link the changes from the [changelog](CHANGELOG.md). Write the entry in both languages.
 
+<a id="inc-028"></a>
+## 2026-12-28 — INC-028 · The pen monitor received changes late and could fail to close
+
+**Fixed, not checked on the tablet.** It was found while testing `wacom-deck pen` with a simulated service. Nobody has reported it.
+
+The monitor passes the state of the service to `jq` through a pipe. The copy used `splice`, a kernel operation that locks the pipe while waiting for the next message. `jq` could not read the one that had already arrived, and did not finish when stopped either.
+
+**Impact.** When opened, paused or resumed from the settings, the monitor could wait until the service sent another state, for example on touching a key. When closing because of an error, it could hang. It depends on when each message arrives. Shortcuts and drawing are not affected.
+
+**Solution.** The state is copied with normal reads and writes.
+
+**Check.** `cargo test -p wacom-deck pen` hung before the change and now finishes. With the tablet, open `wacom-deck pen` without touching the keys and turn the pen off and on in the settings. The notice must appear at once.
+
 <a id="inc-027"></a>
 ## 2026-12-28 — INC-027 · A classic profile with wrong types showed an internal error
 

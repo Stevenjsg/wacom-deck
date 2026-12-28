@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Pruebas de los clientes de la línea de comandos
+
+Se cubrió el hueco 4, el último del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). `status`, `watch`, `monitor` y `pen` se prueban con un servicio y una tableta simulados. Apareció un fallo real: `wacom-deck pen` podía recibir tarde los cambios de los ajustes y quedarse colgado al cerrarse ([INC-028](INCIDENCIAS.md#inc-028)). En los cinco archivos se detectan 208 de 220 errores, antes 71 de 218. Tres pruebas nuevas fallaban al azar con el equipo cargado y se corrigieron antes de medir. Pasaron 135 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Falta comprobar INC-028 con la tableta. La versión instalada no incluye estos cambios.
+
 ## 2026-12-28 — Pruebas del cambio de emisor y del arranque del panel
 
 Se cubrió el hueco 6 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas incumplen cada requisito por separado y comprueban que `wacom-deck output rust` no toca nada, y que recupera Python si algo falla a medias. En `switch-output.sh` se detectan 116 de 125 errores, antes 68, y en `start-panel.sh`, 17 de 18, antes 9. No aparecieron fallos en los scripts. Pasaron 107 pruebas de Rust y nueve scripts, con dispositivos y procesos simulados. Queda el hueco 4.

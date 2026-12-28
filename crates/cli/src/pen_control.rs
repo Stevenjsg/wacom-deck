@@ -2,7 +2,7 @@
 //! está habilitado para la aplicación activa, sin recibir las coordenadas.
 use std::{
     fs::File,
-    io::{self, Read},
+    io::{self, Read, Write},
     os::{fd::AsRawFd, unix::net::UnixStream},
     process::{Child, ChildStdout, Command, Stdio},
 };
@@ -35,6 +35,7 @@ pub struct Monitor {
     pub source: wacom_deck_core::model::Device,
     enabled: Option<bool>,
     fallback: bool,
+    open: fn() -> Result<(File, wacom_deck_core::model::Device), String>,
 }
 
 // Consumir el mismo JSON que el panel. El filtro omite actualizaciones del
@@ -55,7 +56,14 @@ fn settings_stream(mut stream: impl Read + Send + 'static) -> Result<(Child, Chi
         .map_err(|e| e.to_string())?;
     let mut input = child.stdin.take().unwrap();
     std::thread::spawn(move || {
-        let _ = io::copy(&mut stream, &mut input);
+        // io::copy usaría splice, que retiene la tubería mientras espera más
+        // estado. jq no podría leer el anterior ni terminar al cerrarse.
+        let mut data = [0; 4096];
+        while let Ok(n @ 1..) = stream.read(&mut data) {
+            if input.write_all(&data[..n]).is_err() {
+                return;
+            }
+        }
     });
     let output = child.stdout.take().unwrap();
     Ok((child, output))
@@ -79,6 +87,7 @@ impl Monitor {
             source: Default::default(),
             enabled: None,
             fallback,
+            open: || usb::open_pad().map(|(_, file, device)| (file, device)),
         })
     }
 
@@ -89,7 +98,7 @@ impl Monitor {
         let first = self.enabled.is_none();
         self.enabled = Some(enabled);
         self.device = if enabled {
-            let (_, file, source) = usb::open_pad()?;
+            let (file, source) = (self.open)()?;
             self.source = source;
             Some(file)
         } else {
@@ -172,10 +181,156 @@ impl Drop for Monitor {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
-    use std::io::Cursor;
+    use std::{
+        cell::RefCell,
+        io::Cursor,
+        os::{fd::OwnedFd, unix::net::UnixDatagram},
+        time::{Duration, Instant},
+    };
     use wacom_deck_core::profiles::Settings;
+
+    thread_local! {
+        static DEVICES: RefCell<Vec<File>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Informe USB del lápiz sobre la tableta, con esta presión.
+    pub fn packet(pressure: u16) -> [u8; 27] {
+        let mut data = [0; 27];
+        data[0] = 0x10;
+        data[1] = 0x60 | u8::from(pressure > 0);
+        data[8..10].copy_from_slice(&pressure.to_le_bytes());
+        data
+    }
+
+    /// Tableta simulada. Un paquete vacío equivale a desconectarla.
+    pub fn tablet() -> UnixDatagram {
+        let (ours, theirs) = UnixDatagram::pair().unwrap();
+        // Una lectura que no debe ocurrir falla en vez de bloquear la prueba.
+        theirs
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let file = File::from(OwnedFd::from(theirs));
+        DEVICES.with_borrow_mut(|devices| devices.insert(0, file));
+        ours
+    }
+
+    /// Monitor con un servicio simulado, o sin servicio.
+    pub fn monitor(service: Option<UnixStream>, fallback: bool) -> Monitor {
+        Monitor {
+            control: service.map(|stream| settings_stream(stream).unwrap()),
+            device: None,
+            source: Default::default(),
+            enabled: None,
+            fallback,
+            open: || {
+                let file = DEVICES.with_borrow_mut(Vec::pop);
+                let device = wacom_deck_core::model::Device {
+                    model: wacom_deck_core::model::Model::find("PTH-860").unwrap(),
+                    ..Default::default()
+                };
+                file.map(|file| (file, device)).ok_or("sin tableta".into())
+            },
+        }
+    }
+
+    pub fn permit(service: &mut UnixStream, enabled: bool) {
+        writeln!(
+            service,
+            r#"{{"settings":{{"pen":{{"enabled":{enabled}}}}}}}"#
+        )
+        .unwrap();
+    }
+
+    fn pressure(event: Result<Event, String>) -> u16 {
+        match event {
+            Ok(Event::Sample(p)) => p.pressure,
+            Ok(Event::Enabled(enabled)) => panic!("cambio a {enabled}"),
+            Err(e) => panic!("{e}"),
+        }
+    }
+
+    #[test]
+    fn without_a_service_the_settings_file_decides() {
+        let error = monitor(None, false).next().err().unwrap();
+        assert!(error.contains("pen.enabled = false"), "{error}");
+        assert_eq!(monitor(None, true).next().err().unwrap(), "sin tableta");
+        let pen = tablet();
+        let mut monitor = monitor(None, true);
+        for value in [300, 400] {
+            pen.send(&packet(value)).unwrap();
+            assert_eq!(pressure(monitor.next()), value);
+        }
+        assert_eq!(monitor.source.model.code, "PTH-860");
+    }
+
+    #[test]
+    fn the_service_pauses_and_resumes_the_pen() {
+        let (mut service, stream) = UnixStream::pair().unwrap();
+        let mut monitor = monitor(Some(stream), false);
+        let first = tablet();
+        permit(&mut service, true);
+        // El primer permiso no se anuncia. Los informes ajenos se omiten.
+        first.send(&[0x11; 9]).unwrap();
+        first.send(&packet(300)).unwrap();
+        assert_eq!(pressure(monitor.next()), 300);
+        permit(&mut service, false);
+        assert!(matches!(monitor.next(), Ok(Event::Enabled(false))));
+        // En pausa la tableta queda cerrada y se vuelve a abrir al reanudar.
+        assert!(monitor.device.is_none());
+        // Un proceso que se esté iniciando en otra prueba puede retener la copia.
+        let end = Instant::now() + Duration::from_secs(5);
+        while first.send(&packet(1)).is_ok() {
+            assert!(Instant::now() < end, "la tableta sigue abierta");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let second = tablet();
+        permit(&mut service, true);
+        assert!(matches!(monitor.next(), Ok(Event::Enabled(true))));
+        second.send(&packet(500)).unwrap();
+        assert_eq!(pressure(monitor.next()), 500);
+        second.send(&[]).unwrap();
+        assert_eq!(
+            monitor.next().err().unwrap(),
+            tr("Tableta desconectada", "Tablet disconnected")
+        );
+        // Sin el servicio no se sabe si el monitor sigue permitido.
+        drop(service);
+        let error = monitor.next().err().unwrap();
+        assert_eq!(
+            error,
+            tr(
+                "Se cerró la conexión de ajustes del lápiz",
+                "The pen settings connection was closed"
+            )
+        );
+    }
+
+    #[test]
+    fn an_older_service_without_the_setting_uses_the_file() {
+        for fallback in [true, false] {
+            let (mut service, stream) = UnixStream::pair().unwrap();
+            let mut monitor = monitor(Some(stream), fallback);
+            writeln!(service, "{{}}").unwrap();
+            if fallback {
+                assert_eq!(monitor.next().err().unwrap(), "sin tableta");
+            } else {
+                assert!(matches!(monitor.next(), Ok(Event::Enabled(false))));
+            }
+        }
+    }
+
+    #[test]
+    fn closing_the_monitor_ends_its_filter() {
+        let (_service, stream) = UnixStream::pair().unwrap();
+        let monitor = monitor(Some(stream), true);
+        let pid = monitor.control.as_ref().unwrap().0.id();
+        let process = std::path::PathBuf::from(format!("/proc/{pid}"));
+        assert!(process.exists());
+        drop(monitor);
+        assert!(!process.exists());
+    }
 
     #[test]
     fn stream_only_changes_when_pen_enabled_changes() {
@@ -204,6 +359,7 @@ mod tests {
             source: Default::default(),
             enabled: None,
             fallback: true,
+            open: || unreachable!("tableta abierta en pausa"),
         };
         assert!(matches!(monitor.next(), Ok(Event::Enabled(false))));
         assert!(monitor.device.is_none());

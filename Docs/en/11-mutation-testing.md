@@ -28,7 +28,7 @@ The tests are good at detecting errors in the engine, the profiles and saving. T
 
 ## Important gaps
 
-This list and the tables describe the state when the report was made. Gaps 1, 2, 3, 5, 6, 7 and 8 were addressed [afterwards](#follow-up).
+This list and the tables describe the state when the report was made. The eight gaps were addressed [afterwards](#follow-up).
 
 1. **Permission for unverified tablets.** `Device::allowed` can always return "yes" without any test failing. It is the protection that prevents sending keys on a model or connection that has not been enabled.
 2. **evdev reading.** The keys, the center and the dials that arrive through `input.rs` are barely checked. The models that do not use the direct reports depend on it.
@@ -61,7 +61,7 @@ The defect counted chance failures as detections. The 135 doubtful ones in Rust 
 
 ## Follow-up
 
-On the same day, tests were added for gaps 1, 2, 3, 5, 6, 7 and 8 and their mutants were run again.
+On the same day, tests were added for the eight gaps and their mutants were run again.
 
 | File | Before | After |
 | --- | --- | --- |
@@ -72,6 +72,11 @@ On the same day, tests were added for gaps 1, 2, 3, 5, 6, 7 and 8 and their muta
 | `keyboard` | 8/16 | 10/16 |
 | `publish.sh` | 39/56 | 52/56 |
 | `aur.sh` | 30/45 | 44/45 |
+| `client` | 3/17 | 16/17 |
+| `monitor` | 0/18 | 17/19 |
+| `pen` (CLI) | 6/68 | 65/69 |
+| `pen_control` | 7/17 | 12/17 |
+| `main` (CLI) | 55/98 | 98/98 |
 | `switch-output.sh` | 68/125 | 116/125 |
 | `start-panel.sh` | 9/18 | 17/18 |
 | `decode.py` | 99/118 | 116/116 |
@@ -83,6 +88,7 @@ On the same day, tests were added for gaps 1, 2, 3, 5, 6, 7 and 8 and their muta
 - **Permission.** All the changes to `Device::allowed` are detected, and so are those to the manual model selection. One test goes through the models with and without permission, and another checks that the service sends nothing without it.
 - **evdev reading.** The keys, the center, the dials and the ring of the three models are checked with the sequences of the Linux driver. This revealed [INC-024](INCIDENTS.md#inc-024), now fixed.
 - **Service.** The main loop is tested with a log instead of the keyboard. It covers releasing the keys on losing focus, disconnecting or reloading. The real executable is tested in read-only mode with a simulated Hyprland.
+- **CLI clients.** The real executable is tested with a simulated service: waiting for startup, a single read, following, silence and closing. `monitor` and `pen` receive simulated reports instead of the tablet. This revealed [INC-028](INCIDENTS.md#inc-028), now fixed. The survivors are equivalent, depend on a terminal or handle kernel errors that cannot be provoked.
 - **Publishing.** Each rejection is forced from a correct release, checking that the simulated GitHub and AUR do not change: personal email, another account, private repository, checksums, release notes and version. This revealed [INC-025](INCIDENTS.md#inc-025), now fixed. The four survivors in `publish.sh` are checks that another line also covers.
 - **Emitter switch.** Each requirement is broken separately in a simulated session that could otherwise switch, checking that Python is not stopped and the startup file is not changed. Recovery is also tested when the service fails, the switch is interrupted or the keyboard does not disappear. Of the nine survivors, two are pauses and the rest repeat what another line already covers or need another system user.
 - **Profile validation.** The exact message is checked for each unknown field or wrong type, and the limits of modes, sectors and assignments on both sides of the value. This revealed [INC-027](INCIDENTS.md#inc-027), now fixed.
