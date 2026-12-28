@@ -1,17 +1,16 @@
-# Wacom Deck 1.0.0-rc.2
+# Wacom Deck 1.0.0-rc.3
 
-Mejora el uso de la Intuos Pro M (PTH-660) por Bluetooth.
+Añade el menú radial y evita una de las desconexiones por Bluetooth de la Intuos Pro M (PTH-660).
 
-- **Sin cortes al cambiar de modo.** Al pulsar el centro del anillo, el cambio de LED detenía los datos de la tableta cerca de un segundo, también los del lápiz. La regla de udev lo evita. Por Bluetooth el LED queda fijo y el modo se consulta en pantalla.
-- **Mapa al apoyar el dedo.** El contacto con las ExpressKeys abre el mapa por Bluetooth igual que por USB.
-- **Batería.** Se muestra en el mapa, en `wacom-deck status` y en `wacom-deck watch`.
-- **Espera del centro por Bluetooth.** El nuevo ajuste `[bluetooth] hold_ms` está disponible en los ajustes globales, los perfiles y el editor.
-- **Registro de cortes.** El servicio anota la actividad previa a cada desconexión.
+- **Menú radial.** Mantén una ExpressKey, elige con el anillo entre dos y ocho acciones y suelta para ejecutarla. Se configura por perfil en `wacom-deck edit`. Consulta `Docs/09-menu-radial.md`.
+- **Aviso para soltar el centro.** Mantener el centro del anillo unos tres segundos desconecta la PTH-660 por Bluetooth. Ese gesto ya no abre el mapa por Bluetooth y muestra un aviso antes del corte. Por USB no cambia.
+- **Licencia.** El proyecto se distribuye bajo GPL-3.0-or-later.
+- **Receta de Arch.** `PKGBUILD` descarga el código de esta versión y sirve para AUR.
 
 ## Al actualizar
 
-Instala la regla `70-wacom-deck.rules` de esta versión y reconecta la tableta. Si tienes una copia antigua en `/etc/udev/rules.d`, tiene prioridad sobre la del paquete.
+Los perfiles y ajustes anteriores siguen siendo válidos. Un perfil con menú radial no funciona en la rc.2 ni en versiones anteriores.
 
 ## Pendiente
 
-La PTH-660 puede apagarse sola por Bluetooth y se está investigando. La PTH-860 y los demás modelos siguen sin probarse con una tableta real. Consulta `Docs/08-entrega.md` para instalar y comprobar la versión.
+Por Bluetooth, la PTH-660 se apaga unos 17 segundos después de conectar si no se usa. Acerca el lápiz en cuanto conecte. La PTH-860 y los demás modelos siguen sin probarse con una tableta real. Consulta `Docs/08-entrega.md` para instalar y comprobar la versión.

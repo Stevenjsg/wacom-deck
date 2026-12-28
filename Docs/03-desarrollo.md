@@ -10,8 +10,8 @@
 | 6 | [Cinco modelos USB](06-modelos.md) y perfiles por disposición. La PTH-660 es la referencia física. |
 | 7 | [Bluetooth experimental](07-bluetooth.md). Comprobado en la PTH-660. Siguen abiertos sus apagados en [INC-023](INCIDENCIAS.md#inc-023). |
 | 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Las versiones preliminares están en [GitHub Releases](https://github.com/Stevenjsg/wacom-deck/releases). |
-| 9 | [Menú radial](09-menu-radial.md) por perfil. Programado y probado en simulación. Falta la prueba con la tableta. |
-| 10 | Publicación en AUR. Siguiente fase. |
+| 9 | [Menú radial](09-menu-radial.md) por perfil. El usuario confirmó que funciona en la PTH-660 por Bluetooth. |
+| 10 | [Publicación en AUR](10-aur.md). Receta y script preparados. Falta la cuenta del usuario. |
 
 ## Hitos
 

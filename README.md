@@ -2,7 +2,7 @@
 
 Consulta las asignaciones de tu tableta Wacom mientras dibujas en Hyprland. Wacom Deck selecciona el perfil según la ventana activa, muestra el mapa de ExpressKeys y avisa al cambiar de modo del anillo o de los diales. Incluye editor gráfico, monitor de presión y una integración opcional con Krita.
 
-**1.0.0-rc.2** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
+**1.0.0-rc.3** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
 
 ## Primeros pasos
 
@@ -230,7 +230,8 @@ El número de evento puede cambiar al reconectar. El comando solo consulta `/pro
 5. [Editor gráfico de perfiles y ajustes](Docs/05-editor.md)
 6. [Propuesta de compatibilidad con varias tabletas](Docs/06-modelos.md)
 7. [Menú radial](Docs/09-menu-radial.md)
-8. [Perfil de referencia para Krita](Docs/krita.toml)
+8. [Publicación en AUR](Docs/10-aur.md)
+9. [Perfil de referencia para Krita](Docs/krita.toml)
 
 ## Registro del proyecto
 
@@ -247,3 +248,7 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunn
 ```
 
 Las pruebas usan datos simulados y se pueden ejecutar sin tableta.
+
+## Licencia
+
+Wacom Deck se distribuye bajo la [GNU General Public License](LICENSE), versión 3 o cualquier versión posterior (`GPL-3.0-or-later`), sin ninguna garantía.

@@ -48,9 +48,4 @@ wacom-deck simulate krita ~/.config/wacom-deck/profiles +8 18 42 -8
 
 La vista previa recorre los sectores del perfil instalado sin tableta ni teclas. La simulación abre el menú con la tecla 8, pasa por la posición superior y por la 42 y suelta.
 
-Hay pruebas del motor en `crates/core/tests/menu.rs`, del panel en `tests/qml/tst_radial.qml` y del guardado en `tests/editor.sh`. **Falta la prueba con la tableta**, por USB y por Bluetooth:
-
-- El sector resaltado coincide con la posición del dedo.
-- El atajo se ejecuta una sola vez en Krita al soltar.
-- El centro cancela sin cambiar de modo.
-- Se puede dibujar justo después de cerrar el menú.
+Hay pruebas del motor en `crates/core/tests/menu.rs`, del panel en `tests/qml/tst_radial.qml` y del guardado en `tests/editor.sh`. El 28 de diciembre de 2026 el usuario confirmó que funciona en Krita con la PTH-660 por Bluetooth. Falta probarlo por USB.

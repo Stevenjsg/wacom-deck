@@ -1,4 +1,4 @@
-# Fase 8 · Wacom Deck 1.0.0-rc.2
+# Fase 8 · Wacom Deck 1.0.0-rc.3
 
 Esta candidata permite probar la recuperación tras suspensión y ampliar la validación a otras tabletas. La PTH-660 USB es el modelo de referencia. Los demás lectores siguen en pruebas. La versión requiere Linux, Hyprland y Quickshell. En Arch se incluye una receta para x86_64.
 
@@ -12,12 +12,12 @@ Desde la carpeta `target/dist` de la compilación local ejecuta lo siguiente.
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo pacman -U ./wacom-deck-1.0.0rc2-1-x86_64.pkg.tar.zst
+sudo pacman -U ./wacom-deck-1.0.0rc3-1-x86_64.pkg.tar.zst
 ```
 
 ### Compilación con la receta de la entrega
 
-Coloca el archivo fuente `wacom-deck-1.0.0rc2.tar.gz`, `PKGBUILD` y `SHA256SUMS.public` en la misma carpeta. Con las herramientas de base-devel instaladas, revisa la receta y compila sin sudo.
+Descarga `wacom-deck-1.0.0rc3.tar.gz`, `PKGBUILD` y `SHA256SUMS.public` en la misma carpeta. Con las herramientas de base-devel instaladas, revisa la receta y compila sin sudo.
 
 ```bash
 sha256sum -c SHA256SUMS.public
@@ -57,11 +57,11 @@ Desde un clon Git, `./packaging/release.sh` compila HEAD en un directorio tempor
 Actualiza la versión en los tres `Cargo.toml`, `Cargo.lock` y `packaging/PKGBUILD.in`, y escribe las novedades en `packaging/release-notes.md`. Después del commit, crea la etiqueta, genera los archivos y publica con una sesión de gh autenticada con acceso de escritura.
 
 ```bash
-git tag -a v1.0.0-rc.2 -m 'Wacom Deck 1.0.0-rc.2'
-./packaging/release.sh v1.0.0-rc.2
+git tag -a v1.0.0-rc.3 -m 'Wacom Deck 1.0.0-rc.3'
+./packaging/release.sh v1.0.0-rc.3
 ./packaging/publish.sh Stevenjsg/wacom-deck
 ```
 
-El script comprueba la cuenta, la visibilidad y las sumas. El contenido de `main` en GitHub debe coincidir con una revisión local. Encima se añaden solo los commits posteriores, uno a uno, con la dirección de correo privada de GitHub. Por eso los identificadores locales y públicos son distintos. Si `main` tiene cambios ajenos o la etiqueta ya existe, no se publica nada. Las versiones `-rc` se marcan como preliminares.
+El script comprueba la cuenta, la visibilidad y las sumas. El contenido de `main` en GitHub debe coincidir con una revisión local. Encima se añaden solo los commits posteriores, uno a uno, con la dirección de correo privada de GitHub. Por eso los identificadores locales y públicos son distintos. Si `main` tiene cambios ajenos o la etiqueta ya existe, no se publica nada. Las versiones `-rc` se marcan como preliminares. Después se puede actualizar [AUR](10-aur.md).
 
 La entrega pública distribuye el código y la receta verificable. El binario creado en el equipo de desarrollo se reserva para uso local porque sus metadatos de Arch incluyen el inventario de paquetes de ese equipo.

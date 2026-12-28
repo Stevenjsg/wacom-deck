@@ -13,6 +13,7 @@ name=wacom-deck-$version
 git archive --prefix="$name/" --format=tar "$rev" | gzip -n > "$stage/$name.tar.gz"
 export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$rev")
 cd "$stage"
+# makepkg usa este archivo local en lugar de descargar el de la receta.
 hash=$(sha256sum "$name.tar.gz")
 sed -i "s/@SHA256@/${hash%% *}/" PKGBUILD
 export PKGDEST=$stage SRCDEST=$stage BUILDDIR=$stage PACKAGER='Wacom Deck <build@wacom-deck.invalid>'

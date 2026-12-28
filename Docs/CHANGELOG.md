@@ -2,6 +2,14 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
 
+## 2026-12-28 — Versión 1.0.0-rc.3 y fase 10 · AUR
+
+El usuario confirmó que el menú radial funciona en la tableta. Eligió la licencia GPL-3.0-or-later y autorizó publicar la rc.3. La receta declara la licencia y descarga el código de GitHub. `packaging/aur.sh` prepara `PKGBUILD` y `.SRCINFO`, y solo sube con `--push` ([guía](10-aur.md)). Pasaron 77 pruebas de Rust, 41 comprobaciones Qt y ocho scripts. Falta la cuenta de AUR del usuario para subir el paquete.
+
+## 2026-12-28 — Primer menú radial en el perfil del usuario
+
+Se configuró en la tecla 7 de Krita un menú de ocho sectores, con copia previa del perfil. La selección a mano alzada no tiene atajo de fábrica en Krita 6.0.5, así que se eligió F7, libre en Krita y en Hyprland. El usuario debe asignarlo en Krita. La simulación recorre los ocho sectores con el atajo esperado. Falta la prueba con la tableta.
+
 ## 2026-12-28 — Corte por Bluetooth durante el uso
 
 Se analizó el corte de las 00:38:38. El editor se abrió 34 s después, así que no lo causó. La tableta estaba en uso, lo que descarta la inactividad en este caso. Se anotó en [INC-023](INCIDENCIAS.md#inc-023) y se preparó una captura del siguiente corte. Una captura del corte siguiente, a las 00:41:48, muestra el centro del anillo mantenido 3 s, el gesto de emparejamiento de la tableta. El corte se repitió a las 00:43:04 con el mismo gesto y el mismo intervalo. Otro corte, a las 00:44:26, llegó sin ningún informe y no se explica por ese gesto. A petición del usuario, mantener el centro por Bluetooth deja de abrir el mapa y muestra un aviso para soltarlo, también sin perfil. Pasaron 77 pruebas de Rust, 41 comprobaciones Qt y siete scripts. Una prueba del usuario confirmó otra causa: la tableta se apaga sola unos 17 s después de conectar si no se usa. Se incluyó en el mismo commit que el menú radial. Falta probar el aviso en la tableta.

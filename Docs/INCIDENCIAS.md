@@ -29,6 +29,8 @@ La [ayuda de Wacom](https://101.wacom.com/UserHelp/en/Wireless_Bluetooth-IntuosP
 
 **2026-12-28 — Se apaga sola si no se usa al conectar.** El usuario la encendió y no la tocó. Conectó a las 00:48:41.622 y cerró la conexión a las 00:48:58.791, 17,2 s después y sin enviar ningún informe. A las 00:44:26 tardó 17,3 s. El usuario confirma que se apagó sola. Quedan identificadas dos causas: el centro mantenido unos 3,2 s y la falta de uso en los primeros 17 s. Falta comprobar que acercar el lápiz al conectar lo evita. El corte de las 23:56:21, 14,2 s después del último informe, sigue sin explicar.
 
+**2026-12-28 — Conexión estable al usarla enseguida.** A las 00:52:26 la tableta conectó y envió el primer informe 2 s después. A la 01:08 seguía conectada, sin cortes. Apoya que el uso inicial evita el apagado de los 17 s. Es una sola sesión, así que la incidencia sigue abierta.
+
 <a id="inc-022"></a>
 ## 2026-12-27 — INC-022 · El anillo Bluetooth cambia el LED pero no controla Krita
 

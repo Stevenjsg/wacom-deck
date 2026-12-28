@@ -1,7 +1,9 @@
 [package]
 name = "wacom-deckd"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Stevenjsg/wacom-deck"
 
 [dependencies]
 wacom-deck-core = { path = "../core" }
