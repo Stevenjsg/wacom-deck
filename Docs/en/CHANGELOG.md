@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — English screenshots in the guides
+
+The English guides now show the English interface: editor, ring, radial menu, pen test, Krita settings and pen panel. The images were drawn off screen with the real components and sample data. The Spanish screenshots of the editor are from an earlier version and do not show the choice of action per key. Only the documentation changes.
+
 ## 2026-12-28 — Comparison of the tablet with the catalog
 
 `wacom-deck devices` says whether the buttons, rings and dials that Linux declares [match the catalog](06-models.md) and where to report a difference. It needs no permissions and does not change the shortcuts. The catalog matches captures of a real PTK670 and a real CTL-4100 from the linuxwacom community. There was no capture of the PTH-460. That confirms the number of controls, not the turn direction or the shortcut output. 139 Rust tests in each language, 46 Qt checks and nine scripts passed. The user checked it with their PTH-660 over USB: 9 buttons, one ring and a match with the catalog. It was installed on their computer. It is not included in rc.4.

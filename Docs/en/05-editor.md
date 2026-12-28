@@ -4,9 +4,9 @@
 
 Open **Wacom Deck** from the application menu or run `wacom-deck edit`. The window follows the Omarchy theme and works without the tablet connected.
 
-![Editor for the eight Krita ExpressKeys](../editor.png)
+![Editor for the eight Krita ExpressKeys](editor.png)
 
-The screenshots show the Spanish interface. Choose the language in **Global settings → Language**.
+Choose the language in **Global settings → Language**.
 
 ## Create a profile for another application
 
@@ -26,7 +26,7 @@ The editor generates the file name from the profile name and adds a number if it
 
 ## Adjust the ring
 
-![Editing the four Touch Ring functions](../editor-ring.png)
+![Editing the four Touch Ring functions](editor-ring.png)
 
 The mode order follows the physical LEDs from the bottom left, clockwise. In **Touch Ring**, select a field to see its quadrant. Type a single key per direction and a step from 1 to 72. A step of 6 requires moving six positions to trigger the key. A larger value reduces the number of actions per turn.
 
@@ -42,7 +42,7 @@ In **Profile** you can change the name, the window classes and the delays of the
 
 ## Pen test
 
-![Comparison of two curves with a simulated stroke in the light theme](../editor-presion.png)
+![Comparison of two curves with a simulated stroke in the light theme](editor-pressure.png)
 
 Draw in the box on the right and drag the point on the left to see how the thickness of the same stroke changes. Moving the point up increases the output for that pressure. **Linear** makes input and output equal. **Reference** restores the initial point. **Clear strokes** keeps the test curve.
 
@@ -54,7 +54,7 @@ The reference comes from the global curve saved in Krita when its format is comp
 
 Press **Krita…** in the pen test. Pressure and buttons have separate save and restore controls. Close Krita before using them. If Krita was open when you started the editor, press **Reload** and check the proposal before applying it.
 
-![Krita settings, with the curve and both click selectors](../editor-krita.png)
+![Krita settings, with the curve and both click selectors](editor-krita.png)
 
 **Apply curve** updates the global Krita sensitivity. **Create and activate copy** selects a new input profile with the chosen actions. **Undo** restores the last value of the matching section. The [pen guide](04-pen.md#saving-to-krita) explains the relationship with the mouse, the files and the recovery.
 

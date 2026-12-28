@@ -14,7 +14,7 @@ The person drawing must be able to answer two questions without leaving the canv
 
 Example of the 1.5-second notice when moving to the second mode in the simulation
 
-![Zoom mode in the Touch Ring preview](../touch-ring.png)
+![Zoom mode in the Touch Ring preview](touch-ring.png)
 
 The 2/4 figure identifies the selected function. The finger position on the circle is used to calculate the turn. The program does not know the zoom percentage of the canvas either.
 

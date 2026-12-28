@@ -4,7 +4,7 @@
 
 An ExpressKey can open a menu with two to eight actions. Each profile has its own and none is enabled by default.
 
-![Radial menu configuration of a profile](../editor-menu.png)
+![Radial menu configuration of a profile](editor-menu.png)
 
 ## Use
 

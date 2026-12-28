@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Capturas en inglés en las guías
+
+Las guías en inglés muestran ya la interfaz en inglés: editor, anillo, menú radial, prueba de lápiz, ajustes de Krita y panel del lápiz. Las imágenes se dibujaron fuera de pantalla con los componentes reales y datos de ejemplo. Las capturas en español del editor son de una versión anterior y no muestran la elección de acción por tecla. Solo cambia la documentación.
+
 ## 2026-12-28 — Comparación de la tableta con el catálogo
 
 `wacom-deck devices` indica si los botones, anillos y diales que declara Linux [coinciden con el catálogo](06-modelos.md) y dónde comunicar una diferencia. No necesita permisos ni cambia los atajos. El catálogo coincide con capturas de una PTK670 y una CTL-4100 reales de la comunidad linuxwacom. No había captura de la PTH-460. Eso confirma el número de controles, no el sentido de giro ni la emisión de atajos. Pasaron 139 pruebas de Rust en cada idioma, 46 comprobaciones Qt y nueve scripts. El usuario lo comprobó con su PTH-660 por USB: 9 botones, un anillo y coincidencia con el catálogo. Se instaló en su equipo. No está incluido en la rc.4.

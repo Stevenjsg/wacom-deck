@@ -6,7 +6,7 @@
 
 `wacom-deck pen --panel` shows the PTH-660 USB signal on the right edge of the active monitor. The window lets clicks through and does not ask for focus. It can be opened in any application. To check the panel without the tablet, use `wacom-deck pen --panel --demo`.
 
-![Pen panel during the simulation with button 1 active](../lapiz.png)
+![Pen panel during the simulation with button 1 active](pen.png)
 
 ### Enable or pause the monitor
 
