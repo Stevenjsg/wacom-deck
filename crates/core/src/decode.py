@@ -11,14 +11,19 @@ def tr(es, en):
 
 
 def table(obj, fields, path, optional=()):
-    if not isinstance(obj, dict):
-        raise ValueError(tr(f"{path} debe ser una tabla", f"{path} must be a table"))
+    is_table(obj, path)
     missing = set(fields) - obj.keys()
     extra = obj.keys() - set(fields) - set(optional)
     if missing:
         raise ValueError(f"{path}: {tr('faltan', 'missing')} {', '.join(sorted(missing))}")
     if extra:
         raise ValueError(f"{path}: {tr('campos desconocidos', 'unknown fields')} {', '.join(sorted(extra))}")
+
+
+def is_table(obj, path):
+    if not isinstance(obj, dict):
+        raise ValueError(tr(f"{path} debe ser una tabla", f"{path} must be a table"))
+    return obj
 
 
 def array(items, path):
@@ -66,12 +71,13 @@ def decode(doc):
     table(doc, ("profile", "buttons"), "TOML", ("expresskeys", "pen", "ring", "bluetooth", "devices", "menu", "format"))
     if "format" in doc and (type(doc["format"]) is not int or doc["format"] != 2):
         raise ValueError(tr("format debe ser 2", "format must be 2"))
-    if "format" not in doc and (len(doc["buttons"]) != 8 or len(doc.get("ring", {}).get("modes", [])) != 4):
+    # Comprobar los tipos antes de contar controles.
+    buttons = is_table(doc["buttons"], "buttons")
+    modes = array(is_table(doc.get("ring", {}), "ring").get("modes", []), "ring.modes")
+    if "format" not in doc and (len(buttons) != 8 or len(modes) != 4):
         raise ValueError(tr("El perfil clásico requiere ocho botones y cuatro modos", "The classic profile needs eight buttons and four modes"))
     if doc.get("format") == 2:
         ring = doc.setdefault("ring", {})
-        if not isinstance(ring, dict):
-            raise ValueError(tr("ring debe ser una tabla", "ring must be a table"))
         ring.setdefault("button", "BTN_8")
         ring.setdefault("modes", [])
     settings(doc, profile=True)
@@ -79,7 +85,6 @@ def decode(doc):
     table(profile, ("name", "applications"), "profile")
     emit("profile.name", profile["name"])
     strings("profile.applications", profile["applications"])
-    buttons = doc["buttons"]
     numbers = [str(n+1) for n in range(len(buttons))]
     table(buttons, numbers, "buttons")
     print(len(numbers))
@@ -91,7 +96,6 @@ def decode(doc):
         strings(path + ".keys", button["keys"])
     ring = doc["ring"]
     emit("ring.button", ring["button"])
-    modes = array(ring["modes"], "ring.modes")
     print(len(modes))
     for i, mode in enumerate(modes):
         path = f"ring.modes[{i}]"
@@ -101,9 +105,7 @@ def decode(doc):
         for key in ("clockwise", "counterclockwise"):
             emit(path + "." + key, mode[key])
 
-    devices = doc.get("devices", {})
-    if not isinstance(devices, dict):
-        raise ValueError(tr("devices debe ser una tabla", "devices must be a table"))
+    devices = is_table(doc.get("devices", {}), "devices")
     print(len(devices))
     for code, layout in devices.items():
         emit("devices",code)

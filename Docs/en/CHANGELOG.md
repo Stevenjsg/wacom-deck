@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Tests for validation and line endings
+
+Gaps 7 and 8 of the [mutation report](11-mutation-testing.md#follow-up) were covered. The tests check the exact message for each invalid profile and that the editor preserves Windows files and files that do not end in a newline. Two bugs appeared: the editor lost comments containing quotes ([INC-026](INCIDENTS.md#inc-026)) and a classic profile with wrong types showed an internal error ([INC-027](INCIDENTS.md#inc-027)). All 116 errors are detected in `decode.py`, up from 99 of 118, and 78 of 81 in `editor.py`, up from 68. The occasional failure in `tests/models.sh` and `tests/editor.sh` was also fixed. 107 Rust tests and nine scripts passed. Gaps 4 and 6 are pending.
+
 ## 2026-12-28 — Tests for the publishing scripts
 
 Gap 5 of the [mutation report](11-mutation-testing.md#follow-up) was covered. The tests check that a personal email, another account, a private repository or a wrong checksum prevent publishing without changing anything on GitHub or AUR. `publish.sh` verified the public checksums after pushing the tag and now does it before ([INC-025](INCIDENTS.md#inc-025)). 52 of 56 errors are detected in `publish.sh`, up from 39, and 44 of 45 in `aur.sh`, up from 30. 103 Rust tests, 46 Qt checks and nine scripts passed. Nothing was published. Gaps 4, 6, 7 and 8 are pending.

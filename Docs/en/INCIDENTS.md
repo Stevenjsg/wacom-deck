@@ -4,6 +4,28 @@
 
 Record each problem with a consecutive identifier, the local Madrid date in YYYY-MM-DD format and a title. Include the status, the symptom, the impact and how to check the solution. Add dated updates to the same entry and keep the history when closing it. Link the changes from the [changelog](CHANGELOG.md). Write the entry in both languages.
 
+<a id="inc-027"></a>
+## 2026-12-28 — INC-027 · A classic profile with wrong types showed an internal error
+
+**Closed.** It was found while extending the validation tests. Nobody has reported it.
+
+In a profile without `format`, writing `buttons` or `ring` as something other than a table, such as `ring = 3`, produced a Python traceback instead of the usual message. The profile was rejected anyway and the service kept the previous one.
+
+**Solution.** The types are checked before counting the controls. The message names the field and what is expected.
+
+**Check.** `cargo test -p wacom-deck-core --test profiles` verifies the exact message for each wrong type.
+
+<a id="inc-026"></a>
+## 2026-12-28 — INC-026 · The editor could lose a comment containing quotes
+
+**Closed.** It was found while extending the editor tests. Nobody has reported it.
+
+When changing a value whose comment contains quotes, such as `name = "Cut"  # my "own" note`, the editor deleted the whole comment. The value was saved correctly and the previous copy keeps the text.
+
+**Solution.** The comment starts at the first `#` that leaves valid TOML before it. Any `#` that is part of a name is still respected.
+
+**Check.** `bash tests/editor.sh` compares the whole file after editing one line, also with Windows line endings and without a final newline.
+
 <a id="inc-025"></a>
 ## 2026-12-28 — INC-025 · A wrong public checksum was detected after pushing the tag
 

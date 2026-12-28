@@ -28,7 +28,7 @@ The tests are good at detecting errors in the engine, the profiles and saving. T
 
 ## Important gaps
 
-This list and the tables describe the state when the report was made. Gaps 1, 2, 3 and 5 were addressed [afterwards](#follow-up).
+This list and the tables describe the state when the report was made. Gaps 1, 2, 3, 5, 7 and 8 were addressed [afterwards](#follow-up).
 
 1. **Permission for unverified tablets.** `Device::allowed` can always return "yes" without any test failing. It is the protection that prevents sending keys on a model or connection that has not been enabled.
 2. **evdev reading.** The keys, the center and the dials that arrive through `input.rs` are barely checked. The models that do not use the direct reports depend on it.
@@ -47,7 +47,7 @@ About 340 of the 594 survivors concern appearance: positions, margins, colors an
 
 ## Defect in the tests
 
-`tests/i18n.sh` failed at random when the computer was busy. `grep -q` closed the pipe before `wacom-deck` finished writing. It was fixed. `tests/models.sh` and `tests/editor.sh` keep the same pattern and may fail occasionally.
+`tests/i18n.sh` failed at random when the computer was busy. `grep -q` closed the pipe before `wacom-deck` finished writing. It was fixed, and later in `tests/models.sh` and `tests/editor.sh` too.
 
 The defect counted chance failures as detections. The 135 doubtful ones in Rust were repeated, of which 124 survived, and so was the whole Python run. With the fixed scripts, the unmutated suite passed 240 control runs under load without any failure.
 
@@ -61,7 +61,7 @@ The defect counted chance failures as detections. The 135 doubtful ones in Rust 
 
 ## Follow-up
 
-On the same day, tests were added for gaps 1, 2, 3 and 5 and their mutants were run again.
+On the same day, tests were added for gaps 1, 2, 3, 5, 7 and 8 and their mutants were run again.
 
 | File | Before | After |
 | --- | --- | --- |
@@ -72,9 +72,16 @@ On the same day, tests were added for gaps 1, 2, 3 and 5 and their mutants were 
 | `keyboard` | 8/16 | 10/16 |
 | `publish.sh` | 39/56 | 52/56 |
 | `aur.sh` | 30/45 | 44/45 |
+| `decode.py` | 99/118 | 116/116 |
+| `editor.py` | 68/81 | 78/81 |
+| `profiles` | 72/75 | 75/75 |
+| `editor` | 42/50 | 49/50 |
+| `krita` | 95/102 | 102/102 |
 
 - **Permission.** All the changes to `Device::allowed` are detected, and so are those to the manual model selection. One test goes through the models with and without permission, and another checks that the service sends nothing without it.
 - **evdev reading.** The keys, the center, the dials and the ring of the three models are checked with the sequences of the Linux driver. This revealed [INC-024](INCIDENTS.md#inc-024), now fixed.
 - **Service.** The main loop is tested with a log instead of the keyboard. It covers releasing the keys on losing focus, disconnecting or reloading. The real executable is tested in read-only mode with a simulated Hyprland.
 - **Publishing.** Each rejection is forced from a correct release, checking that the simulated GitHub and AUR do not change: personal email, another account, private repository, checksums, release notes and version. This revealed [INC-025](INCIDENTS.md#inc-025), now fixed. The four survivors in `publish.sh` are checks that another line also covers.
+- **Profile validation.** The exact message is checked for each unknown field or wrong type, and the limits of modes, sectors and assignments on both sides of the value. This revealed [INC-027](INCIDENTS.md#inc-027), now fixed.
+- **Line endings.** The editor is tested with Windows files, without a final newline and with `#` inside a name, comparing the whole file. This revealed [INC-026](INCIDENTS.md#inc-026), now fixed. The three survivors in `editor.py` do not change the behavior.
 - **Not covered.** Creating the uinput keyboard, writing to it and reading a real tablet need the device. They are checked by hand.

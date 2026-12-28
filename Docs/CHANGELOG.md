@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Pruebas de validación y de finales de línea
+
+Se cubrieron los huecos 7 y 8 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas comprueban el mensaje exacto de cada perfil inválido y que el editor conserva los archivos de Windows y los que no acaban en salto de línea. Aparecieron dos fallos: el editor perdía los comentarios con comillas ([INC-026](INCIDENCIAS.md#inc-026)) y un perfil clásico con tipos incorrectos mostraba un error interno ([INC-027](INCIDENCIAS.md#inc-027)). Se detectan los 116 errores de `decode.py`, antes 99 de 118, y 78 de 81 en `editor.py`, antes 68. Se corrigió también el fallo ocasional de `tests/models.sh` y `tests/editor.sh`. Pasaron 107 pruebas de Rust y nueve scripts. Quedan los huecos 4 y 6.
+
 ## 2026-12-28 — Pruebas de los scripts de publicación
 
 Se cubrió el hueco 5 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas comprueban que un correo personal, otra cuenta, un repositorio privado o una suma incorrecta impiden publicar sin cambiar nada en GitHub ni en AUR. `publish.sh` verificaba las sumas públicas después de subir la etiqueta y ahora lo hace antes ([INC-025](INCIDENCIAS.md#inc-025)). Se detectan 52 de 56 errores en `publish.sh`, antes 39, y 44 de 45 en `aur.sh`, antes 30. Pasaron 103 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. No se publicó nada. Quedan los huecos 4, 6, 7 y 8.

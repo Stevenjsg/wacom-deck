@@ -641,3 +641,180 @@ fn bluetooth_contacts_follow_profile_delay_without_typing() {
     assert!(engine.tick(5300).is_empty());
     assert!(!engine.map_visible());
 }
+
+/// Mensaje completo de un perfil inválido, sin la ruta del archivo.
+fn rejection(text: &str) -> String {
+    let dir = Folder::new();
+    dir.write("a.toml", text);
+    let error = match Profiles::load(&dir.0) {
+        Ok(_) => panic!("se aceptó:\n{text}"),
+        Err(e) => e,
+    };
+    error
+        .split_once("a.toml: ")
+        .unwrap_or_else(|| panic!("falta el archivo: {error}"))
+        .1
+        .to_owned()
+}
+
+/// Perfil mínimo del formato 2, al que cada caso añade sus secciones.
+const COMPACT: &str = "format = 2\n[profile]\nname = \"A\"\napplications = [\"a\"]\n[buttons.1]\nname = \"B\"\nkeys = [\"KEY_B\"]\n";
+
+#[test]
+fn unknown_fields_are_rejected_in_every_section() {
+    let extra = tr("campos desconocidos extra", "unknown fields extra");
+    for (section, path) in [
+        ("[profile]", "profile"),
+        ("[buttons.3]", "buttons.3"),
+        ("[ring]", "ring"),
+        ("[[ring.modes]]", "ring.modes[0]"),
+    ] {
+        let text = KRITA.replacen(section, &format!("{section}\nextra = 1"), 1);
+        assert_eq!(rejection(&text), format!("{path}: {extra}"));
+    }
+    for path in ["expresskeys", "bluetooth", "pen"] {
+        let text = format!("{COMPACT}[{path}]\nextra = 1\n");
+        assert_eq!(rejection(&text), format!("{path}: {extra}"));
+    }
+    assert_eq!(
+        rejection(&format!("extra = 1\n{KRITA}")),
+        format!("TOML: {extra}")
+    );
+    let text = format!("{COMPACT}[devices.PTK670]\nextra = [1]\n");
+    assert_eq!(rejection(&text), format!("PTK670: {extra}"));
+    let menu = KRITA.to_owned() + include_str!("menu.toml");
+    for (section, path) in [("[menu]", "menu"), ("[menu.items.2]", "menu.items.2")] {
+        let text = menu.replacen(section, &format!("{section}\nextra = 1"), 1);
+        assert_eq!(rejection(&text), format!("{path}: {extra}"));
+    }
+}
+
+#[test]
+fn wrong_types_name_the_field() {
+    let table = |path: &str| format!("{path} {}", tr("debe ser una tabla", "must be a table"));
+    let list = |path: &str| format!("{path} {}", tr("debe ser una lista", "must be a list"));
+    let kind = |path: &str| format!("{path}: {}", tr("tipo incorrecto", "wrong type"));
+    for (from, to, message) in [
+        (
+            "applications = [\"a\"]",
+            "applications = \"a\"",
+            list("profile.applications"),
+        ),
+        ("name = \"A\"", "name = 3", kind("profile.name")),
+        ("[\"KEY_B\"]", "[3]", kind("buttons.1.keys")),
+        ("[\"KEY_B\"]", "\"KEY_B\"", list("buttons.1.keys")),
+        ("format = 2", "format = 2\npen = 3", table("pen")),
+        ("format = 2", "format = 2\nring = 3", table("ring")),
+        (
+            "format = 2",
+            "format = 2\nring.modes = 3",
+            list("ring.modes"),
+        ),
+        (
+            "format = 2",
+            "format = 2\nring.modes = [3]",
+            table("ring.modes[0]"),
+        ),
+        (
+            "format = 2",
+            "format = 2\nring.hold_ms = true",
+            kind("ring.hold_ms"),
+        ),
+        (
+            "format = 2",
+            "format = 2\npen.enabled = 1",
+            kind("pen.enabled"),
+        ),
+        ("format = 2", "format = 2\ndevices = 3", table("devices")),
+        (
+            "format = 2",
+            "format = 2\ndevices.PTK670.keys = 1",
+            list("keys"),
+        ),
+        ("format = 2", "format = 2\nmenu = 3", table("menu")),
+    ] {
+        assert_eq!(rejection(&COMPACT.replace(from, to)), message, "{to}");
+    }
+    let format = tr("format debe ser 2", "format must be 2");
+    for value in ["1", "3", "2.0", "true", "\"2\""] {
+        let text = COMPACT.replace("format = 2", &format!("format = {value}"));
+        assert_eq!(rejection(&text), format);
+    }
+    // Sin formato el perfil es clásico y el error no debe ser una traza de Python.
+    let classic = COMPACT.replace("format = 2\n", "");
+    let head = classic.split("[buttons.1]").next().unwrap();
+    assert_eq!(rejection(&format!("buttons = 3\n{head}")), table("buttons"));
+    assert_eq!(rejection(&format!("ring = 3\n{classic}")), table("ring"));
+    assert_eq!(
+        rejection(&format!("ring.modes = 3\n{classic}")),
+        list("ring.modes")
+    );
+    let control = COMPACT.replace("\"A\"", "\"A\\n3\"");
+    assert_eq!(
+        rejection(&control),
+        tr(
+            "profile.name: texto vacío o con caracteres de control",
+            "profile.name: empty text or control characters"
+        )
+    );
+}
+
+#[test]
+fn missing_fields_and_numbering_gaps_are_reported() {
+    let missing = tr("faltan", "missing");
+    let text = COMPACT.replace("keys = [\"KEY_B\"]\n", "");
+    assert_eq!(rejection(&text), format!("buttons.1: {missing} keys"));
+    let text = COMPACT.replace("[buttons.1]", "[buttons.2]");
+    assert_eq!(rejection(&text), format!("buttons: {missing} 1"));
+    let text = KRITA.replace("[buttons.4]", "[buttons.9]");
+    assert_eq!(rejection(&text), format!("buttons: {missing} 4"));
+}
+
+#[test]
+fn limits_accept_the_last_valid_value() {
+    let load = |text: &str| {
+        let dir = Folder::new();
+        dir.write("a.toml", text);
+        Profiles::load(&dir.0).map(|_| ())
+    };
+    let modes = |count| {
+        let mode = "[[ring.modes]]\nname = \"M\"\nstep = 72\nclockwise = \"KEY_A\"\ncounterclockwise = \"KEY_B\"\n";
+        COMPACT.to_owned() + &mode.repeat(count)
+    };
+    assert_eq!(load(&modes(16)), Ok(()));
+    assert_eq!(
+        rejection(&modes(17)),
+        tr("Máximo de 16 modos", "At most 16 modes")
+    );
+    let step = rejection(&modes(1).replace("72", "73"));
+    assert!(step.starts_with("ring.modes[0].step"), "{step}");
+
+    let menu = |count| {
+        let items: String = (1..=count)
+            .map(|n| format!("[menu.items.{n}]\nname = \"M\"\nkeys = [\"KEY_M\"]\n"))
+            .collect();
+        format!("{COMPACT}[menu]\nbutton = 1\n{items}")
+    };
+    let limit = tr(
+        "menu.items admite de 2 a 8 sectores",
+        "menu.items accepts 2 to 8 sectors",
+    );
+    assert_eq!((load(&menu(2)), load(&menu(8))), (Ok(()), Ok(())));
+    assert_eq!(
+        (rejection(&menu(1)), rejection(&menu(9))),
+        (limit.into(), limit.into())
+    );
+
+    // Una asignación solo puede señalar botones que existan en el perfil.
+    let layout = |index| format!("{COMPACT}[devices.CTL-4100]\nkeys = [{index}]\n");
+    assert_eq!(load(&layout(1)), Ok(()));
+    for index in [0, 2] {
+        assert_eq!(
+            rejection(&layout(index)),
+            tr(
+                "Asignación fuera de rango en CTL-4100",
+                "Assignment out of range in CTL-4100"
+            )
+        );
+    }
+}

@@ -4,6 +4,28 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md). Escribir la entrada en los dos idiomas.
 
+<a id="inc-027"></a>
+## 2026-12-28 — INC-027 · Un perfil clásico con tipos incorrectos mostraba un error interno
+
+**Cerrada.** Se encontró al ampliar las pruebas de validación. Nadie la ha comunicado.
+
+En un perfil sin `format`, escribir `buttons` o `ring` con algo que no es una tabla, como `ring = 3`, producía una traza de Python en lugar del aviso habitual. El perfil se rechazaba igualmente y el servicio conservaba el anterior.
+
+**Solución.** Los tipos se comprueban antes de contar los controles. El mensaje indica el campo y lo que se espera.
+
+**Comprobación.** `cargo test -p wacom-deck-core --test profiles` revisa el mensaje exacto de cada tipo incorrecto.
+
+<a id="inc-026"></a>
+## 2026-12-28 — INC-026 · El editor podía perder un comentario que contiene comillas
+
+**Cerrada.** Se encontró al ampliar las pruebas del editor. Nadie la ha comunicado.
+
+Al cambiar un valor cuyo comentario contiene comillas, como `name = "Cortar"  # nota "propia"`, el editor borraba el comentario entero. El valor se guardaba bien y la copia previa conserva el texto.
+
+**Solución.** El comentario empieza en el primer `#` que deja delante TOML válido. Los `#` que forman parte de un nombre se siguen respetando.
+
+**Comprobación.** `bash tests/editor.sh` compara el archivo completo tras editar una línea, también con finales de línea de Windows y sin salto final.
+
 <a id="inc-025"></a>
 ## 2026-12-28 — INC-025 · Una suma pública incorrecta se detectaba después de subir la etiqueta
 

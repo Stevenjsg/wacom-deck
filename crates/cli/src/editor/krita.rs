@@ -437,6 +437,17 @@ mod tests {
                 assert_eq!(buttons(&copy, None).unwrap().0, desired);
                 assert!(copy.contains("name=New\n"));
                 assert!(copy.contains("1={0;2;[20];1;0;0}"));
+                // Krita ignora una entrada con el número repetido.
+                for group in copy.split("\n[") {
+                    let mut keys: Vec<_> = group
+                        .lines()
+                        .filter_map(|line| line.split_once("={"))
+                        .map(|(key, _)| key)
+                        .collect();
+                    let total = keys.len();
+                    keys.dedup();
+                    assert_eq!(keys.len(), total, "{copy}");
+                }
             }
         }
     }

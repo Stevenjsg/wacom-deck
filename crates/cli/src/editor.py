@@ -92,15 +92,16 @@ def patch():
         if previous.get(key) == value:
             lines.append(line)
         else:
-            # Conservar comentarios fuera de comillas, incluso si un nombre contiene #.
-            comment = re.search(r"""(?:^|\s)(#[^\r\n]*)$""", line)
+            # El comentario empieza en el primer # que deja delante TOML válido.
+            # Los anteriores pertenecen a un texto entre comillas.
             suffix = ""
-            if comment:
+            for mark in re.finditer("#", line):
                 try:
-                    tomllib.loads(line[:comment.start()])
-                    suffix = "  " + comment[1]
+                    tomllib.loads(line[:mark.start()])
                 except ValueError:
-                    pass
+                    continue
+                suffix = "  " + line[mark.start():].rstrip("\r\n")
+                break
             lines.append(emit(key, value) + suffix + newline)
     finish()
     for path, values in sections.items():

@@ -39,11 +39,11 @@ if "$cli" edit --save ../settings.toml < "$tmp/edit" 2>"$tmp/error"; then exit 1
 jq -c '.system | .data.expresskeys.hold_ms=810 | .data.bluetooth.hold_ms=1250' "$tmp/before" > "$tmp/change"
 copy=$("$cli" edit --save settings.toml < "$tmp/change")
 cmp packaging/settings.toml "$copy"
-"$cli" settings krita | grep -q 'hold_ms = 280'
-"$cli" settings krita | grep -A1 '^\[bluetooth\]' | grep -q 'hold_ms = 1250'
+"$cli" settings krita | grep 'hold_ms = 280' >/dev/null
+"$cli" settings krita | grep -A1 '^\[bluetooth\]' | grep 'hold_ms = 1250' >/dev/null
 "$cli" edit --read | jq -c '.profiles[0] | del(.data.expresskeys.hold_ms)' > "$tmp/change"
 "$cli" edit --save krita.toml < "$tmp/change" >/dev/null
-"$cli" settings krita | grep -q 'hold_ms = 810'
+"$cli" settings krita | grep 'hold_ms = 810' >/dev/null
 # El menú radial se añade, se edita y se retira sin tocar el resto del archivo.
 cp "$root/profiles/krita.toml" "$tmp/sin-menu"
 if WACOM_DECK_MODEL=PTH-660 "$cli" preview --menu --json 2>"$tmp/error"; then exit 1; fi
@@ -89,6 +89,70 @@ grep -q 'perfil duplicado' "$tmp/error"
 sed -i 's/"Inkscape"/"Prueba"/' "$tmp/new"
 reject_create copia.toml
 grep -q 'clase duplicada' "$tmp/error"
+# Editar una línea conserva los saltos, los comentarios y el resto del archivo.
+profile=$root/profiles/krita.toml
+cp "$profile" "$tmp/original"
+change() {
+    "$cli" edit --read | jq -c ".profiles[] | select(.file==\"krita.toml\") | $1" > "$tmp/change"
+    "$cli" edit --save krita.toml < "$tmp/change" >/dev/null
+}
+expect() { sed "$1" "$tmp/original" | diff - "$profile"; }
+rename='.data.buttons["1"].name="Añadir 🎨"'
+sed -i 's/^name = "Cortar #1"/&  # nota "propia"/' "$tmp/original"
+cp "$tmp/original" "$profile"
+change "$rename"
+expect 's/Cortar #1/Añadir 🎨/'
+# Un # dentro del nombre no es un comentario.
+sed -i 's/  # nota "propia"$//' "$tmp/original"
+cp "$tmp/original" "$profile"
+change "$rename"
+expect 's/Cortar #1/Añadir 🎨/'
+# Windows, también al añadir una sección y al retirarla.
+sed -i 's/$/\r/' "$tmp/original"
+cp "$tmp/original" "$profile"
+change "$rename"
+expect 's/Cortar #1/Añadir 🎨/'
+change '.data.menu={button:8,items:{"1":{name:"A",keys:["KEY_A"]},"2":{name:"B",keys:["KEY_B"]}}}'
+if grep -v $'\r$' "$profile"; then exit 1; fi
+grep -qx $'\\[menu.items.2\\]\r' "$profile"
+change 'del(.data.menu)'
+if grep -v $'\r$' "$profile"; then exit 1; fi
+diff -B <(sed 's/Cortar #1/Añadir 🎨/;s/\r$//' "$tmp/original") <(tr -d '\r' < "$profile")
+# Sin salto al final, un campo nuevo empieza en su propia línea.
+for end in '' '\r'; do
+    { sed "s/\$/$end/" Docs/krita.toml; printf "[pen]$end\n# Lápiz"; } > "$tmp/original"
+    cp "$tmp/original" "$profile"
+    change '.data.pen.enabled=false'
+    { cat "$tmp/original"; printf "$end\nenabled = false$end\n"; } | cmp - "$profile"
+    # Con salto al final no se añade otra línea.
+    printf "$end\n" >> "$tmp/original"
+    cp "$tmp/original" "$profile"
+    change '.data.pen.enabled=false'
+    { cat "$tmp/original"; printf "enabled = false$end\n"; } | cmp - "$profile"
+done
+# Si el formato no se puede conservar se rechaza y el archivo queda igual.
+{ echo 'pen.enabled = false'; cat Docs/krita.toml; } > "$profile"
+cp "$profile" "$tmp/original"
+if change 'del(.data.pen)' 2>"$tmp/error"; then exit 1; fi
+grep -q 'No se pudo conservar' "$tmp/error"
+cmp "$tmp/original" "$profile"
+cp "$root/settings.toml" "$tmp/settings"
+settings() { "$cli" edit --read | jq -c '.system | .data.expresskeys.hold_ms=820' > "$tmp/change"; }
+# Los ajustes se crean si faltan. No se escribe a través de un enlace.
+rm "$root/settings.toml"
+settings
+"$cli" edit --save settings.toml < "$tmp/change"
+"$cli" edit --read | jq -e '.system.data.expresskeys.hold_ms==820' >/dev/null
+mv "$tmp/settings" "$root/ajustes"
+rm "$root/settings.toml"
+ln -s ajustes "$root/settings.toml"
+cp "$root/ajustes" "$tmp/original"
+settings
+if "$cli" edit --save settings.toml < "$tmp/change" 2>"$tmp/error"; then exit 1; fi
+grep -q 'sin enlaces simbólicos' "$tmp/error"
+cmp "$tmp/original" "$root/ajustes"
+rm "$root/settings.toml"
+mv "$root/ajustes" "$root/settings.toml"
 echo '# cambio externo' >> "$root/profiles/krita.toml"
 reject_create copia.toml
 grep -q 'cambió fuera' "$tmp/error"
