@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Lectura evdev de la PTH-460, la PTK670 y la CTL-4100
+
+Se cubrió el hueco 2 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento) con las secuencias del controlador de Linux. Apareció un fallo real en la PTH-460: con una tecla pulsada, levantar el dedo del anillo podía emitir atajos, y abrir el menú radial y soltar ejecutaba una acción sin elegirla. Se corrigió en [INC-024](INCIDENCIAS.md#inc-024). Se detectan 61 de 62 errores en `input.rs`, antes 24 de 56. Pasaron 103 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Falta comprobarlo con una PTH-460. No cambia nada en la PTH-660.
+
 ## 2026-12-28 — Pruebas del permiso y del servicio
 
 Se cubrieron los huecos 1 y 3 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas comprueban que una tableta sin permiso no emite teclas y que las pulsadas se sueltan al perder el foco, desconectar o recargar. El bucle del servicio recibe la salida de teclas por una interfaz para poder probarlo sin crear un teclado, sin cambios en su comportamiento. En el archivo principal del servicio se detectan 21 de 24 errores, antes 2. Pasaron 96 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Quedan los demás huecos del informe.

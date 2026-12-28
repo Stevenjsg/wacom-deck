@@ -4,6 +4,19 @@
 
 Record each problem with a consecutive identifier, the local Madrid date in YYYY-MM-DD format and a title. Include the status, the symptom, the impact and how to check the solution. Add dated updates to the same entry and keep the history when closing it. Link the changes from the [changelog](CHANGELOG.md). Write the entry in both languages.
 
+<a id="inc-024"></a>
+## 2026-12-28 — INC-024 · On the PTH-460 a held key simulated contact on the ring
+
+**Fixed, not checked on the tablet.** It was found while writing tests for evdev reading and reviewing `wacom_wac.c` from Linux 7.3. Nobody has reported it. It does not affect the PTH-660 or the PTH-860, which use direct reports.
+
+When the finger leaves the ring, the kernel sends position 0. The only sign that there is no contact is `ABS_MISC`, which stays active while any key is held. The reader took that 0 for a finger at the left end.
+
+**Impact.** With a key held, placing or lifting the finger near that end sent turn shortcuts. Opening the radial menu and releasing the key without touching the ring ran the action on the left. The output of this model is disabled by default.
+
+**Solution.** With a key or the center held, position 0 does not count as contact. In exchange, turning past that point with a key held loses the accumulated travel and may miss a step.
+
+**Check.** `cargo test -p wacom-deck-core input` reproduces the kernel sequence. With a PTH-460, hold a key, turn near the left end and lift the finger. `wacom-deck watch` must not show a position change when lifting it.
+
 <a id="inc-023"></a>
 ## 2026-12-27 — INC-023 · The PTH-660 turns off over Bluetooth even while in use
 

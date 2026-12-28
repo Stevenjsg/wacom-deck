@@ -28,7 +28,7 @@ Las pruebas detectan bien los errores en el motor, los perfiles y el guardado. S
 
 ## Huecos importantes
 
-Esta lista y las tablas describen el estado al hacer el informe. Los huecos 1 y 3 se trataron [después](#seguimiento).
+Esta lista y las tablas describen el estado al hacer el informe. Los huecos 1, 2 y 3 se trataron [después](#seguimiento).
 
 1. **Permiso para tabletas sin verificar.** `Device::allowed` puede devolver siempre «sí» sin que falle ninguna prueba. Es la protección que impide emitir teclas en un modelo o una conexión sin habilitar.
 2. **Lectura evdev.** Las teclas, el centro y los diales que llegan por `input.rs` apenas se comprueban. Los modelos que no usan los informes directos dependen de esa lectura.
@@ -61,15 +61,17 @@ El defecto contaba como detecciones lo que eran fallos casuales. Se repitieron l
 
 ## Seguimiento
 
-El mismo día se añadieron pruebas para los huecos 1 y 3 y se repitieron sus mutantes.
+El mismo día se añadieron pruebas para los huecos 1, 2 y 3 y se repitieron sus mutantes.
 
 | Archivo | Antes | Después |
 | --- | --- | --- |
+| `input` | 24/56 | 61/62 |
 | `main` (servicio) | 2/24 | 21/24 |
 | `hypr` | 9/14 | 13/14 |
 | `led` | 7/10 | 10/11 |
 | `keyboard` | 8/16 | 10/16 |
 
 - **Permiso.** Se detectan todos los cambios en `Device::allowed`, y también los de la selección manual del modelo. Una prueba recorre los modelos con y sin permiso, y otra comprueba que el servicio no emite nada sin él.
+- **Lectura evdev.** Se comprueban las teclas, el centro, los diales y el anillo de los tres modelos con las secuencias del controlador de Linux. Así apareció [INC-024](INCIDENCIAS.md#inc-024), ya corregida.
 - **Servicio.** El bucle principal se prueba con un registro en lugar del teclado. Cubre que las teclas se suelten al perder el foco, desconectar o recargar. El ejecutable real se prueba en modo de lectura con un Hyprland simulado.
 - **Sin cubrir.** Crear el teclado de uinput, escribir en él y leer una tableta real necesitan el dispositivo. Se comprueban a mano.

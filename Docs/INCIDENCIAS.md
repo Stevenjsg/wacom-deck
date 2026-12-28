@@ -4,6 +4,19 @@
 
 Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md). Escribir la entrada en los dos idiomas.
 
+<a id="inc-024"></a>
+## 2026-12-28 — INC-024 · En la PTH-460 una tecla pulsada simulaba un contacto en el anillo
+
+**Corregida, sin comprobar en la tableta.** Se encontró al escribir pruebas de la lectura evdev y revisar `wacom_wac.c` de Linux 7.3. Nadie la ha comunicado. No afecta a la PTH-660 ni a la PTH-860, que usan informes directos.
+
+Al levantar el dedo del anillo, el kernel envía la posición 0. La única señal de que no hay contacto es `ABS_MISC`, que sigue activa mientras haya una tecla pulsada. El lector tomaba ese 0 por un dedo en el extremo izquierdo.
+
+**Impacto.** Con una tecla mantenida, apoyar o levantar el dedo cerca de ese extremo emitía atajos de giro. Abrir el menú radial y soltar la tecla sin tocar el anillo ejecutaba la acción de la izquierda. La salida de este modelo está desactivada de fábrica.
+
+**Solución.** Con una tecla o el centro pulsados, la posición 0 no cuenta como contacto. A cambio, al girar pasando por ese punto con una tecla mantenida se pierde el avance acumulado y puede faltar un paso.
+
+**Comprobación.** `cargo test -p wacom-deck-core input` reproduce la secuencia del kernel. Con una PTH-460, mantener una tecla, girar cerca del extremo izquierdo y levantar el dedo. `wacom-deck watch` no debe mostrar un cambio de posición al levantarlo.
+
 <a id="inc-023"></a>
 ## 2026-12-27 — INC-023 · La PTH-660 se apaga por Bluetooth aunque se esté usando
 

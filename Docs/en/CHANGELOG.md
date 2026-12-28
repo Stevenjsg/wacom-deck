@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — evdev reading of the PTH-460, PTK670 and CTL-4100
+
+Gap 2 of the [mutation report](11-mutation-testing.md#follow-up) was covered with the sequences of the Linux driver. A real bug appeared on the PTH-460: with a key held, lifting the finger from the ring could send shortcuts, and opening the radial menu and releasing ran an action that had not been chosen. It was fixed in [INC-024](INCIDENTS.md#inc-024). 61 of 62 errors are detected in `input.rs`, up from 24 of 56. 103 Rust tests, 46 Qt checks and nine scripts passed. Checking it with a PTH-460 is pending. Nothing changes on the PTH-660.
+
 ## 2026-12-28 — Tests for the permission and the service
 
 Gaps 1 and 3 of the [mutation report](11-mutation-testing.md#follow-up) were covered. The tests check that a tablet without permission sends no keys and that held keys are released on losing focus, disconnecting or reloading. The service loop receives the key output through an interface so that it can be tested without creating a keyboard, with no change in its behavior. 21 of 24 errors are detected in the main file of the service, up from 2. 96 Rust tests, 46 Qt checks and nine scripts passed. The other gaps in the report are pending.
