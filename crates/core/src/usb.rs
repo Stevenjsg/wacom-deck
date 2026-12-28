@@ -92,6 +92,17 @@ pub fn next_pen(file: &mut impl Read, device: crate::model::Device) -> Result<Pe
     next_matching(file, |data| PenReport::decode_for(data, device))
 }
 
+/// Mensaje de un fallo de lectura. Al retirar la tableta, hidraw responde con
+/// EIO y evdev con ENODEV.
+pub fn read_error(e: io::Error) -> String {
+    const EIO: i32 = 5;
+    const ENODEV: i32 = 19;
+    match e.raw_os_error() {
+        Some(EIO | ENODEV) => tr("Tableta desconectada", "Tablet disconnected").into(),
+        _ => say!("Error de lectura: {e}", "Read error: {e}"),
+    }
+}
+
 fn next_matching<T>(
     file: &mut impl Read,
     decode: impl Fn(&[u8]) -> Option<T>,
@@ -106,7 +117,7 @@ fn next_matching<T>(
                 }
             }
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(say!("Error de lectura HID: {e}", "HID read error: {e}")),
+            Err(e) => return Err(read_error(e)),
         }
     }
 }
@@ -135,4 +146,27 @@ pub fn selected_led(path: &Path) -> io::Result<u8> {
                 ),
             )
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_removed_tablet_is_told_apart_from_other_failures() {
+        struct Failing(i32);
+        impl Read for Failing {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                Err(io::Error::from_raw_os_error(self.0))
+            }
+        }
+        let gone = tr("Tableta desconectada", "Tablet disconnected");
+        for code in [5, 19] {
+            let error = next_pen(&mut Failing(code), Default::default());
+            assert_eq!(error.unwrap_err(), gone);
+        }
+        // Otro fallo conserva la causa del sistema.
+        let error = next_pen(&mut Failing(13), Default::default()).unwrap_err();
+        assert!(error.contains("os error 13"), "{error}");
+    }
 }

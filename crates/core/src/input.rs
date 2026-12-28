@@ -54,9 +54,7 @@ impl Reader {
         const OFFSET: usize = 2 * size_of::<std::ffi::c_long>();
         let mut bytes = [0u8; OFFSET + 8];
         loop {
-            self.file
-                .read_exact(&mut bytes)
-                .map_err(|e| e.to_string())?;
+            self.file.read_exact(&mut bytes).map_err(usb::read_error)?;
             let v = &bytes[OFFSET..];
             let ty = u16::from_ne_bytes([v[0], v[1]]);
             let code = u16::from_ne_bytes([v[2], v[3]]);

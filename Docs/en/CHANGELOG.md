@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Disconnection message and notice about the models
+
+When the cable was unplugged, `wacom-deck pen` showed `Input/output error (os error 5)`. It now shows "Tablet disconnected", like `wacom-deck monitor` and the service log. Other read errors keep their cause. Both READMEs warn that the program has only been used on a PTH-660. `.gitignore` excludes the user's personal notes. 137 Rust tests in each language, 46 Qt checks and nine scripts passed. The disconnection was tested with a real system error, not with the tablet. It was installed on the user's computer and the code was pushed to `main`, without publishing a new version.
+
 ## 2026-12-28 — Installation and pen monitor check
 
 The version covering the eight gaps in the mutation report was installed. Both services started and the settings and profiles did not change. The user confirmed on the PTH-660 over USB that `wacom-deck pen` pauses, resumes and ends when the cable is unplugged. [INC-028](INCIDENTS.md#inc-028) was closed. Only the documentation changes.

@@ -159,7 +159,7 @@ impl Monitor {
             }
             if let Some(file) = self.device.as_mut() {
                 let mut data = [0; 512];
-                let n = file.read(&mut data).map_err(|e| e.to_string())?;
+                let n = file.read(&mut data).map_err(usb::read_error)?;
                 if n == 0 {
                     return Err(tr("Tableta desconectada", "Tablet disconnected").into());
                 }
@@ -305,6 +305,23 @@ pub mod tests {
                 "The pen settings connection was closed"
             )
         );
+    }
+
+    #[test]
+    fn unplugging_the_tablet_gives_a_clear_message() {
+        // Leer la dirección 0 de la memoria propia falla con EIO, igual que
+        // hidraw al desconectar el cable.
+        let unplug = || {
+            let file = File::open("/proc/self/mem").unwrap();
+            DEVICES.with_borrow_mut(|devices| devices.push(file));
+        };
+        let gone = tr("Tableta desconectada", "Tablet disconnected");
+        unplug();
+        assert_eq!(monitor(None, true).next().err().unwrap(), gone);
+        unplug();
+        let (mut service, stream) = UnixStream::pair().unwrap();
+        permit(&mut service, true);
+        assert_eq!(monitor(Some(stream), true).next().err().unwrap(), gone);
     }
 
     #[test]
