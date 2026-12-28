@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Tests for the emitter switch and the panel startup
+
+Gap 6 of the [mutation report](11-mutation-testing.md#follow-up) was covered. The tests break each requirement separately and check that `wacom-deck output rust` touches nothing, and that it restores Python if something fails halfway. 116 of 125 errors are detected in `switch-output.sh`, up from 68, and 17 of 18 in `start-panel.sh`, up from 9. No bugs appeared in the scripts. 107 Rust tests and nine scripts passed, with simulated devices and processes. Gap 4 is pending.
+
 ## 2026-12-28 — Tests for validation and line endings
 
 Gaps 7 and 8 of the [mutation report](11-mutation-testing.md#follow-up) were covered. The tests check the exact message for each invalid profile and that the editor preserves Windows files and files that do not end in a newline. Two bugs appeared: the editor lost comments containing quotes ([INC-026](INCIDENTS.md#inc-026)) and a classic profile with wrong types showed an internal error ([INC-027](INCIDENTS.md#inc-027)). All 116 errors are detected in `decode.py`, up from 99 of 118, and 78 of 81 in `editor.py`, up from 68. The occasional failure in `tests/models.sh` and `tests/editor.sh` was also fixed. 107 Rust tests and nine scripts passed. Gaps 4 and 6 are pending.
