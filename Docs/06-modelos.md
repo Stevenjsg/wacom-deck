@@ -1,5 +1,7 @@
 # Compatibilidad con varias tabletas
 
+[English](en/06-models.md)
+
 ## Fase 6 · 2026-12-27
 
 El servicio selecciona un pad a la vez. Al desconectarlo, libera las teclas y vuelve a buscar. Solo la PTH-660 USB se ha probado físicamente. El resto del catálogo es experimental y arranca en modo de lectura incluso si está activa la salida nativa.
@@ -12,7 +14,7 @@ El servicio selecciona un pad a la vez. Al desconectarlo, libera las teclas y vu
 | PTK670 | 8 teclas y dos diales de 3 modos | evdev | Sin monitor |
 | CTL-4100 | 4 teclas sin anillo | evdev | Sin monitor |
 
-El lápiz sigue funcionando bajo el controlador del sistema. Solo se sincronizan los LED en la PTH-660 USB. En evdev, la pulsación muestra el mapa. Comprueba los códigos y sentidos de giro reales con `wacom-deck watch` antes de habilitar los atajos. Actualiza la [regla de acceso](../README.md#permisos-usb) para los nuevos dispositivos.
+El lápiz sigue funcionando bajo el controlador del sistema. Solo se sincronizan los LED en la PTH-660 USB. En evdev, la pulsación muestra el mapa. Comprueba los códigos y sentidos de giro reales con `wacom-deck watch` antes de habilitar los atajos. Actualiza la [regla de acceso](../README.es.md#permisos-usb) para los nuevos dispositivos.
 
 ```bash
 wacom-deck devices

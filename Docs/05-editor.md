@@ -1,5 +1,7 @@
 # Editor de perfiles
 
+[English](en/05-editor.md)
+
 Abre **Wacom Deck** desde el menú de aplicaciones o ejecuta `wacom-deck edit`. La ventana mantiene el tema de Omarchy y funciona sin tener la tableta conectada.
 
 ![Editor de las ocho ExpressKeys de Krita](editor.png)
@@ -16,7 +18,7 @@ El editor genera el nombre del archivo a partir del nombre del perfil y añade u
 ## Cambiar una asignación
 
 1. Elige la aplicación en el selector de la izquierda. Los números corresponden a las teclas físicas de arriba abajo. El dibujo de la tableta resalta la tecla que estás editando.
-2. En **ExpressKeys**, escribe el nombre que quieras ver en el mapa y el atajo de la aplicación. Por ejemplo, `Ctrl + Shift + Z` se guarda como `KEY_LEFTCTRL`, `KEY_LEFTSHIFT` y `KEY_Z`. También se admiten nombres de Linux como `KEY_F6`. Los atajos se escriben como texto.
+2. En **ExpressKeys**, escribe el nombre que quieras ver en el mapa y el atajo de la aplicación. Por ejemplo, `Ctrl + Shift + Z` se guarda como `KEY_LEFTCTRL`, `KEY_LEFTSHIFT` y `KEY_Z`. También se admiten nombres de Linux como `KEY_F6`. Los atajos se escriben como texto. Los nombres de teclas se admiten en español y en inglés, sea cual sea el idioma de la interfaz.
 3. Pulsa **Guardar** o Ctrl+S. El servicio recarga el perfil y conserva el modo del anillo si el perfil mantiene su nombre. Vuelve a enfocar Krita para probar la asignación.
 4. Si necesitas modificar otro archivo, guarda o descarta antes el borrador actual. Puedes recorrer ExpressKeys, Touch Ring y Perfil sin perder los cambios. **Descartar** vuelve a la última lectura y **Recargar** lee de nuevo los archivos.
 
@@ -34,7 +36,7 @@ En **Menú radial** puedes asignar a una ExpressKey un menú de dos a ocho accio
 
 En **Perfil** puedes cambiar el nombre, las clases de ventana y los tiempos de la aplicación. Para identificar una clase, ejecuta `wacom-deck watch` y enfoca la ventana deseada. Escribe las clases separadas por comas. Un campo de tiempo vacío hereda el global. Para el monitor del lápiz, elige la opción Global si quieres heredar su estado.
 
-En **Ajustes globales** se editan los cuatro tiempos en milisegundos y el estado del monitor del lápiz. El archivo corresponde a [settings.toml](../packaging/settings.toml). Un perfil que tenga un valor propio seguirá usando ese valor. Los ajustes del monitor no modifican la presión de Krita.
+En **Ajustes globales** se editan los cuatro tiempos en milisegundos, el estado del monitor del lápiz y el idioma de la interfaz. El archivo corresponde a [settings.toml](../packaging/settings.toml). Un perfil que tenga un valor propio seguirá usando ese valor. Los ajustes del monitor no modifican la presión de Krita.
 
 ## Prueba de lápiz
 

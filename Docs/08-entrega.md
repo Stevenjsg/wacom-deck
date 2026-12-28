@@ -1,10 +1,12 @@
 # Fase 8 · Wacom Deck 1.0.0-rc.3
 
+[English](en/08-release.md)
+
 Esta candidata permite probar la recuperación tras suspensión y ampliar la validación a otras tabletas. La PTH-660 USB es el modelo de referencia. Los demás lectores siguen en pruebas. La versión requiere Linux, Hyprland y Quickshell. En Arch se incluye una receta para x86_64.
 
 ## Instalación limpia
 
-Elige una vía. Una instalación anterior en `~/.local` y las unidades del directorio de usuario pueden tener prioridad sobre una instalación del sistema. Para actualizar esa instalación usa el [instalador de usuario](../README.md#servicio-de-usuario).
+Elige una vía. Una instalación anterior en `~/.local` y las unidades del directorio de usuario pueden tener prioridad sobre una instalación del sistema. Para actualizar esa instalación usa el [instalador de usuario](../README.es.md#servicio-de-usuario).
 
 ### Paquete local
 
@@ -37,9 +39,9 @@ wacom-deck status
 wacom-deck edit
 ```
 
-`init` conserva ajustes existentes y solo añade el perfil de Krita si la carpeta de perfiles está vacía. Una instalación limpia empieza en observación. Puedes consultar el mapa sin configurar un emisor de atajos.
+`init` conserva ajustes existentes y solo añade el perfil de Krita si la carpeta de perfiles está vacía. Escribe los archivos iniciales en el [idioma](../README.es.md#idioma) activo. Una instalación limpia empieza en observación. Puedes consultar el mapa sin configurar un emisor de atajos.
 
-Si no usas el emisor anterior y ya tienes permiso de sesión sobre `/dev/uinput`, comprueba que ningún otro programa emita los mismos atajos. Para habilitar la salida nativa crea el archivo vacío `${XDG_CONFIG_HOME:-$HOME/.config}/wacom-deck/native` y reinicia `wacom-deck.service`. Elimina el marcador y reinicia para volver a observación. Los modelos experimentales también requieren la [autorización por modelo](06-modelos.md). Si usas el antiguo script Python sigue la [migración](../README.md#emisor-de-atajos-de-la-pth-660).
+Si no usas el emisor anterior y ya tienes permiso de sesión sobre `/dev/uinput`, comprueba que ningún otro programa emita los mismos atajos. Para habilitar la salida nativa crea el archivo vacío `${XDG_CONFIG_HOME:-$HOME/.config}/wacom-deck/native` y reinicia `wacom-deck.service`. Elimina el marcador y reinicia para volver a observación. Los modelos experimentales también requieren la [autorización por modelo](06-modelos.md). Si usas el antiguo script Python sigue la [migración](../README.es.md#emisor-de-atajos-de-la-pth-660).
 
 ## Verificación y reversión
 

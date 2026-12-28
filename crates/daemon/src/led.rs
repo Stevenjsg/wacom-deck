@@ -7,6 +7,7 @@ use std::{
     thread,
 };
 use wacom_deck_core::usb;
+use wacom_deck_core::warn;
 
 pub struct Sync {
     last: Option<u8>,
@@ -17,7 +18,10 @@ impl Sync {
     pub fn open(pad: &Path) -> Option<Self> {
         let path = usb::led_selector(pad).ok()?;
         if let Err(e) = OpenOptions::new().write(true).open(&path) {
-            eprintln!("LED en modo de lectura ({e}). El indicador en pantalla sigue activo.");
+            warn!(
+                "LED en modo de lectura ({e}). El indicador en pantalla sigue activo.",
+                "LED is read only ({e}). The on-screen indicator still works."
+            );
             return None;
         }
         let (tx, rx) = mpsc::channel();
@@ -28,7 +32,10 @@ impl Sync {
                     continue;
                 };
                 if let Err(e) = select(&path, mode) {
-                    eprintln!("No se pudo sincronizar el LED: {e}. Se reintentará al reconectar.");
+                    warn!(
+                        "No se pudo sincronizar el LED: {e}. Se reintentará al reconectar.",
+                        "Could not sync the LED: {e}. It will be retried on reconnection."
+                    );
                     break;
                 }
             }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Probar el paquete extraído o reproducir la estructura de instalación desde Cargo.
 set -euo pipefail
+export WACOM_DECK_LANG=es
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 if (( $# )); then
@@ -14,7 +15,7 @@ else
     cargo build --locked --offline --workspace -q
     prefix=$tmp/usr
     install -Dm755 target/debug/wacom-deck{,d} -t "$prefix/bin"
-    install -Dm644 ui/*.qml -t "$prefix/share/wacom-deck/ui"
+    install -Dm644 ui/{*.qml,qmldir} -t "$prefix/share/wacom-deck/ui"
 fi
 export HOME=$tmp XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data PATH="$tmp:$PATH"
 cli=$prefix/bin/wacom-deck

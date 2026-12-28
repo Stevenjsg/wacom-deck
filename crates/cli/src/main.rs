@@ -1,3 +1,4 @@
+use wacom_deck_core::{lang::tr, say, tell};
 mod client;
 mod editor;
 mod monitor;
@@ -34,6 +35,28 @@ $XDG_CONFIG_HOME/wacom-deck/profiles o ~/.config/wacom-deck/profiles.
 Eventos simulados: +1 a +8, -1 a -8, 0 a 71, lift, touch:1, leave:1, wait:MS, center:MS, focus:CLASE, reset.
 Ejemplo: wacom-deck simulate krita Docs/krita.toml center:100 70 0 4
 output cambia el emisor de atajos. monitor y simulate son de solo lectura.";
+const HELP_EN: &str = "Wacom Deck · Pen tablets
+Usage: wacom-deck init | --version
+       wacom-deck devices [--catalog | --models]
+       wacom-deck pen [--panel | --json] [--demo]
+       wacom-deck led
+       wacom-deck output rust|python
+       wacom-deck status [--json]
+       wacom-deck watch [--json]
+       wacom-deck preview [--ring|--menu] [CLASS] [--json]
+       wacom-deck edit
+       wacom-deck settings [CLASS]
+       wacom-deck profiles [PATH]
+       wacom-deck show CLASS [PATH]
+       wacom-deck monitor CLASS [PATH]
+       wacom-deck simulate CLASS PATH EVENT...
+
+PATH can be a TOML file or a directory. The default is
+$XDG_CONFIG_HOME/wacom-deck/profiles or ~/.config/wacom-deck/profiles.
+
+Simulated events: +1 to +8, -1 to -8, 0 to 71, lift, touch:1, leave:1, wait:MS, center:MS, focus:CLASS, reset.
+Example: wacom-deck simulate krita Docs/krita.toml center:100 70 0 4
+output switches the shortcut emitter. monitor and simulate are read only.";
 
 // En instalaciones de usuario y de sistema, bin y share comparten prefijo.
 fn resources() -> Result<PathBuf, String> {
@@ -43,7 +66,10 @@ fn resources() -> Result<PathBuf, String> {
     {
         return Ok(prefix.join("share/wacom-deck"));
     }
-    Ok(PathBuf::from(env::var_os("HOME").ok_or("Falta HOME")?).join(".local/share/wacom-deck"))
+    Ok(
+        PathBuf::from(env::var_os("HOME").ok_or(tr("Falta HOME", "HOME is not set"))?)
+            .join(".local/share/wacom-deck"),
+    )
 }
 
 fn main() -> ExitCode {
@@ -59,7 +85,7 @@ fn main() -> ExitCode {
 
 fn run(args: &[String]) -> Result<(), String> {
     let Some((cmd, rest)) = args.split_first() else {
-        println!("{HELP}");
+        println!("{}", tr(HELP, HELP_EN));
         return Ok(());
     };
     let (class, path, events) = match (cmd.as_str(), rest) {
@@ -69,15 +95,17 @@ fn run(args: &[String]) -> Result<(), String> {
             return Ok(());
         }
         ("-h" | "--help", []) => {
-            println!("{HELP}");
+            println!("{}", tr(HELP, HELP_EN));
             return Ok(());
         }
         ("output", [mode]) if matches!(mode.as_str(), "rust" | "python") => {
             use std::os::unix::process::CommandExt;
             let path = crate::resources()?.join("switch-output.sh");
-            return Err(format!(
+            return Err(say!(
                 "No se pudo iniciar el cambio: {}",
+                "Could not start the switch: {}",
                 std::process::Command::new(path)
+                    .env("WACOM_DECK_LANG", wacom_deck_core::lang::code())
                     .env(
                         "WACOM_DECK_CLI",
                         env::current_exe().map_err(|e| e.to_string())?
@@ -96,8 +124,9 @@ fn run(args: &[String]) -> Result<(), String> {
         ("devices", []) => return devices(),
         ("devices", [flag]) if flag == "--models" => {
             for model in wacom_deck_core::model::MODELS {
-                println!(
+                tell!(
                     "{} · {} · Teclas {} · Controles de giro {} · Modos {} · {}",
+                    "{} · {} · Keys {} · Rotary controls {} · Modes {} · {}",
                     model.code,
                     wacom_deck_core::model::description(*model)
                         .as_deref()
@@ -126,7 +155,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 Some(class) => {
                     profiles
                         .find(class)
-                        .ok_or_else(|| format!("Sin perfil para {class}"))?
+                        .ok_or_else(|| say!("Sin perfil para {class}", "No profile for {class}"))?
                         .settings
                 }
             };
@@ -145,7 +174,7 @@ fn run(args: &[String]) -> Result<(), String> {
         ("simulate", [class, path, events @ ..]) if !events.is_empty() => {
             (Some(class), Some(path), events)
         }
-        _ => return Err(HELP.into()),
+        _ => return Err(tr(HELP, HELP_EN).into()),
     };
     let path = match path {
         Some(p) => PathBuf::from(p),
@@ -169,11 +198,14 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     if events.is_empty() {
         if engine.profile().is_none() {
-            return Err(format!("Sin perfil para {class}"));
+            return Err(say!("Sin perfil para {class}", "No profile for {class}"));
         }
         show_map(&engine);
     } else {
-        println!("Simulación sin salida de teclado");
+        tell!(
+            "Simulación sin salida de teclado",
+            "Simulation without keyboard output"
+        );
         status(&engine);
         let mut now = 0;
         for event in events {
@@ -207,7 +239,7 @@ fn show_map(engine: &Engine) {
             " "
         };
         if engine.opens_menu(i) {
-            println!("{mark} {}  Menú radial", i + 1);
+            tell!("{mark} {}  Menú radial", "{mark} {}  Radial menu", i + 1);
             continue;
         }
         println!("{mark} {}  {} · {}", i + 1, b.name, b.keys.join(" + "));
@@ -215,7 +247,7 @@ fn show_map(engine: &Engine) {
     if let Some(menu) = &profile.menu
         && (0..engine.key_count()).any(|i| engine.opens_menu(i))
     {
-        println!("Menú radial");
+        tell!("Menú radial", "Radial menu");
         for (i, item) in menu.items.iter().enumerate() {
             println!("{}  {} · {}", i + 1, item.name, item.keys.join(" + "));
         }
@@ -224,14 +256,16 @@ fn show_map(engine: &Engine) {
         return;
     }
     if engine.device.raw() {
-        println!(
+        tell!(
             "Apoyar el dedo {} ms en una ExpressKey o mantener pulsado el centro {} ms",
+            "Rest a finger on an ExpressKey for {} ms or hold the center for {} ms",
             profile.settings.expresskeys_ms,
             profile.settings.center_hold(engine.device)
         );
     } else {
-        println!(
+        tell!(
             "Mantener pulsado el centro {} ms para consultar el mapa",
+            "Hold the center for {} ms to show the map",
             profile.settings.center_hold(engine.device)
         );
     }
@@ -261,9 +295,14 @@ fn show_menu(engine: &Engine, before: Option<Option<usize>>) {
         return;
     }
     match current {
-        Some((menu, Some(i))) => println!("Menú · {} · {}", i + 1, menu.items[i].name),
-        Some((_, None)) => println!("Menú abierto"),
-        None => println!("Menú cerrado"),
+        Some((menu, Some(i))) => tell!(
+            "Menú · {} · {}",
+            "Menu · {} · {}",
+            i + 1,
+            menu.items[i].name
+        ),
+        Some((_, None)) => tell!("Menú abierto", "Menu open"),
+        None => tell!("Menú cerrado", "Menu closed"),
     }
 }
 
@@ -273,7 +312,7 @@ fn render(engine: &Engine, actions: Vec<Action>) {
             Action::Press(key) => println!("↓ {key}"),
             Action::Release(key) => println!("↑ {key}"),
             Action::ShowMap => show_map(engine),
-            Action::HideMap => println!("Ocultar mapa"),
+            Action::HideMap => tell!("Ocultar mapa", "Hide map"),
             Action::ModeChanged(_) => status(engine),
         }
     }
@@ -284,12 +323,15 @@ fn status(engine: &Engine) {
     } else if let Some(p) = engine.profile() {
         println!("{} · ExpressKeys", p.name);
     } else {
-        println!("Sin perfil · atajos suspendidos");
+        tell!(
+            "Sin perfil · atajos suspendidos",
+            "No profile · shortcuts suspended"
+        );
     }
 }
 
 fn simulate(engine: &mut Engine, event: &str, now: &mut u64) -> Result<Vec<Action>, String> {
-    let invalid = || format!("Evento no válido: {event}");
+    let invalid = || say!("Evento no válido: {event}", "Invalid event: {event}");
     if let Some(number) = event
         .strip_prefix("touch:")
         .or_else(|| event.strip_prefix("leave:"))
@@ -356,27 +398,44 @@ fn simulate(engine: &mut Engine, event: &str, now: &mut u64) -> Result<Vec<Actio
 
 fn led() -> Result<(), String> {
     use wacom_deck_core::usb;
-    let path = usb::led_selector(&usb::device()?)
-        .map_err(|e| format!("Selector LED no disponible: {e}"))?;
-    let selected = usb::selected_led(&path).map_err(|e| format!("Lectura del LED: {e}"))?;
+    let path = usb::led_selector(&usb::device()?).map_err(|e| {
+        say!(
+            "Selector LED no disponible: {e}",
+            "LED selector unavailable: {e}"
+        )
+    })?;
+    let selected = usb::selected_led(&path)
+        .map_err(|e| say!("Lectura del LED: {e}", "Reading the LED: {e}"))?;
     let access = match fs::OpenOptions::new().write(true).open(&path) {
-        Ok(_) => "Lectura y escritura",
-        Err(_) => "Solo lectura",
+        Ok(_) => tr("Lectura y escritura", "Read and write"),
+        Err(_) => tr("Solo lectura", "Read only"),
     };
-    println!("LED físico · {selected}/4 · {access}\n{}", path.display());
+    tell!(
+        "LED físico · {selected}/4 · {access}\n{}",
+        "Physical LED · {selected}/4 · {access}\n{}",
+        path.display()
+    );
     Ok(())
 }
 
 fn devices() -> Result<(), String> {
-    let inventory =
-        fs::read_to_string(INVENTORY).map_err(|e| format!("No se pudo leer {INVENTORY}: {e}"))?;
+    let inventory = fs::read_to_string(INVENTORY).map_err(|e| {
+        say!(
+            "No se pudo leer {INVENTORY}: {e}",
+            "Could not read {INVENTORY}: {e}"
+        )
+    })?;
     let mut devices = pads(&inventory).peekable();
     if devices.peek().is_none() {
-        println!("Linux no muestra ningún pad del catálogo de Wacom Deck.");
+        tell!(
+            "Linux no muestra ningún pad del catálogo de Wacom Deck.",
+            "Linux does not list any pad from the Wacom Deck catalog."
+        );
     }
     for pad in devices {
-        println!(
+        tell!(
             "{} · {} · 056a:{} · {} · /dev/input/{} · Teclas {} · Controles de giro {} · {} · {}",
+            "{} · {} · 056a:{} · {} · /dev/input/{} · Keys {} · Rotary controls {} · {} · {}",
             pad.name,
             pad.device.model.code,
             pad.product,
@@ -386,11 +445,11 @@ fn devices() -> Result<(), String> {
             pad.device.model.dials,
             if pad.device.raw() { "hidraw" } else { "evdev" },
             if pad.device.verified() {
-                "validado"
+                tr("validado", "verified")
             } else if pad.device.allowed() {
-                "experimental habilitado"
+                tr("experimental habilitado", "experimental enabled")
             } else {
-                "experimental · solo lectura"
+                tr("experimental · solo lectura", "experimental · read only")
             }
         );
     }
@@ -400,13 +459,21 @@ fn devices() -> Result<(), String> {
 fn simulated_device() -> Result<Device, String> {
     let mut device = Device::default();
     if let Ok(code) = env::var("WACOM_DECK_MODEL") {
-        device.model =
-            Model::find(&code).ok_or("Modelo desconocido. Consulta devices --catalog")?;
+        device.model = Model::find(&code).ok_or(tr(
+            "Modelo desconocido. Consulta devices --catalog",
+            "Unknown model. See devices --catalog",
+        ))?;
     }
     match env::var("WACOM_DECK_TRANSPORT").as_deref() {
         Ok("bluetooth") if device.model.bt.is_some() => device.bluetooth = true,
         Ok("usb") | Err(_) => (),
-        _ => return Err("Transporte no disponible para este modelo".into()),
+        _ => {
+            return Err(tr(
+                "Transporte no disponible para este modelo",
+                "Transport not available for this model",
+            )
+            .into());
+        }
     }
     Ok(device)
 }
@@ -419,11 +486,17 @@ fn preview(args: &[String]) -> Result<(), String> {
     let class = match &args[..args.len() - usize::from(json)] {
         [] => "krita",
         [class] => class.as_str(),
-        _ => return Err("Uso: wacom-deck preview [--ring|--menu] [CLASE] [--json]".into()),
+        _ => {
+            return Err(tr(
+                "Uso: wacom-deck preview [--ring|--menu] [CLASE] [--json]",
+                "Usage: wacom-deck preview [--ring|--menu] [CLASS] [--json]",
+            )
+            .into());
+        }
     };
     let profiles = Profiles::load(&wacom_deck_core::profile_dir()?)?;
     if profiles.find(class).is_none() {
-        return Err(format!("Sin perfil para {class}"));
+        return Err(say!("Sin perfil para {class}", "No profile for {class}"));
     }
     let profile = profiles.find(class).unwrap();
     let modes = profile.modes.len();
@@ -434,9 +507,10 @@ fn preview(args: &[String]) -> Result<(), String> {
     state.select(device);
     use wacom_deck_core::hid::{Battery, PadReport};
     let sample = if menu {
-        let key = state.menu_key().ok_or(
+        let key = state.menu_key().ok_or(tr(
             "El perfil no tiene un menú radial para este modelo. Configúralo en wacom-deck edit",
-        )?;
+            "The profile has no radial menu for this model. Set it up in wacom-deck edit",
+        ))?;
         let held = PadReport {
             pressed: 1 << key,
             ..Default::default()
@@ -466,7 +540,11 @@ fn preview(args: &[String]) -> Result<(), String> {
         let mut pairs = Vec::new();
         let total = device.model.modes.min(modes);
         if total < 2 {
-            return Err("Este modelo no cambia de modo".into());
+            return Err(tr(
+                "Este modelo no cambia de modo",
+                "This model does not switch modes",
+            )
+            .into());
         }
         for ms in 0..total as u64 {
             state.report(
@@ -506,7 +584,11 @@ fn preview(args: &[String]) -> Result<(), String> {
     }
     let path = crate::resources()?.join("ui/preview.qml");
     if !path.is_file() {
-        return Err("Falta el panel. Ejecuta ./packaging/install-user.sh".into());
+        return Err(tr(
+            "Falta el panel. Ejecuta ./packaging/install-user.sh",
+            "The panel is missing. Run ./packaging/install-user.sh",
+        )
+        .into());
     }
     let status = std::process::Command::new("qs")
         .arg("-p")
@@ -518,6 +600,10 @@ fn preview(args: &[String]) -> Result<(), String> {
     if status.success() {
         Ok(())
     } else {
-        Err("No se pudo mostrar la vista previa".into())
+        Err(tr(
+            "No se pudo mostrar la vista previa",
+            "Could not show the preview",
+        )
+        .into())
     }
 }

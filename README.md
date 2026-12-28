@@ -1,12 +1,16 @@
 # Wacom Deck
 
-Consulta las asignaciones de tu tableta Wacom mientras dibujas en Hyprland. Wacom Deck selecciona el perfil según la ventana activa, muestra el mapa de ExpressKeys y avisa al cambiar de modo del anillo o de los diales. Incluye editor gráfico, monitor de presión y una integración opcional con Krita.
+[Español](README.es.md)
 
-**1.0.0-rc.3** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
+See what every control on your Wacom tablet does while you draw on Hyprland. Wacom Deck picks the profile from the active window, shows the ExpressKeys map and tells you when the ring or the dials switch modes. It includes a graphical editor, a pressure monitor and optional Krita integration.
 
-## Primeros pasos
+**1.0.0-rc.3** · The Intuos Pro M PTH-660 over USB is the model tested on Omarchy. The [catalog of five models](Docs/en/06-models.md) includes experimental readers for four more tablets and [Bluetooth on the PTH-660 and PTH-860](Docs/en/07-bluetooth.md). One tablet is used at a time. Experimental models start in observation mode.
 
-Consulta la [instalación del paquete de Arch](Docs/08-entrega.md) o, desde el código fuente con los [requisitos del servicio](#servicio-de-usuario), ejecuta lo siguiente en tu sesión gráfica.
+Wacom Deck is an independent project. It is not affiliated with, endorsed by or sponsored by Wacom. See [Trademarks](#trademarks).
+
+## Getting started
+
+See the [Arch package installation](Docs/en/08-release.md) or, from the source code and with the [service requirements](#user-service), run this in your graphical session.
 
 ```bash
 ./packaging/install-user.sh
@@ -15,90 +19,104 @@ wacom-deck preview
 wacom-deck edit
 ```
 
-En la PTH-660 USB, abre Krita y apoya el dedo un segundo sobre una ExpressKey sin apretar. Al retirarlo, el mapa se oculta. Si faltan permisos, consulta [la regla de acceso](#permisos-usb). La instalación conserva los perfiles y el modo de salida. Para activar atajos en una instalación nueva consulta la [puesta en marcha](Docs/08-entrega.md#puesta-en-marcha-del-paquete).
+With the PTH-660 over USB, open Krita and rest a finger on an ExpressKey for one second without pressing it. The map hides when you lift the finger. If permissions are missing, see [the access rule](#usb-permissions). The installation keeps your profiles and the output mode. To enable shortcuts on a new installation see [first run](Docs/en/08-release.md#first-run-of-the-package).
 
-## Editor gráfico
+## Language
 
-Busca **Wacom Deck** en el menú de aplicaciones o ejecuta `wacom-deck edit`. Elige un perfil para editar las ocho ExpressKeys, los cuatro modos del Touch Ring y los tiempos de espera. Con **+** puedes crear un perfil a partir del seleccionado. En **Prueba de lápiz** puedes comparar trazos con distintas curvas de presión sin modificar Krita. **Ajustes globales** permite cambiar los valores compartidos. Al guardar con Ctrl+S se valida el conjunto y se conserva una copia del archivo anterior en `~/.config/wacom-deck/backups/`.
+The interface, the messages and the initial profile are available in English and Spanish. By default they follow the session language: Spanish if it starts with `es`, English otherwise. To choose one, open **Global settings** in `wacom-deck edit` or edit `~/.config/wacom-deck/settings.toml`.
 
-Para guardar la curva o cambiar los clics derecho y central en el lienzo, cierra Krita y abre **Prueba de lápiz → Krita…**. [La integración](Docs/04-lapiz.md#guardar-en-krita) usa el perfil de entrada de Krita y también afecta al ratón. Requiere `pgrep` de procps-ng para comprobar que Krita está cerrado.
+```toml
+[ui]
+language = "en"
+```
 
-Consulta la [guía del editor](Docs/05-editor.md) para ver ejemplos de atajos, capturas y cómo recuperar una configuración anterior.
+It accepts `auto`, `es` and `en`. The on-screen panel changes when you save. The service writes its log in the new language after a restart. `WACOM_DECK_LANG=es wacom-deck status` changes the language of a single command. The names in your profiles are yours and are not translated.
 
-## Ajustes y recarga automática
+## Graphical editor
 
-Edita `~/.config/wacom-deck/settings.toml` y guarda el archivo. Si usas `XDG_CONFIG_HOME`, la carpeta está en `$XDG_CONFIG_HOME/wacom-deck`. El instalador conserva tus ajustes si el archivo ya existe. Puedes consultar la [plantilla con comentarios](packaging/settings.toml).
+Find **Wacom Deck** in the application menu or run `wacom-deck edit`. Choose a profile to edit the eight ExpressKeys, the four Touch Ring modes and the delays. Use **+** to create a profile based on the selected one. In **Pen test** you can compare strokes with different pressure curves without changing Krita. **Global settings** changes the shared values. Saving with Ctrl+S validates the whole set and keeps a copy of the previous file in `~/.config/wacom-deck/backups/`.
 
-| Campo | Valor predeterminado | Efecto |
+To save the curve or change the right and middle clicks on the canvas, close Krita and open **Pen test → Krita…**. [The integration](Docs/en/04-pen.md#saving-to-krita) uses Krita's input profile and also affects the mouse. It needs `pgrep` from procps-ng to check that Krita is closed.
+
+See the [editor guide](Docs/en/05-editor.md) for shortcut examples, screenshots and how to recover a previous configuration.
+
+## Settings and automatic reload
+
+Edit `~/.config/wacom-deck/settings.toml` and save the file. If you use `XDG_CONFIG_HOME`, the folder is `$XDG_CONFIG_HOME/wacom-deck`. The installer keeps your settings if the file already exists. You can read the [commented template](packaging/settings.en.toml).
+
+| Field | Default | Effect |
 | --- | --- | --- |
-| `expresskeys.hold_ms` | 1000 | Tiempo de contacto con una ExpressKey antes de abrir el mapa |
-| `ring.hold_ms` | 500 | Tiempo de pulsación del centro para consultar el mapa por USB |
-| `bluetooth.hold_ms` | 500 | Por Bluetooth, duración máxima de la pulsación del centro para cambiar de función. Al superarla aparece un [aviso para soltarlo](Docs/07-bluetooth.md#no-mantener-el-centro). Usa 1300 si no puedes instalar la [regla de udev](#permisos-usb) actualizada |
-| `ring.notification_ms` | 1500 | Duración del aviso del modo del dial |
-| `pen.enabled` | true | Permite la lectura del monitor del lápiz de Wacom Deck |
+| `expresskeys.hold_ms` | 1000 | Contact time on an ExpressKey before the map opens |
+| `ring.hold_ms` | 500 | Center press time to show the map over USB |
+| `bluetooth.hold_ms` | 500 | Over Bluetooth, longest center press that still switches modes. After that a [notice to release it](Docs/en/07-bluetooth.md#do-not-hold-the-center) appears. Use 1300 if you cannot install the updated [udev rule](#usb-permissions) |
+| `ring.notification_ms` | 1500 | How long the dial mode notice stays visible |
+| `ui.language` | auto | [Language](#language) of the interface |
+| `pen.enabled` | true | Allows the Wacom Deck pen monitor to read the pen |
 
-Los tiempos son enteros positivos en milisegundos. Por ejemplo, para abrir el mapa en 0,7 segundos en todas las aplicaciones, cambia `hold_ms` a `700` dentro de `[expresskeys]`. Para cambiarlo solo en Krita, añade estas líneas al final de `~/.config/wacom-deck/profiles/krita.toml` si la sección aún no existe.
+Times are positive integers in milliseconds. For example, to open the map after 0.7 seconds in every application, change `hold_ms` to `700` inside `[expresskeys]`. To change it only in Krita, add these lines at the end of `~/.config/wacom-deck/profiles/krita.toml` if the section does not exist yet.
 
 ```toml
 [expresskeys]
 hold_ms = 700
 ```
 
-Cada campo del perfil tiene prioridad sobre el global. Para personalizar el dial, escribe `hold_ms` o `notification_ms` en la sección `[ring]` existente, antes de `[[ring.modes]]`. Los perfiles antiguos que contienen `hold_ms = 500` en esa sección conservan ese valor. Elimina la línea si quieres heredar el ajuste global. Puedes añadir `[pen]` con `enabled = false` para pausar el monitor solo en esa aplicación. Esto no cambia el funcionamiento del lápiz en Krita.
+Each profile field takes priority over the global one. The language is global only. To customize the dial, write `hold_ms` or `notification_ms` in the existing `[ring]` section, before `[[ring.modes]]`. Old profiles that contain `hold_ms = 500` in that section keep that value. Remove the line to inherit the global setting. You can add `[pen]` with `enabled = false` to pause the monitor in that application only. This does not change how the pen works in Krita.
 
-- `wacom-deck settings` valida los archivos y muestra los ajustes globales en disco.
-- `wacom-deck settings krita` muestra los ajustes efectivos de Krita en disco.
-- `wacom-deck watch --json | jq --unbuffered '.settings'` permite ver los ajustes que aplica el servicio al cambiar de ventana.
+- `wacom-deck settings` validates the files and shows the global settings on disk.
+- `wacom-deck settings krita` shows the effective Krita settings on disk.
+- `wacom-deck watch --json | jq --unbuffered '.settings'` shows the settings the service applies as you change windows.
 
-El servicio y el monitor de ExpressKeys detectan cambios al guardar. Los tiempos se aplican al siguiente gesto o aviso. Si hay un error, se conserva la última configuración válida en memoria. Consulta `journalctl --user -u wacom-deck.service -n 15` y corrige el archivo antes de reiniciar. En el arranque se necesita una configuración válida.
+The service and the ExpressKeys monitor detect changes when you save. Delays apply to the next gesture or notice. If there is an error, the last valid configuration stays in memory. Check `journalctl --user -u wacom-deck.service -n 15` and fix the file before restarting. A valid configuration is required at startup.
 
-## Aviso del Touch Ring
+## Touch Ring notice
 
-![Vista previa del segundo modo del anillo en Krita](Docs/touch-ring.png)
+![Preview of the second ring mode in Krita](Docs/touch-ring.png)
 
-Con el teclado Rust activo, pulsa brevemente el centro. Al soltar, el panel muestra durante 1,5 segundos la aplicación, la función y el número de modo. Otra pulsación actualiza el aviso. Mantén el centro 500 ms en Krita para ver el mapa sin cambiar de modo. El mapa tiene prioridad sobre el aviso.
+The screenshots show the Spanish interface.
 
-- `wacom-deck preview --ring` muestra los cuatro modos de Krita sin enviar teclas ni acceder a la tableta. Admite otra clase después de `--ring` y la opción `--json` para inspeccionar las cuatro parejas de pulsación y liberación.
-- `wacom-deck led` consulta el LED seleccionado por el controlador y los permisos del selector USB. Si indica «Solo lectura», Linux gestiona el LED y puede diferir del modo que indica el panel. El servicio solo intenta sincronizar el LED si ya tiene permiso de escritura y el teclado Rust está activo.
+With the Rust keyboard active, press the center briefly. On release, the panel shows the application, the function and the mode number for 1.5 seconds. Another press updates the notice. Hold the center for 500 ms in Krita to see the map without switching modes. The map takes priority over the notice.
 
-Después de actualizar los binarios y el panel, activa la nueva versión una vez en tu sesión con `systemctl --user restart wacom-deck.service wacom-deck-panel.service`. El reinicio devuelve los perfiles al primer modo. Consulta las [pruebas del Touch Ring](Docs/03-desarrollo.md#pruebas-de-la-fase-4).
+- `wacom-deck preview --ring` shows the four Krita modes without sending keys or opening the tablet. It accepts another class after `--ring` and the `--json` option to inspect the four press and release pairs.
+- `wacom-deck led` shows the LED selected by the driver and the permissions of the USB selector. If it says "Read only", Linux manages the LED and it may differ from the mode shown by the panel. The service only tries to sync the LED if it already has write permission and the Rust keyboard is active.
 
-## Menú radial
+After updating the binaries and the panel, activate the new version once in your session with `systemctl --user restart wacom-deck.service wacom-deck-panel.service`. The restart returns the profiles to the first mode. See the [Touch Ring tests](Docs/en/03-development.md#phase-4-tests).
 
-Una ExpressKey puede abrir un menú de dos a ocho acciones. Mantén la tecla, elige con el Touch Ring y suelta. El centro cancela. Actívalo en **Menú radial** dentro de `wacom-deck edit` y míralo sin tableta con `wacom-deck preview --menu`. Consulta la [guía](Docs/09-menu-radial.md).
+## Radial menu
 
-## Monitor del lápiz
+An ExpressKey can open a menu with two to eight actions. Hold the key, choose with the Touch Ring and release. The center cancels. Enable it in **Radial menu** inside `wacom-deck edit` and view it without a tablet with `wacom-deck preview --menu`. See the [guide](Docs/en/09-radial-menu.md).
 
-Con la PTH-660 conectada por USB, ejecuta `wacom-deck pen --panel` y dibuja en Krita. El panel muestra la presión de 0 a 8191 y en porcentaje, la posición, la inclinación, la distancia, el contacto, la goma y los botones laterales. Ciérralo con Ctrl+C en la terminal de origen.
+## Pen monitor
 
-- `wacom-deck pen --panel --demo` reproduce una prueba breve sin tableta.
-- `wacom-deck pen` muestra las lecturas en la terminal.
-- `wacom-deck pen --json` emite una muestra por línea cuando cambian los datos.
+With the PTH-660 connected over USB, run `wacom-deck pen --panel` and draw in Krita. The panel shows the pressure from 0 to 8191 and as a percentage, the position, tilt, distance, contact, eraser and side buttons. Close it with Ctrl+C in the terminal that started it.
 
-El monitor se inicia bajo demanda. Lee la señal directa sin modificar la curva ni los atajos de Krita. Consulta la [prueba del lápiz](Docs/04-lapiz.md) para identificar los botones 1 y 2.
+- `wacom-deck pen --panel --demo` plays a short test without a tablet.
+- `wacom-deck pen` shows the readings in the terminal.
+- `wacom-deck pen --json` prints one sample per line when the data changes.
 
-## Panel flotante de ExpressKeys
+The monitor starts on demand. It reads the raw signal without changing the curve or the Krita shortcuts. See the [pen test](Docs/en/04-pen.md) to identify buttons 1 and 2.
 
-![Mapa de Krita con contacto a la izquierda y pulsación a la derecha](Docs/expresskeys.png)
+## Floating ExpressKeys panel
 
-Con los ajustes predeterminados, apoya el dedo en una ExpressKey durante **1 segundo** sin apretar para abrir el mapa. Si lo retiras antes, se cancela la espera. La pulsación ejecuta el atajo de inmediato. Con el mapa abierto se ilumina el número al tocar y la fila completa al pulsar. Puedes pasar a otra tecla sin esperar de nuevo mientras mantengas el contacto. El mapa se retira al levantar el último dedo, salir de la aplicación con perfil o perder la conexión. La pulsación larga del centro también abre el mapa. El anillo dibuja la posición del dedo. Cuando Rust emite los atajos, el centro del mapa indica el nombre y el número del modo activo.
+![Krita map with contact on the left and a press on the right](Docs/expresskeys.png)
 
-Para ver una demostración de unos ocho segundos sin tableta, ejecuta `wacom-deck preview`. También admite una clase de ventana como `wacom-deck preview org.kde.krita`. Usa un perfil instalado y datos simulados sin cambiar el estado del servicio. Añadir `--json` imprime la muestra inicial sin abrir Quickshell.
+With the default settings, rest a finger on an ExpressKey for **1 second** without pressing to open the map. Lifting it earlier cancels the wait. Pressing runs the shortcut immediately. With the map open, touching lights up the number and pressing lights up the whole row. You can move to another key without waiting again while you keep contact. The map closes when you lift the last finger, leave the application with a profile or lose the connection. Over USB, a long center press also opens the map. The ring draws the finger position. When Rust emits the shortcuts, the center of the map shows the name and number of the active mode.
 
-Para iniciar el panel en una sesión ya abierta tras instalar los archivos, ejecuta
+To see a demonstration of about eight seconds without a tablet, run `wacom-deck preview`. It also accepts a window class, as in `wacom-deck preview org.kde.krita`. It uses an installed profile and simulated data without changing the service state. Adding `--json` prints the initial sample without opening Quickshell.
+
+To start the panel in a session that is already open after installing the files, run
 
 ```bash
 systemctl --user daemon-reload
 systemctl --user start wacom-deck-panel.service
 ```
 
-La unidad inicia el servicio de observación si hace falta. Abre Krita y apoya el dedo en una ExpressKey durante un segundo. El panel aparece en el lateral izquierdo del monitor activo. Comprueba que sigues pudiendo dibujar y que desaparece al retirar el dedo. Para consultar errores usa `journalctl --user -u wacom-deck-panel.service -b`. Para detener solo el panel, ejecuta `systemctl --user stop wacom-deck-panel.service`.
+The unit starts the observation service if needed. Open Krita and rest a finger on an ExpressKey for one second. The panel appears on the left side of the active monitor. Check that you can keep drawing and that it disappears when you lift the finger. To look for errors use `journalctl --user -u wacom-deck-panel.service -b`. To stop only the panel, run `systemctl --user stop wacom-deck-panel.service`.
 
-## Servicio de usuario
+## User service
 
-Para instalar o actualizar desde la raíz del proyecto, ejecuta `./packaging/install-user.sh` en la sesión gráfica, sin sudo. Requiere Cargo, Rust estable, libevdev con archivos de desarrollo, Python 3.11 o posterior, jq, Quickshell y systemd. El instalador compila en modo release, instala ambos binarios en `~/.local/bin`, copia el perfil de Krita si la carpeta de perfiles no contiene archivos TOML e instala el servicio y el [panel](packaging/systemd/wacom-deck-panel.service) como dos unidades de usuario. Los archivos QML están en `~/.local/share/wacom-deck/ui/`. No cambia los permisos del sistema.
+To install or update from the project root, run `./packaging/install-user.sh` in the graphical session, without sudo. It needs Cargo, stable Rust, libevdev with development files, Python 3.11 or later, jq, Quickshell and systemd. The installer builds in release mode, installs both binaries in `~/.local/bin`, copies the Krita profile if the profile folder has no TOML files and installs the service and the [panel](packaging/systemd/wacom-deck-panel.service) as two user units. The QML files are in `~/.local/share/wacom-deck/ui/`. It does not change system permissions.
 
-Si ya está instalado y habilitado, puedes arrancarlo en la sesión actual con
+If it is already installed and enabled, you can start it in the current session with
 
 ```bash
 systemctl --user daemon-reload
@@ -106,149 +124,156 @@ systemctl --user start wacom-deck.service
 wacom-deck watch
 ```
 
-Con `watch` en una terminal, cambia a Krita, mantén el dedo un segundo sobre una ExpressKey, gira el anillo y vuelve a la terminal. Busca las líneas del perfil Krita y después «Sin perfil» para la terminal. Ctrl+C cierra la consulta y deja el servicio activo.
+With `watch` in a terminal, switch to Krita, keep a finger on an ExpressKey for one second, turn the ring and return to the terminal. Look for the Krita profile lines and then "No profile" for the terminal. Ctrl+C closes the view and leaves the service running.
 
-| Comando | Resultado |
+| Command | Result |
 | --- | --- |
-| `wacom-deck status` | Resumen de la ventana activa, conexión USB y modo. Al enfocar la terminal, su clase puede sustituir la de Krita. |
-| `wacom-deck watch` | Cambios de foco, posición, contactos y modo en directo, sin repetir líneas consecutivas idénticas |
-| `wacom-deck status --json` | Una instantánea completa |
-| `wacom-deck watch --json` | Una línea JSON por cambio para un cliente gráfico |
-| `journalctl --user -u wacom-deck.service -b` | Errores de conexión e inicio |
-| `systemctl --user disable --now wacom-deck-panel.service wacom-deck.service` | Detiene ambas unidades y desactiva el inicio automático |
+| `wacom-deck status` | Summary of the active window, USB connection and mode. When the terminal gets the focus, its class may replace Krita's. |
+| `wacom-deck watch` | Live changes of focus, position, contacts and mode, without repeating identical consecutive lines |
+| `wacom-deck status --json` | One complete snapshot |
+| `wacom-deck watch --json` | One JSON line per change for a graphical client |
+| `journalctl --user -u wacom-deck.service -b` | Connection and startup errors |
+| `systemctl --user disable --now wacom-deck-panel.service wacom-deck.service` | Stops both units and disables automatic startup |
 
-## Emisor de atajos de la PTH-660
+## PTH-660 shortcut emitter
 
-En una instalación que ya utiliza `~/.local/bin/wacom-pad-krita`, la primera ejecución del servicio es de solo lectura. Para pasar a Rust, conecta la tableta por USB, suelta los controles y ejecuta en una terminal de Hyprland sin sudo
+On an installation that already uses `~/.local/bin/wacom-pad-krita`, the first run of the service is read only. To switch to Rust, connect the tablet over USB, release the controls and run this in a Hyprland terminal without sudo
 
 ```bash
 wacom-deck output rust
 wacom-deck status
 ```
 
-El estado debe indicar «Atajos · Rust (uinput)». En Krita, la primera posición del dial controla el tamaño del pincel. Una pulsación breve del centro avanza al soltar. Mantener el centro 500 ms permite consultar el mapa sin avanzar. El panel muestra el modo usado por el teclado virtual. Al cambiar de modo aparece el [aviso del Touch Ring](#aviso-del-touch-ring).
+The status must say "Shortcuts · Rust (uinput)". In Krita, the first dial position controls the brush size. A short center press advances on release. Holding the center for 500 ms shows the map without advancing. The panel shows the mode used by the virtual keyboard. Switching modes shows the [Touch Ring notice](#touch-ring-notice).
 
-Para volver al emisor original ejecuta `wacom-deck output python`. El comando detiene el emisor nativo antes de recuperar Python. El servicio vuelve a observar la tableta. Evita lanzar el script antiguo manualmente mientras Rust emite teclas.
+To return to the original emitter run `wacom-deck output python`. The command stops the native emitter before restoring Python. The service goes back to observing the tablet. Do not launch the old script by hand while Rust emits keys.
 
-El cambio requiere la regla de acceso a uinput y la distribución US configuradas para el teclado virtual anterior. Consulta la [transición y comprobaciones](Docs/03-desarrollo.md#transición-desde-python). El instalador conserva el script existente. Python 3.11+ sigue siendo necesario al leer TOML.
+The switch needs the uinput access rule and the US layout configured for the previous virtual keyboard. See the [transition and checks](Docs/en/03-development.md#transition-from-python). The installer keeps the existing script. Python 3.11+ is still needed to read TOML.
 
-Para modificar asignaciones edita `~/.config/wacom-deck/profiles/` (o la carpeta equivalente de XDG). El servicio recarga los archivos automáticamente. Puedes comprobar su validez con `wacom-deck profiles`. En modo Rust se actualizan tanto el mapa como las teclas. Al reiniciar el modo vuelve al primero. En modo de observación, los atajos siguen definidos en el script Python.
+To change assignments edit `~/.config/wacom-deck/profiles/` (or the equivalent XDG folder). The service reloads the files automatically. You can check that they are valid with `wacom-deck profiles`. In Rust mode both the map and the keys are updated. A restart returns to the first mode. In observation mode, the shortcuts are still defined in the Python script.
 
-El lápiz conserva el flujo de entrada de Krita. Consulta el [ajuste de presión y botones](Docs/04-lapiz.md).
+The pen keeps Krita's input path. See [pressure and buttons](Docs/en/04-pen.md).
 
-## Consultar y simular un perfil
+## Inspect and simulate a profile
 
-Se necesitan Rust estable (edición 2024), Cargo, libevdev con archivos de desarrollo y Python 3.11 o posterior con tomllib. Ejecuta los comandos desde la raíz del proyecto.
+You need stable Rust (2024 edition), Cargo, libevdev with development files and Python 3.11 or later with tomllib. Run the commands from the project root.
 
 ```bash
-cargo run --offline -- profiles Docs
-cargo run --offline -- show org.kde.krita Docs/krita.toml
-cargo run --offline -- simulate krita Docs +1 -1 center:100 70 0 4 center:600
+cargo run --offline -- profiles Docs/en
+cargo run --offline -- show org.kde.krita Docs/en/krita.toml
+cargo run --offline -- simulate krita Docs/en +1 -1 center:100 70 0 4 center:600
 ```
 
-El último ejemplo simula Deshacer, cambia al modo Zoom y avanza seis posiciones cruzando el cero. Después mantiene el centro 600 ms. La terminal imprime las acciones sin enviar teclas ni abrir una ventana.
+The last example simulates Undo, switches to the Zoom mode and advances six positions across zero. Then it holds the center for 600 ms. The terminal prints the actions without sending keys or opening a window.
 
-| Evento | Efecto |
+| Event | Effect |
 | --- | --- |
-| `touch:3` / `leave:3` | Apoyar o retirar el dedo en la tercera ExpressKey sin pulsarla |
-| `+1` / `-1` | Pulsar o soltar un botón del 1 al 8 |
-| `0` … `71` | Indicar la posición absoluta del dedo en el anillo |
-| `lift` | Levantar el dedo y descartar el giro parcial |
-| `wait:1000` | Avanzar un segundo el reloj simulado sin cambiar el contacto |
-| `center:100` | Pulsar el centro durante 100 ms simulados |
-| `focus:otra` / `focus:krita` | Cambiar la clase activa |
-| `reset` | Simular la desconexión y liberar los controles |
+| `touch:3` / `leave:3` | Rest or lift the finger on the third ExpressKey without pressing it |
+| `+1` / `-1` | Press or release a button from 1 to 8 |
+| `0` … `71` | Set the absolute finger position on the ring |
+| `lift` | Lift the finger and discard the partial turn |
+| `wait:1000` | Advance the simulated clock by one second without changing the contact |
+| `center:100` | Press the center for 100 simulated ms |
+| `focus:other` / `focus:krita` | Change the active class |
+| `reset` | Simulate a disconnection and release the controls |
 
-Cada simulación empieza en el primer modo. Para comprobar que se conserva al volver a Krita, ejecuta
+Each simulation starts in the first mode. To check that it is kept when returning to Krita, run
 
 ```bash
-cargo run --offline -- simulate krita Docs center:100 focus:otra +1 -1 focus:krita
+cargo run --offline -- simulate krita Docs/en center:100 focus:other +1 -1 focus:krita
 ```
 
-Los comandos `profiles` y `show` aceptan un archivo o un directorio con perfiles TOML. Al omitir la ruta consultan `$XDG_CONFIG_HOME/wacom-deck/profiles` o, por defecto, `~/.config/wacom-deck/profiles`. No se crea esa carpeta automáticamente.
+The `profiles` and `show` commands accept a file or a directory with TOML profiles. Without a path they read `$XDG_CONFIG_HOME/wacom-deck/profiles` or, by default, `~/.config/wacom-deck/profiles`. That folder is not created automatically.
 
-## Permisos USB
+## USB permissions
 
-En Omarchy, si el monitor devuelve «Permiso denegado», instala una vez la [regla de udev](packaging/udev/70-wacom-deck.rules) desde la raíz del proyecto.
+On Omarchy, if the monitor returns "Permission denied", install the [udev rule](packaging/udev/70-wacom-deck.rules) once from the project root.
 
 ```bash
 sudo install -m 0644 packaging/udev/70-wacom-deck.rules /etc/udev/rules.d/70-wacom-deck.rules
 sudo udevadm control --reload-rules
 ```
 
-Desconecta y vuelve a conectar la tableta por USB. En la sesión gráfica local activa ejecuta `cargo run --offline -- monitor krita Docs` sin sudo.
+Unplug the tablet and plug it in again over USB. In the active local graphical session run `cargo run --offline -- monitor krita Docs/en` without sudo.
 
-La regla usa `uaccess` para conceder a la sesión local activa lectura y escritura en la interfaz hidraw 00 de la PTH-660 USB (056a:0357), compartida por pad y lápiz. El monitor solo abre el dispositivo para lectura. La interfaz 02 de gestos queda fuera. Para las otras tabletas, la regla se limita a la interfaz 00 de la PTH-860 USB, dos productos Bluetooth y los nodos de pad evdev del catálogo. La regla es independiente de la configuración de Krita.
+The rule uses `uaccess` to give the active local session read and write access to hidraw interface 00 of the PTH-660 over USB (056a:0357), shared by the pad and the pen. The monitor only opens the device for reading. Interface 02, used for gestures, is left out. For the other tablets, the rule is limited to interface 00 of the PTH-860 over USB, two Bluetooth products and the evdev pad nodes in the catalog. The rule is independent of the Krita configuration.
 
-Para revertir el cambio elimina únicamente `/etc/udev/rules.d/70-wacom-deck.rules`, recarga las reglas y reconecta la tableta.
+To revert the change remove only `/etc/udev/rules.d/70-wacom-deck.rules`, reload the rules and reconnect the tablet.
 
-## Probar los sensores y el Touch Ring
+## Test the sensors and the Touch Ring
 
-Para simular el contacto, una pulsación y un cambio de modo, ejecuta
-
-```bash
-cargo run --offline -- simulate krita Docs touch:3 wait:1000 +3 -3 leave:3 center:100
-```
-
-Para observar la PTH-660 conectada por USB (056a:0357), ejecuta
+To simulate a contact, a press and a mode change, run
 
 ```bash
-cargo run --offline -- monitor krita Docs
+cargo run --offline -- simulate krita Docs/en touch:3 wait:1000 +3 -3 leave:3 center:100
 ```
 
-El monitor requiere acceso de lectura al nodo hidraw del pad. Selecciona la interfaz por identificador y descriptor USB. Usa un perfil fijo y empieza en el modo 1, por lo que su modo puede diferir del script de Krita. No captura el dispositivo en exclusiva ni emite atajos. Para salir pulsa Ctrl+C. Tras desconectar la tableta hay que volver a iniciar el monitor.
+To observe the PTH-660 connected over USB (056a:0357), run
 
-1. Apoya el dedo un segundo en cada ExpressKey sin apretar. Comprueba que se imprime el mapa con un punto junto a la tecla tocada y sin flechas de teclado. Retira el dedo para ver «Ocultar mapa».
-2. Pulsa la tercera ExpressKey. Deben aparecer las flechas de pulsación y liberación de KEY_E.
-3. Gira tres posiciones en sentido horario en modo pincel. Debe aparecer KEY_RIGHTBRACE. Levanta el dedo y comprueba el sentido inverso.
-4. Pulsa brevemente el centro para cambiar de modo. Mantenerlo pulsado 500 ms permite consultar el mapa sin cambiar de modo.
+```bash
+cargo run --offline -- monitor krita Docs/en
+```
 
-La salida de terminal permanece en el historial. El panel gráfico recibe los eventos del servicio.
+The monitor needs read access to the pad's hidraw node. It selects the interface by USB identifier and descriptor. It uses a fixed profile and starts in mode 1, so its mode may differ from the Krita script. It does not grab the device or emit shortcuts. Press Ctrl+C to quit. After disconnecting the tablet the monitor must be started again.
 
-## Probar la detección
+1. Rest a finger for one second on each ExpressKey without pressing. Check that the map is printed with a dot next to the touched key and no keyboard arrows. Lift the finger to see "Hide map".
+2. Press the third ExpressKey. The press and release arrows for KEY_E must appear.
+3. Turn three positions clockwise in brush mode. KEY_RIGHTBRACE must appear. Lift the finger and check the opposite direction.
+4. Press the center briefly to switch modes. Holding it for 500 ms shows the map without switching modes.
 
-En Linux con Rust estable y Cargo compatibles con la edición 2024, desde la raíz del proyecto, ejecuta
+The terminal output stays in the history. The graphical panel receives the events from the service.
+
+## Test detection
+
+On Linux, with stable Rust and Cargo compatible with the 2024 edition, run this from the project root
 
 ```bash
 cargo run --offline -- devices
 ```
 
-Salida de ejemplo
+Sample output
 
 ```text
 Wacom Intuos Pro M Pad · 056a:0357 · /dev/input/event6
 ```
 
-El número de evento puede cambiar al reconectar. El comando solo consulta `/proc/bus/input/devices`. Ver el pad en esta lista no garantiza permiso para leer sus eventos. Si no encuentra ninguno, lo indica y termina con éxito.
+The event number may change after reconnecting. The command only reads `/proc/bus/input/devices`. Seeing the pad in this list does not guarantee permission to read its events. If none is found, it says so and exits successfully.
 
-## Documentación
+## Documentation
 
-1. [Qué verá el usuario y cómo se comprobará](Docs/01-alcance.md)
-2. [Arquitectura en Rust y comunicación con Quickshell](Docs/02-arquitectura.md)
-3. [Plan de desarrollo, pruebas y migración desde Python](Docs/03-desarrollo.md)
-4. [Presión, botones del lápiz y propuesta de editor](Docs/04-lapiz.md)
-5. [Editor gráfico de perfiles y ajustes](Docs/05-editor.md)
-6. [Propuesta de compatibilidad con varias tabletas](Docs/06-modelos.md)
-7. [Menú radial](Docs/09-menu-radial.md)
-8. [Publicación en AUR](Docs/10-aur.md)
-9. [Perfil de referencia para Krita](Docs/krita.toml)
+1. [What the user will see and how it is verified](Docs/en/01-scope.md)
+2. [Rust architecture and communication with Quickshell](Docs/en/02-architecture.md)
+3. [Development plan, tests and migration from Python](Docs/en/03-development.md)
+4. [Pressure, pen buttons and Krita](Docs/en/04-pen.md)
+5. [Graphical editor for profiles and settings](Docs/en/05-editor.md)
+6. [Support for several tablets](Docs/en/06-models.md)
+7. [Bluetooth](Docs/en/07-bluetooth.md)
+8. [Release and Arch package](Docs/en/08-release.md)
+9. [Radial menu](Docs/en/09-radial-menu.md)
+10. [Publishing on AUR](Docs/en/10-aur.md)
+11. [Mutation testing report](Docs/en/11-mutation-testing.md)
+12. [Reference profile for Krita](Docs/en/krita.toml)
 
-## Registro del proyecto
+## Project log
 
-Al terminar cada petición, actualizar el [historial de cambios](Docs/CHANGELOG.md) con fecha y título. Si se detecta, investiga o resuelve un problema, actualizar también el [registro de incidencias](Docs/INCIDENCIAS.md).
+After each request, update the [changelog](Docs/en/CHANGELOG.md) with a date and a title. If a problem is found, investigated or solved, also update the [incident log](Docs/en/INCIDENTS.md). Every document exists in English and Spanish, and both versions change together. Code comments are written in Spanish.
 
-## Comprobar el proyecto
+## Check the project
 
 ```bash
-for prueba in tests/*.sh; do bash "$prueba" || exit 1; done
+for script in tests/*.sh; do bash "$script" || exit 1; done
 cargo fmt --all --check
 cargo test --workspace --offline
 cargo clippy --workspace --all-targets --offline -- -D warnings
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml
 ```
 
-Las pruebas usan datos simulados y se pueden ejecutar sin tableta.
+The tests use simulated data and can run without a tablet. New interface texts are written in Spanish inside `Lang.tr(...)`, with their translation in `ui/Lang.qml`. `tests/i18n.sh` fails if one is missing.
 
-## Licencia
+## Trademarks
 
-Wacom Deck se distribuye bajo la [GNU General Public License](LICENSE), versión 3 o cualquier versión posterior (`GPL-3.0-or-later`), sin ninguna garantía.
+Wacom, Intuos and Touch Ring are trademarks or registered trademarks of Wacom Co., Ltd. ExpressKey is a trademark used by Wacom under license. Krita, Hyprland and the other names belong to their respective owners. They are used here only to identify the compatible hardware and software.
+
+## License
+
+Wacom Deck is distributed under the [GNU General Public License](LICENSE), version 3 or any later version (`GPL-3.0-or-later`), without any warranty.

@@ -1,5 +1,5 @@
 [Unit]
-Description=Wacom Deck · Mapa flotante de ExpressKeys
+Description=Wacom Deck · Floating ExpressKeys map
 PartOf=graphical-session.target
 Wants=wacom-deck.service
 After=wacom-deck.service graphical-session-pre.target

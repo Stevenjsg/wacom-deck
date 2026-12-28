@@ -10,6 +10,7 @@ Item {
     TestCase {
         name: "PenMeter"
         when: windowShown
+        function initTestCase() { DeckUI.Lang.language = "es" }
         function init() {
             meter.sample = { tool: "pen", in_range: true, proximity: true, contact: true,
                 x: 22400, y: 14800, x_max: 44800, y_max: 29600, tilt_x: -10, tilt_y: 21,

@@ -8,6 +8,7 @@ use std::{
     process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
+use wacom_deck_core::lang::tr;
 use wacom_deck_core::state::quoted;
 
 const CURVE: &str = "tabletPressureCurve";
@@ -18,7 +19,12 @@ const ACTIONS: [(&str, u8); 4] = [
     ("Alternate Invocation", 4),
     ("Show Popup Widget", 0),
 ];
-const CONFLICT: &str = "Krita cambió fuera del editor. Recarga antes de aplicar.";
+fn conflict() -> &'static str {
+    tr(
+        "Krita cambió fuera del editor. Recarga antes de aplicar.",
+        "Krita changed outside the editor. Reload before applying.",
+    )
+}
 
 fn point(value: &str) -> Option<[f64; 2]> {
     let parse = |s: &str| {
@@ -55,7 +61,7 @@ fn input_dir() -> Result<PathBuf, String> {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share")))
-        .ok_or("Falta HOME")?;
+        .ok_or(tr("Falta HOME", "HOME is not set"))?;
     Ok(data.join("krita/input"))
 }
 
@@ -162,13 +168,21 @@ struct State {
 
 impl State {
     fn load(dir: &Path) -> Result<Self, String> {
-        let root = dir.parent().ok_or("Falta la carpeta de perfiles")?;
+        let root = dir.parent().ok_or(tr(
+            "Falta la carpeta de perfiles",
+            "The profile folder is missing",
+        ))?;
         let path = root
             .parent()
-            .ok_or("Falta la carpeta de configuración")?
+            .ok_or(tr(
+                "Falta la carpeta de configuración",
+                "The configuration folder is missing",
+            ))?
             .join("kritarc");
-        let text = String::from_utf8(original(&path)?.ok_or("No se encontró kritarc.")?)
-            .map_err(|e| e.to_string())?;
+        let text = String::from_utf8(
+            original(&path)?.ok_or(tr("No se encontró kritarc.", "kritarc was not found."))?,
+        )
+        .map_err(|e| e.to_string())?;
         let input = field(&text, PROFILE).and_then(profile);
         let mut hash = DefaultHasher::new();
         (field(&text, CURVE), field(&text, PROFILE), &input).hash(&mut hash);
@@ -233,8 +247,16 @@ fn ensure_closed() -> Result<(), String> {
         .map(|o| o.status.code())
     {
         Ok(Some(1)) => Ok(()),
-        Ok(Some(0)) => Err("Cierra Krita antes de aplicar los cambios.".into()),
-        _ => Err("No se pudo comprobar si Krita está cerrado.".into()),
+        Ok(Some(0)) => Err(tr(
+            "Cierra Krita antes de aplicar los cambios.",
+            "Close Krita before applying the changes.",
+        )
+        .into()),
+        _ => Err(tr(
+            "No se pudo comprobar si Krita está cerrado.",
+            "Could not check whether Krita is closed.",
+        )
+        .into()),
     }
 }
 
@@ -244,20 +266,23 @@ pub(super) fn apply(
     action: &str,
     values: &[String],
 ) -> Result<(), String> {
-    let _lock = editor_lock(dir.parent().ok_or("Falta la carpeta de perfiles")?)?;
+    let _lock = editor_lock(dir.parent().ok_or(tr(
+        "Falta la carpeta de perfiles",
+        "The profile folder is missing",
+    ))?)?;
     ensure_closed()?;
     let s = State::load(dir)?;
     if s.token != token {
-        return Err(CONFLICT.into());
+        return Err(conflict().into());
     }
     let mut copy = None;
     let (key, value) = match (action, values) {
         ("curve", [x, y]) => {
-            let [x, y] =
-                point(&format!("0,0;{x},{y};1,1;")).ok_or("Punto de presión no válido.")?;
+            let [x, y] = point(&format!("0,0;{x},{y};1,1;"))
+                .ok_or(tr("Punto de presión no válido.", "Invalid pressure point."))?;
             field(&s.text, CURVE)
                 .and_then(point)
-                .ok_or("Curva incompatible.")?;
+                .ok_or(tr("Curva incompatible.", "Incompatible curve."))?;
             (CURVE, format!("0,0;{x},{y};1,1;"))
         }
         ("buttons", [a, b]) => {
@@ -265,43 +290,57 @@ pub(super) fn apply(
                 v.parse::<usize>()
                     .ok()
                     .filter(|n| *n < ACTIONS.len())
-                    .ok_or("Acción desconocida.")
+                    .ok_or(tr("Acción desconocida.", "Unknown action."))
             };
             let choices = [choice(a)?, choice(b)?];
-            let src = s
-                .input
-                .as_deref()
-                .ok_or("Perfil de entrada incompatible.")?;
+            let src = s.input.as_deref().ok_or(tr(
+                "Perfil de entrada incompatible.",
+                "Incompatible input profile.",
+            ))?;
             let folder = input_dir()?;
             let index = (1..=999)
                 .find(|n| {
                     let path = folder.join(format!("wacomdeck{n}.profile"));
                     matches!(path.symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
                 })
-                .ok_or("No hay nombre libre para la copia.")?;
+                .ok_or(tr("No hay nombre libre para la copia.", "No free name for the copy."))?;
             let name = format!("Wacom Deck {index}");
-            let (old, new) =
-                buttons(src, Some((&name, choices))).ok_or("Asignaciones incompatibles.")?;
+            let (old, new) = buttons(src, Some((&name, choices))).ok_or(tr(
+                "Asignaciones incompatibles.",
+                "Incompatible assignments.",
+            ))?;
             if old == choices || buttons(&new, None).map(|p| p.0) != Some(choices) {
-                return Err("Revisa las asignaciones.".into());
+                return Err(tr("Revisa las asignaciones.", "Check the assignments.").into());
             }
             copy = Some((folder.join(format!("wacomdeck{index}.profile")), new));
             (PROFILE, name)
         }
         ("undo-curve", []) => (
             CURVE,
-            s.undo(CURVE).ok_or("No hay curva anterior compatible.")?,
+            s.undo(CURVE).ok_or(tr(
+                "No hay curva anterior compatible.",
+                "There is no compatible previous curve.",
+            ))?,
         ),
         ("undo-buttons", []) => (
             PROFILE,
-            s.undo(PROFILE)
-                .ok_or("No hay perfil anterior compatible.")?,
+            s.undo(PROFILE).ok_or(tr(
+                "No hay perfil anterior compatible.",
+                "There is no compatible previous profile.",
+            ))?,
         ),
-        _ => return Err("Operación de Krita no válida.".into()),
+        _ => return Err(tr("Operación de Krita no válida.", "Invalid Krita operation.").into()),
     };
-    let old = field(&s.text, key).ok_or("No se encontró el ajuste.")?;
+    let old = field(&s.text, key).ok_or(tr(
+        "No se encontró el ajuste.",
+        "The setting was not found.",
+    ))?;
     if old == value {
-        return Err("El valor ya está aplicado.".into());
+        return Err(tr(
+            "El valor ya está aplicado.",
+            "The value is already applied.",
+        )
+        .into());
     }
     let mut next = s.text.clone();
     // El valor procede de una línea global única. Mantener el resto, incluso CRLF.
@@ -310,7 +349,7 @@ pub(super) fn apply(
         .text
         .match_indices(&prefix)
         .find(|(i, _)| *i == 0 || s.text.as_bytes()[i - 1] == b'\n')
-        .ok_or(CONFLICT)?
+        .ok_or(conflict())?
         .0
         + prefix.len();
     next.replace_range(start..start + old.len(), &value);
@@ -335,7 +374,7 @@ pub(super) fn apply(
         if State::load(dir)?.token != token
             || original(&s.path)?.as_deref() != Some(s.text.as_bytes())
         {
-            return Err(CONFLICT.into());
+            return Err(conflict().into());
         }
         fs::rename(&tmp, &s.path).map_err(|e| e.to_string())
     };

@@ -1,6 +1,16 @@
 # Historial de Wacom Deck
 
-Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas.
+[English](en/CHANGELOG.md)
+
+Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
+
+## 2026-12-28 — Pruebas de mutación
+
+Se introdujeron 2468 errores válidos en Rust, Python, QML y los scripts, y las pruebas detectaron 1431, el 58 %. El motor, los perfiles y el guardado están bien cubiertos. El servicio, la lectura evdev, el permiso para tabletas sin verificar y las comprobaciones de publicación tienen huecos. El [informe](11-pruebas-de-mutacion.md) los detalla. Se corrigió un fallo ocasional de `tests/i18n.sh`, que está también en `tests/models.sh` y `tests/editor.sh`. No se añadieron pruebas nuevas. Quedan pendientes esos huecos.
+
+## 2026-12-28 — Interfaz y documentación en español e inglés
+
+La interfaz, la línea de comandos, el servicio, los scripts de instalación y el perfil inicial están en los dos idiomas. Se sigue el idioma de la sesión o se elige en **Ajustes globales**, con `[ui] language`, y el panel cambia al guardar. El README principal pasa a estar en inglés y el español se conserva en [README.es.md](../README.es.md). Toda esta carpeta tiene su versión en [inglés](en/CHANGELOG.md). Las capturas siguen en español. Se añadió un aviso de que el proyecto es independiente de Wacom. `tests/i18n.sh` comprueba los textos sin traducir, los enlaces y que ambas documentaciones tengan las mismas secciones. Una prueba en Quickshell encontró que un `qmldir` incompleto impedía cargar la interfaz, algo que las pruebas Qt no detectan. Se anotó otro apagado en [INC-023](INCIDENCIAS.md#inc-023). Pasaron 82 pruebas de Rust en cada idioma, 46 comprobaciones Qt y nueve scripts. Se instaló en el equipo del usuario con el idioma fijado en español, y los dos servicios arrancaron sin errores. Falta comprobarlo con la tableta conectada. Falta decidir si se mantiene el nombre antes de publicar en AUR.
 
 ## 2026-12-28 — Versión 1.0.0-rc.3 y fase 10 · AUR
 
@@ -180,7 +190,7 @@ Se instaló [el monitor del lápiz](04-lapiz.md) para terminal, JSON y panel de 
 
 ## 2026-12-20 — Plan de fases restantes
 
-Se ordenó la [hoja de ruta](03-desarrollo.md#fases-propuestas) en cuatro fases pendientes para la aplicación ampliada. Se agruparon el aviso del dial y la evaluación de los LED físicos. No se modificó el código.
+Se ordenó la [hoja de ruta](03-desarrollo.md) en cuatro fases pendientes para la aplicación ampliada. Se agruparon el aviso del dial y la evaluación de los LED físicos. No se modificó el código.
 
 ## 2026-12-20 — Confirmación del teclado Rust y capacidades del lápiz
 

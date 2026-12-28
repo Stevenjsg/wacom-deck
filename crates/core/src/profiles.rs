@@ -1,4 +1,6 @@
 //! Carga y validación de perfiles. Solo se consulta el disco al cargar o recargar.
+use crate::lang::{Language, tr};
+use crate::say;
 use std::{
     collections::{BTreeMap, HashSet},
     ffi::{CString, c_char, c_int, c_uint},
@@ -17,6 +19,7 @@ pub struct Settings {
     pub bluetooth_center_ms: u64,
     pub notification_ms: u64,
     pub pen_enabled: bool,
+    pub language: Language,
 }
 
 impl Default for Settings {
@@ -27,6 +30,7 @@ impl Default for Settings {
             bluetooth_center_ms: 500,
             notification_ms: 1500,
             pen_enabled: true,
+            language: Language::Auto,
         }
     }
 }
@@ -41,7 +45,16 @@ impl Settings {
         }
         let parse = || {
             let data = decode(path, "settings")?;
-            Fields(data.lines()).settings(Self::default())
+            let mut fields = Fields(data.lines());
+            let mut settings = fields.settings(Self::default())?;
+            settings.language = match fields.text("ui.language")?.as_str() {
+                "-" => Language::Auto,
+                value => Language::parse(value).ok_or(tr(
+                    "ui.language debe ser auto, es o en",
+                    "ui.language must be auto, es or en",
+                ))?,
+            };
+            Ok::<_, String>(settings)
         };
         parse().map_err(|e| format!("{}: {e}", path.display()))
     }
@@ -57,12 +70,13 @@ impl Settings {
 
     pub fn json(self) -> String {
         format!(
-            r#"{{"expresskeys":{{"hold_ms":{}}},"ring":{{"hold_ms":{},"notification_ms":{}}},"bluetooth":{{"hold_ms":{}}},"pen":{{"enabled":{}}}}}"#,
+            r#"{{"expresskeys":{{"hold_ms":{}}},"ring":{{"hold_ms":{},"notification_ms":{}}},"bluetooth":{{"hold_ms":{}}},"pen":{{"enabled":{}}},"ui":{{"language":"{}"}}}}"#,
             self.expresskeys_ms,
             self.center_ms,
             self.notification_ms,
             self.bluetooth_center_ms,
-            self.pen_enabled
+            self.pen_enabled,
+            self.language.name()
         )
     }
 }
@@ -168,7 +182,11 @@ impl Profiles {
         }
         let settings = Settings::load(&source(&Self::settings_path(path)))?;
         if files.is_empty() {
-            return Err(format!("{}: no hay perfiles .toml", path.display()));
+            return Err(say!(
+                "{}: no hay perfiles .toml",
+                "{}: no .toml profiles",
+                path.display()
+            ));
         }
         let mut set = Self {
             settings,
@@ -180,16 +198,18 @@ impl Profiles {
                 .map_err(|e| format!("{}: {e}", file.display()))?;
             let id = profile.name.to_lowercase();
             if set.by_name.contains_key(&id) {
-                return Err(format!(
+                return Err(say!(
                     "{}: perfil duplicado {}",
+                    "{}: duplicate profile {}",
                     file.display(),
                     profile.name
                 ));
             }
             for class in &profile.applications {
                 if let Some(other) = set.classes.insert(class.to_lowercase(), id.clone()) {
-                    return Err(format!(
+                    return Err(say!(
                         "{}: clase duplicada {class} (ya asignada a {other})",
+                        "{}: duplicate class {class} (already assigned to {other})",
                         file.display()
                     ));
                 }
@@ -217,7 +237,10 @@ pub fn key_code(key: &str) -> Result<i32, String> {
     let code = unsafe { libevdev_event_code_from_name(1, name.as_ptr()) };
     if !key.starts_with("KEY_") || code <= 0 || matches!(key, "KEY_MAX" | "KEY_CNT" | "KEY_UNKNOWN")
     {
-        return Err(format!("tecla desconocida o reservada: {key}"));
+        return Err(say!(
+            "tecla desconocida o reservada: {key}",
+            "unknown or reserved key: {key}"
+        ));
     }
     Ok(code)
 }
@@ -225,18 +248,25 @@ pub fn key_code(key: &str) -> Result<i32, String> {
 struct Fields<'a>(Lines<'a>);
 impl Fields<'_> {
     fn text(&mut self, field: &str) -> Result<String, String> {
-        let s = self.0.next().ok_or_else(|| format!("falta {field}"))?;
+        let s = self
+            .0
+            .next()
+            .ok_or_else(|| say!("falta {field}", "missing {field}"))?;
         if s.trim().is_empty() || s != s.trim() {
-            return Err(format!(
-                "{field}: campo vacío o con espacios en los extremos"
+            return Err(say!(
+                "{field}: campo vacío o con espacios en los extremos",
+                "{field}: empty field or leading or trailing spaces"
             ));
         }
         Ok(s.to_owned())
     }
     fn number<T: std::str::FromStr>(&mut self, field: &str) -> Result<T, String> {
-        self.text(field)?
-            .parse()
-            .map_err(|_| format!("{field}: entero fuera de rango"))
+        self.text(field)?.parse().map_err(|_| {
+            say!(
+                "{field}: entero fuera de rango",
+                "{field}: integer out of range"
+            )
+        })
     }
     fn delay(&mut self, field: &str, inherited: u64) -> Result<u64, String> {
         let raw = self.text(field)?;
@@ -247,7 +277,13 @@ impl Fields<'_> {
         raw.parse::<u64>()
             .ok()
             .filter(|n| (1..=i32::MAX as u64).contains(n))
-            .ok_or_else(|| format!("{field}: se esperan de 1 a {} ms", i32::MAX))
+            .ok_or_else(|| {
+                say!(
+                    "{field}: se esperan de 1 a {} ms",
+                    "{field}: expected 1 to {} ms",
+                    i32::MAX
+                )
+            })
     }
 
     fn settings(&mut self, inherited: Settings) -> Result<Settings, String> {
@@ -260,15 +296,22 @@ impl Fields<'_> {
                 "-" => inherited.pen_enabled,
                 "True" => true,
                 "False" => false,
-                _ => return Err("pen.enabled debe ser true o false".into()),
+                _ => {
+                    return Err(tr(
+                        "pen.enabled debe ser true o false",
+                        "pen.enabled must be true or false",
+                    )
+                    .into());
+                }
             },
+            language: inherited.language,
         })
     }
 
     fn list(&mut self, field: &str) -> Result<Vec<String>, String> {
         let n: usize = self.number(field)?;
         if n == 0 {
-            return Err(format!("{field}: lista vacía"));
+            return Err(say!("{field}: lista vacía", "{field}: empty list"));
         }
         (0..n).map(|_| self.text(field)).collect()
     }
@@ -281,7 +324,10 @@ impl Fields<'_> {
             for key in &keys {
                 let code = key_code(key).map_err(|e| format!("{path}.{i}: {e}"))?;
                 if !seen.insert(code) {
-                    return Err(format!("{path}.{i}: tecla duplicada {key}"));
+                    return Err(say!(
+                        "{path}.{i}: tecla duplicada {key}",
+                        "{path}.{i}: duplicate key {key}"
+                    ));
                 }
             }
             buttons.push(Button { name, keys });
@@ -300,9 +346,15 @@ fn decode(path: &Path, kind: &str) -> Result<String, String> {
     let out = Command::new("python3")
         .args(["-I", "-S", "-X", "utf8", "-c", include_str!("decode.py")])
         .arg(kind)
+        .env("WACOM_DECK_LANG", crate::lang::code())
         .stdin(file)
         .output()
-        .map_err(|e| format!("se requiere Python 3.11+ con tomllib: {e}"))?;
+        .map_err(|e| {
+            say!(
+                "se requiere Python 3.11+ con tomllib: {e}",
+                "Python 3.11+ with tomllib is required: {e}"
+            )
+        })?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_owned());
     }
@@ -317,15 +369,19 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
     let applications = fields.list("profile.applications")?;
     let count = fields.number::<usize>("buttons")?;
     if !(1..=8).contains(&count) {
-        return Err("Se admiten de 1 a 8 botones".into());
+        return Err(tr(
+            "Se admiten de 1 a 8 botones",
+            "1 to 8 buttons are supported",
+        )
+        .into());
     }
     let buttons = fields.buttons("buttons", count)?;
     if fields.text("ring.button")? != "BTN_8" {
-        return Err("ring.button debe ser BTN_8".into());
+        return Err(tr("ring.button debe ser BTN_8", "ring.button must be BTN_8").into());
     }
     let count = fields.number::<usize>("ring.modes")?;
     if count > 16 {
-        return Err("Máximo de 16 modos".into());
+        return Err(tr("Máximo de 16 modos", "At most 16 modes").into());
     }
     let mut modes = Vec::new();
     for i in 0..count {
@@ -333,7 +389,10 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
         let name = fields.text(&format!("{path}.name"))?;
         let step = fields.number(&format!("{path}.step"))?;
         if !(1..=72).contains(&step) {
-            return Err(format!("{path}.step debe estar entre 1 y 72"));
+            return Err(say!(
+                "{path}.step debe estar entre 1 y 72",
+                "{path}.step must be between 1 and 72"
+            ));
         }
         modes.push(Mode {
             name,
@@ -347,17 +406,26 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
         let code = fields.text("devices")?;
         let model = crate::model::Model::find(&code)
             .filter(|m| m.code == code)
-            .ok_or("Modelo desconocido en devices")?;
+            .ok_or(tr(
+                "Modelo desconocido en devices",
+                "Unknown model in devices",
+            ))?;
         let mut indexes = |size: usize, limit: usize| -> Result<Vec<usize>, String> {
             let n = fields.number::<usize>("devices")?;
             if n > size {
-                return Err(format!("Demasiados controles en {code}"));
+                return Err(say!(
+                    "Demasiados controles en {code}",
+                    "Too many controls in {code}"
+                ));
             }
             (0..n)
                 .map(|_| {
                     let v = fields.number::<usize>("devices")?;
                     if v == 0 || v > limit {
-                        return Err(format!("Asignación fuera de rango en {code}"));
+                        return Err(say!(
+                            "Asignación fuera de rango en {code}",
+                            "Assignment out of range in {code}"
+                        ));
                     }
                     Ok(v - 1)
                 })
@@ -379,8 +447,9 @@ fn read_profile(path: &Path, defaults: Settings) -> Result<Profile, String> {
         count => {
             let button = fields.number::<usize>("menu.button")?;
             if !(1..=buttons.len()).contains(&button) {
-                return Err(format!(
+                return Err(say!(
                     "menu.button debe estar entre 1 y {}",
+                    "menu.button must be between 1 and {}",
                     buttons.len()
                 ));
             }

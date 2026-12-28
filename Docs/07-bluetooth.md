@@ -1,6 +1,8 @@
 # Fase 7 · Bluetooth experimental
 
-La PTH-660 (056a:0360) y la PTH-860 (056a:0361) comparten los perfiles USB. Empareja la tableta desde el sistema, actualiza la [regla udev](../README.md#permisos-usb) y reconecta la tableta. Desconecta el cable para probar Bluetooth. Al abrir el lector se prefiere USB si se encuentran los dos transportes del mismo modelo. Se procesa un solo pad cada vez.
+[English](en/07-bluetooth.md)
+
+La PTH-660 (056a:0360) y la PTH-860 (056a:0361) comparten los perfiles USB. Empareja la tableta desde el sistema, actualiza la [regla udev](../README.es.md#permisos-usb) y reconecta la tableta. Desconecta el cable para probar Bluetooth. Al abrir el lector se prefiere USB si se encuentran los dos transportes del mismo modelo. Se procesa un solo pad cada vez.
 
 ```bash
 wacom-deck devices
@@ -26,7 +28,9 @@ El aviso sale tras `bluetooth.hold_ms` y nunca después de 1,5 s. Por USB, mante
 
 ## Usarla al conectar
 
-La PTH-660 se apaga sola unos 17 segundos después de conectar si no recibe ninguna señal. Se ha medido dos veces. Acerca el lápiz en cuanto conecte. Falta comprobar que con eso basta.
+La PTH-660 se apaga sola unos 17 segundos después de conectar si no recibe ninguna señal. Se ha medido dos veces. Acerca el lápiz en cuanto conecte. En una sesión bastó para mantenerla conectada.
+
+Después, [Wacom documenta](https://101.wacom.com/UserHelp/en/Wireless_Bluetooth-IntuosPro_Full.htm) que se apaga tras 15 minutos sin usar el lápiz. Se ha medido una vez, con el lápiz y las teclas en reposo. Vuelve a encenderla para continuar.
 
 ## LED fijo por Bluetooth
 
@@ -36,13 +40,13 @@ Al pulsar el centro, Linux avanza el LED con una orden a la tableta. Por Bluetoo
 cat /sys/class/leds/*::wacom-0.1/trigger | grep -o '\[.*\]'
 ```
 
-Debe mostrar `[none]`. Si muestra el nombre del LED, instala la regla actualizada como indica el [README](../README.md) y reconecta. Mientras tanto, `hold_ms = 1300` en `[bluetooth]` permite cambiar de modo, pero no evita el corte de los datos del lápiz.
+Debe mostrar `[none]`. Si muestra el nombre del LED, instala la regla actualizada como indica el [README](../README.es.md#permisos-usb) y reconecta. Mientras tanto, `hold_ms = 1300` en `[bluetooth]` permite cambiar de modo, pero no evita el corte de los datos del lápiz.
 
 ## Batería y apagado
 
 El byte 284 de cada informe contiene el porcentaje y el bit de carga. El mapa muestra el valor en el pie y lo resalta con un 20 % o menos sin cargar. También aparece en `wacom-deck status` y `wacom-deck watch`. No hay dato hasta recibir el primer informe tras conectar. Por USB no se muestra.
 
-Si la tableta se apaga sola, consulta la actividad previa al corte con `journalctl --user -u wacom-deck.service -g "Bluetooth interrumpido"`. La investigación sigue en [INC-023](INCIDENCIAS.md#inc-023).
+Si la tableta se apaga sola, consulta la actividad previa al corte con `journalctl --user -u wacom-deck.service -g "Bluetooth interrumpido"`. Con el servicio en inglés, busca "Bluetooth interrupted". La investigación sigue en [INC-023](INCIDENCIAS.md#inc-023).
 
 ## Pruebas sin tableta
 

@@ -16,6 +16,10 @@ notification_ms = 1500
 # 1300, porque la tableta avisa tarde de que se ha soltado el centro.
 hold_ms = 500
 
+[ui]
+# Idioma: "auto" sigue el del sistema. También "es" o "en".
+language = "auto"
+
 [pen]
 # Activa el monitor de Wacom Deck. El lápiz sigue funcionando en Krita.
 enabled = true

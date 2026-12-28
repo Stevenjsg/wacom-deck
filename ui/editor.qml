@@ -8,6 +8,7 @@ ShellRoot {
     readonly property string cli: Quickshell.env("WACOM_DECK_CLI") || Quickshell.env("HOME") + "/.local/bin/wacom-deck"
     readonly property string current: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/current"
     property bool saved: false
+    Component.onCompleted: Lang.language = Quickshell.env("WACOM_DECK_LANG") || Lang.language
     property string newFile: ""
     Process {
         id: windows
@@ -30,15 +31,15 @@ ShellRoot {
         onExited: code => {
             editor.busy = false
             if (code !== 0) {
-                editor.problem = loadError.text.trim() || "No se pudieron leer los perfiles."
+                editor.problem = loadError.text.trim() || Lang.tr("No se pudieron leer los perfiles.")
                 return
             }
             try {
                 editor.load(JSON.parse(data.text), root.newFile)
-                if (root.saved) editor.message = root.newFile ? "Perfil creado · " + root.newFile : "Cambios guardados"
+                if (root.saved) editor.message = root.newFile ? Lang.tr("Perfil creado · ") + root.newFile : Lang.tr("Cambios guardados")
                 root.newFile = ""
             } catch (error) {
-                editor.problem = "Error al cargar los perfiles. " + error
+                editor.problem = Lang.tr("Error al cargar los perfiles. ") + error
             }
             root.saved = false
         }
@@ -60,7 +61,7 @@ ShellRoot {
         onExited: code => {
             if (code !== 0) {
                 root.newFile = ""
-                editor.problem = saveError.text.trim() || "No se pudo guardar."
+                editor.problem = saveError.text.trim() || Lang.tr("No se pudo guardar.")
                 editor.busy = false
             } else {
                 root.saved = true
@@ -76,13 +77,13 @@ ShellRoot {
         onExited: code => {
             editor.busy = false
             if (code !== 0) {
-                editor.problem = kritaError.text.trim() || "No se pudo actualizar Krita."
+                editor.problem = kritaError.text.trim() || Lang.tr("No se pudo actualizar Krita.")
                 return
             }
             try {
                 editor.kritaDone(JSON.parse(kritaData.text), action)
             } catch (error) {
-                editor.problem = "No se pudo leer el resultado. Recarga los ajustes."
+                editor.problem = Lang.tr("No se pudo leer el resultado. Recarga los ajustes.")
             }
         }
     }
@@ -111,7 +112,7 @@ ShellRoot {
     }
     ApplicationWindow {
         id: window
-        title: "Wacom Deck · Editor de perfiles"
+        title: Lang.tr("Wacom Deck · Editor de perfiles")
         width: Math.min(970, Screen.desktopAvailableWidth)
         height: Math.min(676, Screen.desktopAvailableHeight)
         minimumWidth: 810; minimumHeight: 540
@@ -142,7 +143,7 @@ ShellRoot {
         Dialog {
             id: confirm
             anchors.centerIn: parent
-            title: "¿Descartar los cambios sin guardar?"
+            title: Lang.tr("¿Descartar los cambios sin guardar?")
             modal: true
             standardButtons: Dialog.Discard | Dialog.Cancel
             onDiscarded: Qt.quit()

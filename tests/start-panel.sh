@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export WACOM_DECK_LANG=es
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

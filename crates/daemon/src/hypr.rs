@@ -7,6 +7,7 @@ use std::{
     process::{Command, Stdio},
     time::Duration,
 };
+use wacom_deck_core::{lang::tr, say};
 
 fn instance(root: &Path) -> io::Result<PathBuf> {
     if let Some(sig) = env::var_os("HYPRLAND_INSTANCE_SIGNATURE") {
@@ -22,11 +23,12 @@ fn instance(root: &Path) -> io::Result<PathBuf> {
         .filter(|p| p.join(".socket2.sock").exists());
     let path = paths
         .next()
-        .ok_or_else(|| io::Error::other("Sin sesión de Hyprland"))?;
+        .ok_or_else(|| io::Error::other(tr("Sin sesión de Hyprland", "No Hyprland session")))?;
     if paths.next().is_some() {
-        return Err(io::Error::other(
+        return Err(io::Error::other(tr(
             "Varias sesiones de Hyprland sin firma activa",
-        ));
+            "Several Hyprland sessions and no active signature",
+        )));
     }
     Ok(path)
 }
@@ -53,13 +55,18 @@ fn window_from_json(json: &[u8]) -> io::Result<Window> {
     let result = cmd.wait_with_output()?;
     written?;
     if !result.status.success() {
-        return Err(io::Error::other("Respuesta de activewindow no válida"));
+        return Err(io::Error::other(tr(
+            "Respuesta de activewindow no válida",
+            "Invalid activewindow response",
+        )));
     }
     let fields = String::from_utf8_lossy(&result.stdout);
-    let (id, class) = fields
-        .trim_end()
-        .split_once('\0')
-        .ok_or_else(|| io::Error::other("Falta la clase de ventana"))?;
+    let (id, class) = fields.trim_end().split_once('\0').ok_or_else(|| {
+        io::Error::other(tr(
+            "Falta la clase de ventana",
+            "The window class is missing",
+        ))
+    })?;
     Ok(Window {
         class: class.into(),
         address: Some(address(id)),
@@ -109,16 +116,19 @@ fn events(reader: impl BufRead, tx: &Sender, mut window: Window) -> io::Result<(
             return Ok(());
         }
     }
-    Err(io::Error::other("Se cerró la conexión de eventos"))
+    Err(io::Error::other(tr(
+        "Se cerró la conexión de eventos",
+        "The event connection was closed",
+    )))
 }
 
 pub fn listen(runtime: &Path, tx: &Sender) -> Result<(), String> {
-    let root = instance(&runtime.join("hypr")).map_err(|e| format!("Sesión: {e}"))?;
+    let root = instance(&runtime.join("hypr")).map_err(|e| say!("Sesión: {e}", "Session: {e}"))?;
     // Suscribirse antes de tomar la primera instantánea evita perder un cambio de foco.
-    let stream =
-        UnixStream::connect(root.join(".socket2.sock")).map_err(|e| format!("Eventos: {e}"))?;
+    let stream = UnixStream::connect(root.join(".socket2.sock"))
+        .map_err(|e| say!("Eventos: {e}", "Events: {e}"))?;
     let stream = wacom_deck_core::resume::SessionReader::new(stream);
-    let window = current(&root).map_err(|e| format!("Ventana activa: {e}"))?;
+    let window = current(&root).map_err(|e| say!("Ventana activa: {e}", "Active window: {e}"))?;
     tx.send(Message::Focus(Some(window.class.clone())))
         .map_err(|e| e.to_string())?;
     events(BufReader::new(stream), tx, window).map_err(|e| e.to_string())

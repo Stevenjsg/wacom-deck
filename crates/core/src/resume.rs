@@ -1,4 +1,5 @@
 //! Linux. Una suspensión puede dejar descriptores abiertos sin eventos de desconexión.
+use crate::lang::tr;
 use std::{
     io::{self, Read},
     os::{
@@ -76,7 +77,10 @@ impl<T: Read + AsRawFd> Read for SessionReader<T> {
             {
                 return Err(io::Error::new(
                     io::ErrorKind::ConnectionReset,
-                    "Reanudación detectada. Renovando la conexión",
+                    tr(
+                        "Reanudación detectada. Renovando la conexión",
+                        "Resume detected. Renewing the connection",
+                    ),
                 ));
             }
             if ready > 0 {

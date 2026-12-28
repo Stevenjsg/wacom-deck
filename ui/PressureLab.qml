@@ -13,7 +13,7 @@ ColumnLayout {
     readonly property var initial: reference ?? [0.5, 0.5]
     property var control: initial
     property real pressure: 0
-    property string input: "Dibuja en el recuadro"
+    property string input: Lang.tr("Dibuja en el recuadro")
     property var samples: []
     property bool newStroke: true
     property bool empty: true
@@ -32,7 +32,7 @@ ColumnLayout {
         samples = []
         empty = true
         pressure = 0
-        input = "Dibuja en el recuadro"
+        input = Lang.tr("Dibuja en el recuadro")
         newStroke = true
         paper.redraw()
     }
@@ -66,7 +66,7 @@ ColumnLayout {
         spacing: 18
         ColumnLayout {
             spacing: 10
-            Label { text: "Curva de prueba"; font.bold: true }
+            Label { text: Lang.tr("Curva de prueba"); font.bold: true }
             Rectangle {
                 implicitWidth: 214; implicitHeight: 214
                 color: Qt.tint(lab.surface, Qt.alpha(lab.ink, 0.04))
@@ -114,7 +114,7 @@ ColumnLayout {
                     }
                 }
             }
-            Label { text: "Punto    " + lab.percent(lab.control[0]) + "  →  " + lab.percent(lab.control[1]) }
+            Label { text: Lang.tr("Punto    ") + lab.percent(lab.control[0]) + "  →  " + lab.percent(lab.control[1]) }
         }
         ColumnLayout {
             spacing: 10
@@ -133,7 +133,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     color: lab.soft
-                    text: "Usa el lápiz o arrastra el ratón hacia arriba para simular más presión."
+                    text: Lang.tr("Usa el lápiz o arrastra el ratón hacia arriba para simular más presión.")
                 }
                 Canvas {
                     id: paper
@@ -171,9 +171,9 @@ ColumnLayout {
                             const x = point.position.x / paper.width
                             const y = point.position.y / paper.height
                             const buttons = point.pressedButtons
-                            lab.input = stylus ? (point.device.pointerType === PointerDevice.Eraser ? "Goma" : "Lápiz") : "Ratón · Simulación"
-                            if (buttons & Qt.RightButton) lab.input += " · Derecho"
-                            if (buttons & Qt.MiddleButton) lab.input += " · Central"
+                            lab.input = stylus ? (point.device.pointerType === PointerDevice.Eraser ? Lang.tr("Goma") : Lang.tr("Lápiz")) : Lang.tr("Ratón · Simulación")
+                            if (buttons & Qt.RightButton) lab.input += Lang.tr(" · Derecho")
+                            if (buttons & Qt.MiddleButton) lab.input += Lang.tr(" · Central")
                             if (buttons & Qt.LeftButton) lab.add(x, y, stylus ? point.pressure : 1-y)
                             else lab.newStroke = true
                         }
@@ -182,7 +182,7 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: "Entrada " + lab.percent(lab.pressure) + "    →    Salida " + lab.percent(lab.response(lab.pressure, lab.control))
+                text: Lang.tr("Entrada ") + lab.percent(lab.pressure) + Lang.tr("    →    Salida ") + lab.percent(lab.response(lab.pressure, lab.control))
             }
         }
     }
@@ -190,8 +190,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
         color: lab.soft
-        text: (lab.reference ? "Referencia de Krita    " + lab.percent(lab.initial[0]) + " → " + lab.percent(lab.initial[1]) + ". "
-                             : "Referencia lineal. No se encontró una curva compatible de Krita. ")
-            + "Arrastra el punto para recalcular los trazos. La simulación une los puntos con rectas."
+        text: (lab.reference ? Lang.tr("Referencia de Krita    ") + lab.percent(lab.initial[0]) + " → " + lab.percent(lab.initial[1]) + ". "
+                             : Lang.tr("Referencia lineal. No se encontró una curva compatible de Krita. "))
+            + Lang.tr("Arrastra el punto para recalcular los trazos. La simulación une los puntos con rectas.")
     }
 }

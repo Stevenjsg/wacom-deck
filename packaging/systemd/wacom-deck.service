@@ -1,5 +1,5 @@
 [Unit]
-Description=Wacom Deck · Monitor de tableta y perfiles para Hyprland
+Description=Wacom Deck · Tablet monitor and profiles for Hyprland
 PartOf=graphical-session.target
 After=graphical-session-pre.target
 

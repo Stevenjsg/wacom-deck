@@ -1,9 +1,11 @@
 //! Identificación del pad y motor de perfiles para las tabletas compatibles.
 
+use crate::lang::tr;
 pub mod config;
 pub mod engine;
 pub mod hid;
 pub mod input;
+pub mod lang;
 pub mod model;
 pub mod pen;
 pub mod profiles;
@@ -99,20 +101,30 @@ pub mod state;
 pub mod usb;
 use std::{env, path::PathBuf};
 
-pub fn profile_dir() -> Result<PathBuf, String> {
-    Ok(env::var_os("XDG_CONFIG_HOME")
+// Sin mensajes, porque también se usa para averiguar el idioma.
+fn profile_dir_path() -> Option<PathBuf> {
+    env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| env::var_os("HOME").map(|p| PathBuf::from(p).join(".config")))
-        .ok_or("Indica la ruta de perfiles")?
-        .join("wacom-deck/profiles"))
+        .map(|p| p.join("wacom-deck/profiles"))
+}
+
+pub fn profile_dir() -> Result<PathBuf, String> {
+    Ok(profile_dir_path().ok_or(tr("Indica la ruta de perfiles", "Specify the profile path"))?)
 }
 
 pub fn runtime_dir() -> Result<PathBuf, String> {
     env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .ok_or_else(|| "Falta XDG_RUNTIME_DIR en la sesión".into())
+        .ok_or_else(|| {
+            tr(
+                "Falta XDG_RUNTIME_DIR en la sesión",
+                "XDG_RUNTIME_DIR is not set in the session",
+            )
+            .into()
+        })
 }
 
 pub fn socket_path() -> Result<PathBuf, String> {

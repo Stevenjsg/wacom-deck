@@ -1,3 +1,4 @@
+use wacom_deck_core::{lang::tr, say, tell, warn};
 mod activity;
 mod hypr;
 mod keyboard;
@@ -32,8 +33,9 @@ type Sender = SyncSender<Message>;
 
 fn read_pad(tx: &Sender) -> Result<(), String> {
     let mut reader = Reader::open()?;
-    eprintln!(
+    warn!(
         "Pad conectado · {} · {}",
+        "Pad connected · {} · {}",
         reader.device.model.code,
         reader.device.bus()
     );
@@ -66,7 +68,10 @@ fn worker(
         let mut last_error = None;
         while let Err(e) = source(&tx) {
             if last_error.as_ref() != Some(&e) {
-                eprintln!("{name}: {e}. Reintento en 2 s.");
+                warn!(
+                    "{name}: {e}. Reintento en 2 s.",
+                    "{name}: {e}. Retrying in 2 s."
+                );
                 last_error = Some(e);
             }
             if tx.send(offline()).is_err() {
@@ -86,13 +91,17 @@ fn bind(path: &Path) -> io::Result<(File, UnixListener)> {
         .mode(0o600)
         .open(path.with_extension("lock"))?;
     lock.try_lock().map_err(|e| {
-        io::Error::other(format!("Ya hay una instancia o no se pudo bloquear: {e}"))
+        io::Error::other(say!(
+            "Ya hay una instancia o no se pudo bloquear: {e}",
+            "Another instance is running or the lock failed: {e}"
+        ))
     })?;
     if let Ok(meta) = fs::symlink_metadata(path) {
         if !meta.file_type().is_socket() {
-            return Err(io::Error::other(
+            return Err(io::Error::other(tr(
                 "La ruta está ocupada por un archivo ajeno",
-            ));
+                "The path is taken by an unrelated file",
+            )));
         }
         fs::remove_file(path)?;
     }
@@ -139,7 +148,10 @@ fn serve(
                 {
                     Ok(next) => next.flatten(),
                     Err(e) => {
-                        eprintln!("Se conserva la configuración anterior. {e}");
+                        warn!(
+                            "Se conserva la configuración anterior. {e}",
+                            "Keeping the previous configuration. {e}"
+                        );
                         continue;
                     }
                 };
@@ -151,7 +163,10 @@ fn serve(
                     keyboard = Some(next);
                 }
                 let actions = state.replace(profiles);
-                eprintln!("Wacom Deck · Configuración recargada");
+                warn!(
+                    "Wacom Deck · Configuración recargada",
+                    "Wacom Deck · Configuration reloaded"
+                );
                 actions
             }
             Ok(Message::Focus(class)) => state.focus(class),
@@ -173,7 +188,9 @@ fn serve(
                 state.report(report, at.duration_since(start).as_millis() as u64)
             }
             Err(RecvTimeoutError::Timeout) => Vec::new(),
-            Err(RecvTimeoutError::Disconnected) => return Err("Se interrumpió el servicio".into()),
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(tr("Se interrumpió el servicio", "The service was interrupted").into());
+            }
         };
         if emitting && let Some(output) = keyboard.as_mut() {
             output.send(&actions)?;
@@ -194,8 +211,9 @@ fn serve(
 fn run() -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     if args == ["--help"] || args == ["-h"] {
-        println!(
-            "Uso: wacom-deckd [--session | RUTA_DE_PERFILES]\nSolo lectura por defecto. --session aplica el modo de salida configurado."
+        tell!(
+            "Uso: wacom-deckd [--session | RUTA_DE_PERFILES]\nSolo lectura por defecto. --session aplica el modo de salida configurado.",
+            "Usage: wacom-deckd [--session | PROFILE_PATH]\nRead only by default. --session applies the configured output mode."
         );
         return Ok(());
     }
@@ -204,7 +222,13 @@ fn run() -> Result<(), String> {
         [_] if session => wacom_deck_core::profile_dir()?,
         [] => wacom_deck_core::profile_dir()?,
         [path] => PathBuf::from(path),
-        _ => return Err("Uso: wacom-deckd [--session | RUTA_DE_PERFILES]".into()),
+        _ => {
+            return Err(tr(
+                "Uso: wacom-deckd [--session | RUTA_DE_PERFILES]",
+                "Usage: wacom-deckd [--session | PROFILE_PATH]",
+            )
+            .into());
+        }
     };
     let native = session && profiles.with_file_name("native").is_file();
     let config_path = profiles;
@@ -242,7 +266,7 @@ fn run() -> Result<(), String> {
                     }
                 }
                 Err(e) => {
-                    eprintln!("Cliente: {e}");
+                    warn!("Cliente: {e}", "Client: {e}");
                     thread::sleep(Duration::from_secs(1));
                 }
             }
@@ -251,9 +275,9 @@ fn run() -> Result<(), String> {
     eprintln!(
         "Wacom Deck · {} · {}",
         if native {
-            "teclado Rust"
+            tr("teclado Rust", "Rust keyboard")
         } else {
-            "solo lectura"
+            tr("solo lectura", "read only")
         },
         path.display()
     );

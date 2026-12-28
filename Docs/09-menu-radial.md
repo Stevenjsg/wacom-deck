@@ -1,5 +1,7 @@
 # Fase 9 · Menú radial
 
+[English](en/09-radial-menu.md)
+
 Una ExpressKey puede abrir un menú con entre dos y ocho acciones. Cada perfil tiene el suyo y ninguno viene activado de fábrica.
 
 ![Configuración del menú radial de un perfil](editor-menu.png)

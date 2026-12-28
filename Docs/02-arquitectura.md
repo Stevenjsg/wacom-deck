@@ -1,5 +1,7 @@
 # Arquitectura en Rust
 
+[English](en/02-architecture.md)
+
 ## Componentes
 
 El repositorio usa un espacio de trabajo de Cargo. Hoy existen tres paquetes.
@@ -45,6 +47,12 @@ El servicio y el monitor leen [settings.toml](../packaging/settings.toml) junto 
 
 Un hilo comprueba los metadatos cada 250 ms. Tras dos lecturas estables valida todos los archivos y vuelve a comprobarlos antes de entregar el conjunto al motor. Esto cubre tanto la edición directa como el reemplazo mediante renombrado. Una configuración inválida se registra en el diario y la anterior sigue en uso. Si una nueva asignación requiere códigos adicionales, se prepara el teclado virtual de reemplazo antes de liberar las teclas del anterior. El cambio de tiempos por sí solo conserva el teclado existente.
 
+## Idioma
+
+Los textos originales están en español, con su traducción al inglés al lado. `crates/core/src/lang.rs` decide el idioma una vez por proceso: `WACOM_DECK_LANG`, después `ui.language` y después `LC_ALL`, `LC_MESSAGES` o `LANG`. Lee el ajuste sin validar el archivo, para que los errores de configuración también salgan en el idioma elegido. Los comandos pasan `WACOM_DECK_LANG` a Python, a Quickshell y a los scripts.
+
+El singleton `Lang` traduce la interfaz. El servicio publica `language` en su estado con el ajuste vigente y `Feed.qml` lo aplica, así que el panel cambia sin reiniciar. `ui/qmldir` debe enumerar todos los tipos de la carpeta: con una lista incompleta Quickshell no carga la interfaz, aunque las pruebas Qt sí.
+
 ## Contacto y pulsación en USB
 
 El descriptor local de 056a:0357 contiene un informe de nueve bytes con identificador `0x11`. El byte 1 representa pulsaciones y el 2 representa contactos capacitivos. El bit bajo del byte 3 indica el botón central. El byte 4 contiene el estado de contacto del anillo en su bit alto y la posición en los siete bits restantes. Los índices empiezan en cero. Los demás informes se descartan.
@@ -74,6 +82,7 @@ El socket Unix `$XDG_RUNTIME_DIR/wacom-deck.sock` tiene permisos 0600. Acepta ha
 | Campos del protocolo v1 | Significado |
 | --- | --- |
 | `version`, `read_only` | Versión 1. read_only vale true en observación y false con el teclado nativo |
+| `language` | `es` o `en`, según `ui.language` |
 | `hyprland`, `class`, `focus_id` | Conexión al compositor, clase activa y contador de cambios de foco. La dirección y el título quedan fuera del socket. |
 | `connected`, `position`, `center` | USB conectado, posición 0 a 71 o null, pulsación del centro |
 | `center_warning` | true si el centro lleva demasiado tiempo pulsado por Bluetooth, incluso sin perfil |

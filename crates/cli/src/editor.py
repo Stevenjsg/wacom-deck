@@ -1,9 +1,17 @@
 """Puente de TOML y JSON. Solo propone texto, Rust valida y escribe."""
 import json
+import os
 from pathlib import Path
 import re
 import sys
 import tomllib
+
+
+LANG = os.environ.get("WACOM_DECK_LANG", "en")
+
+
+def tr(es, en):
+    return en if LANG == "en" else es
 
 
 def item(path):
@@ -16,7 +24,8 @@ def patch():
     request = json.loads(sys.stdin.buffer.readline())
     text = sys.stdin.buffer.read().decode()
     if request["original"] != text:
-        raise ValueError("El archivo cambió fuera del editor. Recarga antes de guardar.")
+        raise ValueError(tr("El archivo cambió fuera del editor. Recarga antes de guardar.",
+                            "The file changed outside the editor. Reload before saving."))
     desired = request["data"]
     old = tomllib.loads(text)
     sections = {(): {}}
@@ -100,7 +109,8 @@ def patch():
             lines.extend(emit(k, v) + newline for k, v in values.items())
     result = "".join(lines)
     if tomllib.loads(result) != desired:
-        raise ValueError("No se pudo conservar el formato TOML. Revisa el archivo.")
+        raise ValueError(tr("No se pudo conservar el formato TOML. Revisa el archivo.",
+                            "Could not preserve the TOML format. Check the file."))
     sys.stdout.write(result)
 
 
@@ -109,7 +119,7 @@ try:
         config = item(sys.argv[3])
         config["data"] = json.loads(sys.argv[2])
         krita = json.loads(sys.argv[4])
-        print(json.dumps(dict(system=config, krita=krita, kritaPoint=krita.get("point"),
+        print(json.dumps(dict(language=LANG, system=config, krita=krita, kritaPoint=krita.get("point"),
                               catalog=json.loads(sys.argv[5]), profiles=[item(p) for p in sys.argv[6:]]), ensure_ascii=False))
     else:
         patch()

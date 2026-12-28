@@ -89,7 +89,7 @@ Item {
         anchors.centerIn: parent
         width: 2 * radial.inner - 34
         height: 80
-        text: radial.current ? radial.current.keys.map(k => radial.keyName(k)).join(" + ") : qsTr("Gira para\nelegir")
+        text: radial.current ? radial.current.keys.map(k => radial.keyName(k)).join(" + ") : Lang.tr("Gira para\nelegir")
         font.family: radial.current ? "monospace" : "sans-serif"
         font.pixelSize: 13
         maximumLineCount: 4

@@ -1,3 +1,4 @@
+use crate::lang::tr;
 use crate::{
     engine::{Action, Engine},
     hid::PadReport,
@@ -118,8 +119,10 @@ impl State {
 
     pub fn snapshot(&self) -> String {
         let mut out = format!(
-            r#"{{"version":1,"read_only":{},"focus_id":{}"#,
-            !self.native, self.focus_id
+            r#"{{"version":1,"language":"{}","read_only":{},"focus_id":{}"#,
+            self.engine.settings().language.code(),
+            !self.native,
+            self.focus_id
         );
         write!(out, r#","settings":{}"#, self.engine.settings().json()).unwrap();
         let class = self
@@ -212,7 +215,7 @@ impl State {
                     out,
                     r#"{{"number":{},"name":{},"keys":[{}],"menu":{menu},"touched":{},"pressed":{}}}"#,
                     i + 1,
-                    if menu { quoted("Menú radial") } else { quoted(&b.name) },
+                    if menu { quoted(tr("Menú radial", "Radial menu")) } else { quoted(&b.name) },
                     if menu { String::new() } else { key_list(&b.keys) },
                     self.engine.contacts() & (1 << i) != 0,
                     pad.pressed & (1 << i) != 0

@@ -11,6 +11,7 @@ Item {
     TestCase {
         name: "Editor"
         when: windowShown
+        function initTestCase() { DeckUI.Lang.language = "es" }
         function init() {
             const buttons = {}
             for (let i=1; i<=8; i++) buttons[i] = {name:"Tecla " + i, keys:["KEY_LEFTCTRL","KEY_Z"]}

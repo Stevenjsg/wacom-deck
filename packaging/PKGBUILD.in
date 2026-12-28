@@ -2,12 +2,12 @@
 pkgname=wacom-deck
 pkgver=1.0.0rc3
 pkgrel=1
-pkgdesc='Perfiles y mapas de controles Wacom para Hyprland'
+pkgdesc='Profiles and on-screen control maps for Wacom tablets on Hyprland'
 arch=('x86_64')
 url='https://github.com/Stevenjsg/wacom-deck'
 license=('GPL-3.0-or-later')
 depends=('glibc' 'gcc-libs' 'bash' 'libevdev' 'python>=3.11' 'jq' 'quickshell' 'hyprland' 'systemd' 'procps-ng' 'util-linux')
-optdepends=('libwacom: nombres del catálogo de tabletas' 'krita: integración de presión y botones')
+optdepends=('libwacom: tablet catalog names' 'krita: pressure and button integration')
 makedepends=('cargo')
 options=('!debug' '!lto')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v${pkgver/rc/-rc.}/$pkgname-$pkgver.tar.gz")
@@ -28,13 +28,14 @@ check() {
 package() {
     cd "$pkgname-$pkgver"
     install -Dm755 target/release/wacom-deck{,d} -t "$pkgdir/usr/bin/"
-    install -Dm644 ui/*.qml -t "$pkgdir/usr/share/wacom-deck/ui/"
+    install -Dm644 ui/{*.qml,qmldir} -t "$pkgdir/usr/share/wacom-deck/ui/"
     install -Dm755 packaging/{start-panel,switch-output}.sh -t "$pkgdir/usr/share/wacom-deck/"
     install -Dm644 packaging/udev/*.rules -t "$pkgdir/usr/lib/udev/rules.d/"
     install -Dm644 packaging/systemd/*.service -t "$pkgdir/usr/lib/systemd/user/"
     sed -i 's|%h/.local/|/usr/|g' "$pkgdir/usr/lib/systemd/user/"wacom-deck*.service
     install -Dm644 packaging/wacom-deck.desktop -t "$pkgdir/usr/share/applications/"
     install -Dm644 packaging/wacom-deck.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
-    install -Dm644 README.md -t "$pkgdir/usr/share/doc/wacom-deck/"
-    install -Dm644 Docs/* -t "$pkgdir/usr/share/doc/wacom-deck/Docs/"
+    install -Dm644 README.md README.es.md -t "$pkgdir/usr/share/doc/wacom-deck/"
+    install -Dm644 Docs/*.* -t "$pkgdir/usr/share/doc/wacom-deck/Docs/"
+    install -Dm644 Docs/en/* -t "$pkgdir/usr/share/doc/wacom-deck/Docs/en/"
 }

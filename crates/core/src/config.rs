@@ -2,6 +2,7 @@
 //! Dos lecturas estables agrupan escrituras de editores que reemplazan el archivo.
 
 use crate::profiles::Profiles;
+use crate::warn;
 use std::{
     fs, io,
     os::unix::fs::MetadataExt,
@@ -62,7 +63,10 @@ pub fn watch(
                         return;
                     }
                 }
-                Err(e) => eprintln!("Se conserva la configuración anterior. {e}"),
+                Err(e) => warn!(
+                    "Se conserva la configuración anterior. {e}",
+                    "Keeping the previous configuration. {e}"
+                ),
             }
         }
     });

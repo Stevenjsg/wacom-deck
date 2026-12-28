@@ -12,6 +12,7 @@ Item {
     TestCase {
         name: "ExpressKeys"
         when: windowShown
+        function initTestCase() { DeckUI.Lang.language = "es" }
 
         function state() {
             const buttons = []

@@ -55,7 +55,7 @@ Rectangle {
         draft = d
         changed()
     }
-    readonly property var pages: ["ExpressKeys", tabletModel.relative ? "Diales" : "Touch Ring", "Perfil", "Ajustes globales", "Prueba de lápiz", "Menú radial"]
+    readonly property var pages: ["ExpressKeys", tabletModel.relative ? Lang.tr("Diales") : "Touch Ring", Lang.tr("Perfil"), Lang.tr("Ajustes globales"), Lang.tr("Prueba de lápiz"), Lang.tr("Menú radial")]
     // La página 5 pertenece al perfil y se muestra junto a sus controles.
     readonly property var pageOrder: [0, 1, 5, 2, 3, 4]
     function profilePage(index) { return index < 3 || index === 5 }
@@ -81,6 +81,7 @@ Rectangle {
     signal reloadRequested()
 
     function load(data, selectedFile) {
+        if (data.language) Lang.language = data.language
         const previous = selectedFile || library?.profiles[profileIndex]?.file
         creating = false
         const code = library ? tabletModel.code : data.catalog?.selected
@@ -154,24 +155,31 @@ Rectangle {
         const profile = draft.profile
         if (!profile.name.trim() || !profile.applications.length || profile.applications.some(c => !c)) {
             go(2)
-            problem = "Escribe un nombre y al menos una clase de ventana."
+            problem = Lang.tr("Escribe un nombre y al menos una clase de ventana.")
             return
         }
         createRequested(current.file, destination(profile.name), request)
     }
-    readonly property var aliases: ({
+    readonly property var keyNames: ({
         LEFTCTRL:"Ctrl", RIGHTCTRL:"Ctrl der", LEFTSHIFT:"Shift", RIGHTSHIFT:"Shift der",
         LEFTALT:"Alt", RIGHTALT:"Alt Gr", LEFTMETA:"Super", RIGHTMETA:"Super der",
         SPACE:"Espacio", ESC:"Esc", ENTER:"Intro", PAGEUP:"Re Pág", PAGEDOWN:"Av Pág",
         BACKSPACE:"Retroceso", LEFTBRACE:"[", RIGHTBRACE:"]", MINUS:"-", EQUAL:"="
     })
+    readonly property var aliases: {
+        const names = {}
+        for (const key in keyNames) names[key] = Lang.tr(keyNames[key])
+        return names
+    }
     function label(code) {
         const key = code.replace(/^KEY_/, "")
         return aliases[key] || key
     }
     function code(text) {
         const key = text.trim().toUpperCase().replace(/^KEY_/, "")
-        const id = Object.keys(aliases).find(k => aliases[k].toUpperCase() === key)
+        // Se admiten los nombres de los dos idiomas.
+        const same = name => name.toUpperCase() === key
+        const id = Object.keys(aliases).find(k => same(aliases[k]) || same(keyNames[k]) || same(Lang.english[keyNames[k]] ?? ""))
         return key ? "KEY_" + (id || key) : ""
     }
     function setOption(section, field, value) {
@@ -313,7 +321,7 @@ Rectangle {
                 }
                 Caption { text: "Wacom Deck"; font.bold: true; font.pixelSize: 18 }
             }
-            Caption { text: "APLICACIÓN"; font.letterSpacing: 1.4; font.pixelSize: 11; color: view.soft; Layout.topMargin: 20 }
+            Caption { text: Lang.tr("APLICACIÓN"); font.letterSpacing: 1.4; font.pixelSize: 11; color: view.soft; Layout.topMargin: 20 }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -324,19 +332,19 @@ Rectangle {
                     Layout.preferredHeight: 40
                     model: view.library ? view.library.profiles.map(p => p.data.profile.name) : []
                     currentIndex: view.profileIndex
-                    displayText: view.creating ? "Nuevo perfil" : currentText
+                    displayText: view.creating ? Lang.tr("Nuevo perfil") : currentText
                     enabled: !view.dirty && !view.busy && view.profilePage(view.page)
                     onActivated: index => { view.profileIndex = index; view.reset() }
                 }
                 ActionButton {
                     objectName: "newProfile"
                     text: "+"
-                    Accessible.name: "Nuevo perfil"
+                    Accessible.name: Lang.tr("Nuevo perfil")
                     Layout.preferredWidth: 38
                     Layout.preferredHeight: 40
                     enabled: !!view.library && !view.busy && !view.dirty
                     ToolTip.visible: hovered
-                    ToolTip.text: "Nuevo perfil a partir del seleccionado"
+                    ToolTip.text: Lang.tr("Nuevo perfil a partir del seleccionado")
                     onClicked: view.startProfile()
                 }
             }
@@ -401,7 +409,7 @@ Rectangle {
                 model: view.models.map(m => m.code)
                 currentIndex: view.modelIndex
                 enabled: !view.busy && view.profilePage(view.page)
-                Accessible.name: "Modelo para editar"
+                Accessible.name: Lang.tr("Modelo para editar")
                 onActivated: index => {
                     view.dialIndex = 0
                     view.modelIndex = index
@@ -419,16 +427,16 @@ Rectangle {
         anchors.margins: 30
         spacing: 9
         enabled: !view.busy && view.draft !== null
-        Caption { text: view.creating && view.page === 2 ? "Nuevo perfil" : view.pages[view.page]; font.pixelSize: 26; font.bold: true }
+        Caption { text: view.creating && view.page === 2 ? Lang.tr("Nuevo perfil") : view.pages[view.page]; font.pixelSize: 26; font.bold: true }
         Caption {
             Layout.fillWidth: true
             color: view.soft
-            text: ["Elige una acción por número. Los nombres y atajos se comparten entre modelos.",
-                view.tabletModel.relative ? "Cada dial conserva su modo. Un paso físico equivale a una acción." : "Asigna una tecla por sentido. Un paso mayor requiere más giro.",
-                view.creating ? "Copia de " + view.current.data.profile.name + ". Revisa los atajos antes de crear el perfil." : "Deja un tiempo vacío para heredar el ajuste global.",
-                "Estos valores se aplican a todos los perfiles sin ajuste propio.",
-                "Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones.",
-                view.tabletModel.relative ? "Mantén la tecla, gira un dial para elegir y suelta. El centro cancela." : "Mantén la tecla, desliza el dedo por el anillo y suelta. El centro cancela."][view.page]
+            text: [Lang.tr("Elige una acción por número. Los nombres y atajos se comparten entre modelos."),
+                view.tabletModel.relative ? Lang.tr("Cada dial conserva su modo. Un paso físico equivale a una acción.") : Lang.tr("Asigna una tecla por sentido. Un paso mayor requiere más giro."),
+                view.creating ? Lang.tr("Copia de ") + view.current.data.profile.name + Lang.tr(". Revisa los atajos antes de crear el perfil.") : Lang.tr("Deja un tiempo vacío para heredar el ajuste global."),
+                Lang.tr("Estos valores se aplican a todos los perfiles sin ajuste propio."),
+                Lang.tr("Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones."),
+                view.tabletModel.relative ? Lang.tr("Mantén la tecla, gira un dial para elegir y suelta. El centro cancela.") : Lang.tr("Mantén la tecla, desliza el dedo por el anillo y suelta. El centro cancela.")][view.page]
             wrapMode: Text.WordWrap
         }
         Flickable {
@@ -454,9 +462,9 @@ Rectangle {
             spacing: 12
             RowLayout {
                 spacing: 14
-                Caption { Layout.preferredWidth: 118; text: "Tecla   ·   Acción"; color: view.soft; font.pixelSize: 12 }
-                Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: "Función"; color: view.soft; font.pixelSize: 12 }
-                Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: "Atajo"; color: view.soft; font.pixelSize: 12 }
+                Caption { Layout.preferredWidth: 118; text: Lang.tr("Tecla   ·   Acción"); color: view.soft; font.pixelSize: 12 }
+                Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: Lang.tr("Función"); color: view.soft; font.pixelSize: 12 }
+                Caption { Layout.fillWidth: true; Layout.preferredWidth: 260; text: Lang.tr("Atajo"); color: view.soft; font.pixelSize: 12 }
             }
             Repeater {
                 model: view.keyCount
@@ -504,7 +512,7 @@ Rectangle {
                 objectName: "dialPicker"
                 visible: view.tabletModel.dials > 1
                 Layout.preferredWidth: 200
-                model: ["Dial izquierdo","Dial derecho"]
+                model: [Lang.tr("Dial izquierdo"),Lang.tr("Dial derecho")]
                 currentIndex: view.dialIndex
                 onActivated: i => {view.dialIndex=i;view.highlight=-1}
             }
@@ -512,7 +520,7 @@ Rectangle {
                 spacing: 10
                 Item { implicitWidth: 114 }
                 Repeater {
-                    model: ["Función", "↻  Horario", "↺  Antihorario", "Paso"]
+                    model: [Lang.tr("Función"), Lang.tr("↻  Horario"), Lang.tr("↺  Antihorario"), Lang.tr("Paso")]
                     delegate: Caption {
                         required property int index
                         required property string modelData
@@ -577,7 +585,7 @@ Rectangle {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: view.soft
-                    text: view.tabletModel.relative ? "Elige la acción de cada modo para este dial." : "Selecciona un campo para ver su sector. El paso admite valores de 1 a 72."
+                    text: view.tabletModel.relative ? Lang.tr("Elige la acción de cada modo para este dial.") : Lang.tr("Selecciona un campo para ver su sector. El paso admite valores de 1 a 72.")
                 }
             }
         }
@@ -588,15 +596,15 @@ Rectangle {
             spacing: 12
             RowLayout {
                 spacing: 14
-                Caption { text: "Tecla que lo abre" }
+                Caption { text: Lang.tr("Tecla que lo abre") }
                 ThemePicker {
                     objectName: "menuButton"
                     Layout.fillWidth: true
-                    model: ["Sin menú"].concat(Object.keys(view.draft?.buttons ?? {}).map(n => n + " · " + view.draft.buttons[n].name))
+                    model: [Lang.tr("Sin menú")].concat(Object.keys(view.draft?.buttons ?? {}).map(n => n + " · " + view.draft.buttons[n].name))
                     currentIndex: view.draft?.menu?.button ?? 0
                     onActivated: i => view.setMenu(i, view.menuNumbers.length || 4)
                 }
-                Caption { visible: !!view.draft?.menu; text: "Sectores" }
+                Caption { visible: !!view.draft?.menu; text: Lang.tr("Sectores") }
                 ThemePicker {
                     objectName: "menuSize"
                     visible: !!view.draft?.menu
@@ -610,8 +618,8 @@ Rectangle {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: view.soft
-                text: view.draft?.menu ? "Mientras exista el menú, esta acción se sustituye en la tecla elegida. Se conserva por si lo quitas."
-                    : "Elige una tecla para crear un menú. Empezará con tus primeras cuatro acciones."
+                text: view.draft?.menu ? Lang.tr("Mientras exista el menú, esta acción se sustituye en la tecla elegida. Se conserva por si lo quitas.")
+                    : Lang.tr("Elige una tecla para crear un menú. Empezará con tus primeras cuatro acciones.")
             }
             RowLayout {
                 visible: !!view.draft?.menu
@@ -675,21 +683,21 @@ Rectangle {
         id: settingsPage
         ColumnLayout {
             spacing: 12
-            Caption { visible: view.page === 2; text: "Nombre del perfil" }
+            Caption { visible: view.page === 2; text: Lang.tr("Nombre del perfil") }
             Field {
                 visible: view.page === 2
                 focus: view.creating
                 objectName: "profileName"
-                placeholderText: "Por ejemplo, Inkscape"
+                placeholderText: Lang.tr("Por ejemplo, Inkscape")
                 text: view.draft?.profile?.name ?? ""
                 onTextEdited: { view.draft.profile.name = text; view.changed() }
             }
-            Caption { visible: view.page === 2; text: "Clases de ventana de Hyprland, separadas por comas" }
+            Caption { visible: view.page === 2; text: Lang.tr("Clases de ventana de Hyprland, separadas por comas") }
             RowLayout {
                 visible: view.page === 2
                 Field {
                     objectName: "profileClasses"
-                    placeholderText: "Por ejemplo, org.inkscape.Inkscape"
+                    placeholderText: Lang.tr("Por ejemplo, org.inkscape.Inkscape")
                     text: (view.draft?.profile?.applications ?? []).join(", ")
                     onTextEdited: { view.draft.profile.applications = text.split(",").map(s => s.trim()); view.changed() }
                 }
@@ -699,7 +707,7 @@ Rectangle {
                     Layout.preferredWidth: 198
                     Layout.preferredHeight: 38
                     model: view.windowClasses
-                    displayText: "Añadir ventana…"
+                    displayText: Lang.tr("Añadir ventana…")
                     onActivated: index => {
                         const name = view.windowClasses[index]
                         const appList = view.draft.profile.applications.filter(c => c)
@@ -713,10 +721,10 @@ Rectangle {
             }
             Rectangle { visible: view.page === 2; Layout.fillWidth: true; implicitHeight: 1; color: view.line; Layout.topMargin: 8 }
             Repeater {
-                model: [["expresskeys", "hold_ms", "Contacto con una ExpressKey"],
-                        ["ring", "hold_ms", "Pulsación del centro del anillo"],
-                        ["bluetooth", "hold_ms", "Pulsación breve del centro por Bluetooth"],
-                        ["ring", "notification_ms", "Duración del aviso del anillo"]]
+                model: [["expresskeys", "hold_ms", Lang.tr("Contacto con una ExpressKey")],
+                        ["ring", "hold_ms", Lang.tr("Pulsación del centro del anillo")],
+                        ["bluetooth", "hold_ms", Lang.tr("Pulsación breve del centro por Bluetooth")],
+                        ["ring", "notification_ms", Lang.tr("Duración del aviso del anillo")]]
                 delegate: RowLayout {
                     id: timeRow
                     required property var modelData
@@ -729,19 +737,19 @@ Rectangle {
                         validator: IntValidator { bottom: 1; top: 2147483647 }
                         horizontalAlignment: TextInput.AlignRight
                         text: view.draft?.[timeRow.section]?.[timeRow.field] ?? ""
-                        placeholderText: view.page === 2 ? "Global · " + view.defaults[timeRow.section][timeRow.field] : "Obligatorio"
+                        placeholderText: view.page === 2 ? "Global · " + view.defaults[timeRow.section][timeRow.field] : Lang.tr("Obligatorio")
                         onTextEdited: view.setOption(timeRow.section, timeRow.field, text === "" && view.page === 2 ? undefined : Number(text))
                     }
                     Caption { text: "ms"; color: view.soft }
                 }
             }
             RowLayout {
-                Caption { Layout.fillWidth: true; text: "Monitor del lápiz" }
+                Caption { Layout.fillWidth: true; text: Lang.tr("Monitor del lápiz") }
                 ThemePicker {
                     id: penOption
                     objectName: "penPicker"
                     Layout.preferredWidth: 184
-                    model: view.page === 2 ? ["Global · " + (view.defaults.pen.enabled ? "Activo" : "Inactivo"), "Activo", "Inactivo"] : ["Activo", "Inactivo"]
+                    model: view.page === 2 ? ["Global · " + (view.defaults.pen.enabled ? Lang.tr("Activo") : Lang.tr("Inactivo")), Lang.tr("Activo"), Lang.tr("Inactivo")] : [Lang.tr("Activo"), Lang.tr("Inactivo")]
                     currentIndex: view.draft?.pen?.enabled === undefined ? 0 : (view.draft.pen.enabled ? 0 : 1) + (view.page === 2 ? 1 : 0)
                     onActivated: index => view.setOption("pen", "enabled", view.page === 2 && index === 0 ? undefined : index === (view.page === 2 ? 1 : 0))
                 }
@@ -749,7 +757,20 @@ Rectangle {
             Caption {
                 Layout.fillWidth: true
                 color: view.soft; wrapMode: Text.WordWrap
-                text: "Esta opción solo afecta al monitor de Wacom Deck. El lápiz sigue funcionando en tus aplicaciones."
+                text: Lang.tr("Esta opción solo afecta al monitor de Wacom Deck. El lápiz sigue funcionando en tus aplicaciones.")
+            }
+            RowLayout {
+                visible: view.page === 3
+                Caption { Layout.fillWidth: true; text: Lang.tr("Idioma") }
+                ThemePicker {
+                    objectName: "languagePicker"
+                    Layout.preferredWidth: 184
+                    readonly property var codes: ["auto", "es", "en"]
+                    // Los idiomas se escriben siempre en su propia lengua.
+                    model: [Lang.tr("Automático"), "Español", "English"]
+                    currentIndex: Math.max(0, codes.indexOf(view.draft?.ui?.language ?? "auto"))
+                    onActivated: index => view.setOption("ui", "language", codes[index])
+                }
             }
         }
     }
@@ -758,9 +779,9 @@ Rectangle {
         if (!action.endsWith("curve")) options.syncButtons()
         if (action.endsWith("curve") && labActions.lab) labActions.lab.control = labActions.lab.initial
         problem = ""
-        message = ({"curve":"Curva guardada.", "undo-curve":"Curva anterior restaurada.",
-                    "buttons":"Copia activada. Abre Krita para probarla.",
-                    "undo-buttons":"Perfil anterior activado.", "read":"Ajustes recargados."})[action]
+        message = ({"curve":Lang.tr("Curva guardada."), "undo-curve":Lang.tr("Curva anterior restaurada."),
+                    "buttons":Lang.tr("Copia activada. Abre Krita para probarla."),
+                    "undo-buttons":Lang.tr("Perfil anterior activado."), "read":Lang.tr("Ajustes recargados.")})[action]
     }
     Popup {
         id: options
@@ -772,7 +793,7 @@ Rectangle {
         focus: true
         closePolicy: view.busy ? Popup.NoAutoClose : Popup.CloseOnEscape
         background: Rectangle { radius: 8; color: view.surface; border.color: view.line }
-        readonly property var actions: ["Sin asignar", "Desplazar lienzo", "Cuentagotas", "Paleta emergente"]
+        readonly property var actions: [Lang.tr("Sin asignar"), Lang.tr("Desplazar lienzo"), Lang.tr("Cuentagotas"), Lang.tr("Paleta emergente")]
         readonly property var keys: view.kritaState.buttons ?? null
         readonly property var point: labActions.lab?.control ?? [0.5, 0.5]
         function syncButtons() {
@@ -785,25 +806,25 @@ Rectangle {
         contentItem: ColumnLayout {
             spacing: 12
             enabled: !view.busy
-            Caption { text: "Ajustes de Krita"; font.bold: true; font.pixelSize: 21 }
-            Caption { text: "Cierra Krita antes de guardar o restaurar."; color: view.soft }
+            Caption { text: Lang.tr("Ajustes de Krita"); font.bold: true; font.pixelSize: 21 }
+            Caption { text: Lang.tr("Cierra Krita antes de guardar o restaurar."); color: view.soft }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: view.line }
-            Caption { text: "Presión global"; font.bold: true }
+            Caption { text: Lang.tr("Presión global"); font.bold: true }
             RowLayout {
                 spacing: 10
                 Caption {
                     Layout.fillWidth: true
-                    text: view.kritaState.point ? options.point.map(v => Math.round(v*100) + " %").join("  →  ") : "Solo simulación"
+                    text: view.kritaState.point ? options.point.map(v => Math.round(v*100) + " %").join("  →  ") : Lang.tr("Solo simulación")
                 }
                 ActionButton {
                     objectName: "undoCurve"
-                    text: "Deshacer"
+                    text: Lang.tr("Deshacer")
                     enabled: !!view.kritaState.undoCurve
                     onClicked: options.apply("undo-curve", [])
                 }
                 ActionButton {
                     objectName: "saveCurve"
-                    text: "Aplicar curva"
+                    text: Lang.tr("Aplicar curva")
                     primary: true
                     enabled: !!view.kritaState.point && options.point.some((v,i) => v !== view.kritaState.point[i])
                     onClicked: options.apply("curve", options.point.map(String))
@@ -812,27 +833,27 @@ Rectangle {
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: view.line }
             Caption {
                 Layout.fillWidth: true
-                text: "Botones  ·  " + (view.kritaState.name || "Sin perfil compatible")
+                text: Lang.tr("Botones  ·  ") + (view.kritaState.name || Lang.tr("Sin perfil compatible"))
                 font.bold: true
             }
             Caption {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: view.soft
-                text: options.keys ? "Estos clics también afectan al ratón en el lienzo. Se activará una copia del perfil y se conservará el original."
-                                   : "No se reconoce el perfil de entrada o sus asignaciones."
+                text: options.keys ? Lang.tr("Estos clics también afectan al ratón en el lienzo. Se activará una copia del perfil y se conservará el original.")
+                                   : Lang.tr("No se reconoce el perfil de entrada o sus asignaciones.")
             }
             RowLayout {
                 visible: !!options.keys
                 spacing: 12
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Caption { text: "Clic derecho" }
+                    Caption { text: Lang.tr("Clic derecho") }
                     ThemePicker { id: rightClick; objectName: "rightClick"; Layout.fillWidth: true; model: options.actions }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Caption { text: "Clic central" }
+                    Caption { text: Lang.tr("Clic central") }
                     ThemePicker { id: middleClick; objectName: "middleClick"; Layout.fillWidth: true; model: options.actions }
                 }
             }
@@ -840,13 +861,13 @@ Rectangle {
                 Item { Layout.fillWidth: true }
                 ActionButton {
                     objectName: "undoButtons"
-                    text: "Deshacer"
+                    text: Lang.tr("Deshacer")
                     enabled: !!view.kritaState.undoButtons
                     onClicked: options.apply("undo-buttons", [])
                 }
                 ActionButton {
                     objectName: "saveButtons"
-                    text: "Crear y activar copia"
+                    text: Lang.tr("Crear y activar copia")
                     primary: true
                     enabled: !!options.keys && (rightClick.currentIndex !== options.keys[0] || middleClick.currentIndex !== options.keys[1])
                     onClicked: options.apply("buttons", [String(rightClick.currentIndex), String(middleClick.currentIndex)])
@@ -860,10 +881,10 @@ Rectangle {
                     maximumLineCount: 3
                     font.pixelSize: 13
                     color: view.problem ? view.danger : view.soft
-                    text: view.problem || view.message || (view.busy ? "Actualizando…" : view.kritaState.token ? "" : "No se encontró un kritarc compatible.")
+                    text: view.problem || view.message || (view.busy ? Lang.tr("Actualizando…") : view.kritaState.token ? "" : Lang.tr("No se encontró un kritarc compatible."))
                 }
-                ActionButton { text: "Recargar"; onClicked: view.kritaRequested("read", []) }
-                ActionButton { objectName: "closeKrita"; text: "Cerrar"; onClicked: options.close() }
+                ActionButton { text: Lang.tr("Recargar"); onClicked: view.kritaRequested("read", []) }
+                ActionButton { objectName: "closeKrita"; text: Lang.tr("Cerrar"); onClicked: options.close() }
             }
         }
         onClosed: { view.problem = ""; view.message = "" }
@@ -881,14 +902,14 @@ Rectangle {
             readonly property PressureLab lab: form.item as PressureLab
             enabled: !!lab && !view.busy
             spacing: 10
-            ActionButton { objectName: "linear"; text: "Lineal"; onClicked: labActions.lab.control = [0.5, 0.5] }
+            ActionButton { objectName: "linear"; text: Lang.tr("Lineal"); onClicked: labActions.lab.control = [0.5, 0.5] }
             ActionButton {
                 objectName: "restoreReference"
-                text: "Referencia"
+                text: Lang.tr("Referencia")
                 onClicked: labActions.lab.control = labActions.lab.initial
             }
             Item { Layout.fillWidth: true }
-            ActionButton { objectName: "clearPaper"; text: "Borrar trazos"; onClicked: labActions.lab.clear() }
+            ActionButton { objectName: "clearPaper"; text: Lang.tr("Borrar trazos"); onClicked: labActions.lab.clear() }
             ActionButton {
                 objectName: "openKrita"
                 text: "Krita…"
@@ -908,7 +929,7 @@ Rectangle {
             Caption {
                 objectName: "editorStatus"
                 Layout.fillWidth: true
-                text: view.problem || view.message || (view.busy ? "Cargando…" : view.creating ? "Nuevo perfil · Sin guardar" : view.dirty ? "Cambios sin guardar" : view.current?.file ?? "")
+                text: view.problem || view.message || (view.busy ? Lang.tr("Cargando…") : view.creating ? Lang.tr("Nuevo perfil · Sin guardar") : view.dirty ? Lang.tr("Cambios sin guardar") : view.current?.file ?? "")
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 font.pixelSize: 13
@@ -919,13 +940,13 @@ Rectangle {
             }
             ActionButton {
                 objectName: "resetButton"
-                text: view.dirty ? "Descartar" : "Recargar"
+                text: view.dirty ? Lang.tr("Descartar") : Lang.tr("Recargar")
                 enabled: !view.busy
                 onClicked: if (view.dirty) view.reset(); else view.reloadRequested()
             }
             ActionButton {
                 objectName: "saveButton"
-                text: view.creating ? "Crear perfil" : "Guardar"
+                text: view.creating ? Lang.tr("Crear perfil") : Lang.tr("Guardar")
                 enabled: view.dirty && !view.busy
                 primary: true
                 onClicked: view.save()

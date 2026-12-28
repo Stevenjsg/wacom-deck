@@ -1,5 +1,7 @@
 # Lápiz de la Intuos Pro M
 
+[English](en/04-pen.md)
+
 ## Monitor de la fase 3
 
 `wacom-deck pen --panel` muestra la señal de la PTH-660 USB en el borde derecho del monitor activo. La ventana deja pasar los clics y no solicita el foco. Se puede abrir en cualquier aplicación. Para comprobar el panel sin la tableta, usa `wacom-deck pen --panel --demo`.

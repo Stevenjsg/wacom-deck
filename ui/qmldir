@@ -1,0 +1,10 @@
+singleton Lang 1.0 Lang.qml
+CenterNotice 1.0 CenterNotice.qml
+Deck 1.0 Deck.qml
+EditorView 1.0 EditorView.qml
+Feed 1.0 Feed.qml
+Overlay 1.0 Overlay.qml
+PenMeter 1.0 PenMeter.qml
+PressureLab 1.0 PressureLab.qml
+Radial 1.0 Radial.qml
+RingNotice 1.0 RingNotice.qml

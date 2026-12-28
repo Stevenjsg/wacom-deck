@@ -8,6 +8,7 @@ ShellRoot {
     id: root
     readonly property bool demo: Quickshell.env("WACOM_DECK_DEMO") === "1"
     property bool monitorEnabled: true
+    Component.onCompleted: Lang.language = Quickshell.env("WACOM_DECK_LANG") || Lang.language
     readonly property string home: Quickshell.env("HOME")
     readonly property string executable: Quickshell.env("WACOM_DECK_CLI") || home + "/.local/bin/wacom-deck"
 
@@ -24,7 +25,7 @@ ShellRoot {
                     meter.problem = ""
                     meter.sample = value
                 } catch (error) {
-                    meter.problem = qsTr("Lectura no válida")
+                    meter.problem = Lang.tr("Lectura no válida")
                 }
             }
         }
@@ -33,7 +34,7 @@ ShellRoot {
                 Qt.quit()
             } else {
                 meter.sample = ({})
-                meter.problem = qsTr("Sin señal · Reconectando")
+                meter.problem = Lang.tr("Sin señal · Reconectando")
                 retry.restart()
             }
         }

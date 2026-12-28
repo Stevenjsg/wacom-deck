@@ -1,0 +1,66 @@
+# Reference profile to validate and simulate the Krita assignments.
+[profile]
+name = "Krita"
+applications = ["krita", "org.kde.krita"]
+
+# Buttons are numbered from top to bottom. Linux key codes are used.
+[buttons.1]
+name = "Undo"
+keys = ["KEY_LEFTCTRL", "KEY_Z"]
+
+[buttons.2]
+name = "Redo"
+keys = ["KEY_LEFTCTRL", "KEY_LEFTSHIFT", "KEY_Z"]
+
+[buttons.3]
+name = "Eraser"
+keys = ["KEY_E"]
+
+[buttons.4]
+name = "Brush"
+keys = ["KEY_B"]
+
+[buttons.5]
+name = "Size on drag"
+keys = ["KEY_LEFTSHIFT"]
+
+[buttons.6]
+name = "Color picker"
+keys = ["KEY_LEFTCTRL"]
+
+[buttons.7]
+name = "Straight line"
+keys = ["KEY_V"]
+
+[buttons.8]
+name = "Pan"
+keys = ["KEY_SPACE"]
+
+[ring]
+button = "BTN_8"
+# hold_ms and notification_ms are inherited from settings.toml.
+
+# step is the number of ring positions that produce one key press.
+[[ring.modes]]
+name = "Brush size"
+step = 3
+clockwise = "KEY_RIGHTBRACE"
+counterclockwise = "KEY_LEFTBRACE"
+
+[[ring.modes]]
+name = "Zoom"
+step = 6
+clockwise = "KEY_EQUAL"
+counterclockwise = "KEY_MINUS"
+
+[[ring.modes]]
+name = "Rotate canvas"
+step = 6
+clockwise = "KEY_6"
+counterclockwise = "KEY_4"
+
+[[ring.modes]]
+name = "Layers"
+step = 9
+clockwise = "KEY_PAGEUP"
+counterclockwise = "KEY_PAGEDOWN"

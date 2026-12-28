@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # La prueba usa un inventario, un gestor de sesión y un emisor ficticios.
 set -euo pipefail
+export WACOM_DECK_LANG=es
 cd "$(dirname "$0")/.."
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT

@@ -1,4 +1,6 @@
 //! Acceso compartido en modo lectura para monitor y servicio.
+use crate::lang::tr;
+use crate::say;
 use crate::{hid::PadReport, pen::PenReport};
 use std::{
     fs::{self, File},
@@ -10,8 +12,12 @@ pub fn device() -> Result<PathBuf, String> {
     raw_device().map(|(path, _)| path)
 }
 pub fn raw_device() -> Result<(PathBuf, crate::model::Device), String> {
-    let entries = fs::read_dir("/sys/class/hidraw")
-        .map_err(|e| format!("No se puede consultar hidraw: {e}"))?;
+    let entries = fs::read_dir("/sys/class/hidraw").map_err(|e| {
+        say!(
+            "No se puede consultar hidraw: {e}",
+            "Cannot query hidraw: {e}"
+        )
+    })?;
     let mut found = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -48,19 +54,22 @@ pub fn raw_device() -> Result<(PathBuf, crate::model::Device), String> {
         }
     }
     found.sort_by_key(|(path, device)| (!device.verified(), device.bluetooth, path.clone()));
-    found
-        .into_iter()
-        .next()
-        .ok_or_else(|| "No se encontró una Intuos Pro compatible en hidraw".into())
+    found.into_iter().next().ok_or_else(|| {
+        tr(
+            "No se encontró una Intuos Pro compatible en hidraw",
+            "No compatible Intuos Pro found in hidraw",
+        )
+        .into()
+    })
 }
 
 pub fn open_pad() -> Result<(PathBuf, File, crate::model::Device), String> {
     let (path, dev) = raw_device()?;
     let file = File::open(&path).map_err(|e| {
         if e.kind() == std::io::ErrorKind::PermissionDenied {
-            format!("Sin permiso para leer {}. Consulta «Permisos USB» en README.md para instalar la regla 70-wacom-deck.rules. Ejecuta Cargo sin sudo.", path.display())
+            say!("Sin permiso para leer {}. Consulta «Permisos USB» en README.es.md para instalar la regla 70-wacom-deck.rules. Ejecuta Cargo sin sudo.", "No permission to read {}. See \"USB permissions\" in README.md to install the 70-wacom-deck.rules rule. Run Cargo without sudo.", path.display())
         } else {
-            format!("No se puede abrir {} en modo lectura: {e}", path.display())
+            say!("No se puede abrir {} en modo lectura: {e}", "Cannot open {} for reading: {e}", path.display())
         }
     })?;
     Ok((path, file, dev))
@@ -90,14 +99,14 @@ fn next_matching<T>(
     let mut bytes = [0; 512];
     loop {
         match file.read(&mut bytes) {
-            Ok(0) => return Err("Tableta desconectada".into()),
+            Ok(0) => return Err(tr("Tableta desconectada", "Tablet disconnected").into()),
             Ok(n) => {
                 if let Some(report) = decode(&bytes[..n]) {
                     return Ok(report);
                 }
             }
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(format!("Error de lectura HID: {e}")),
+            Err(e) => return Err(say!("Error de lectura HID: {e}", "HID read error: {e}")),
         }
     }
 }
@@ -117,5 +126,13 @@ pub fn selected_led(path: &Path) -> io::Result<u8> {
         .ok()
         .filter(|&value| value < 4)
         .map(|value| value + 1)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Selector de LED fuera de rango"))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                tr(
+                    "Selector de LED fuera de rango",
+                    "LED selector out of range",
+                ),
+            )
+        })
 }

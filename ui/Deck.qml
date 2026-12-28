@@ -32,8 +32,8 @@ Rectangle {
         const name = code.replace(/^KEY_/, "")
         const aliases = { LEFTCTRL:"Ctrl", RIGHTCTRL:"Ctrl", LEFTSHIFT:"Shift", RIGHTSHIFT:"Shift",
             LEFTALT:"Alt", RIGHTALT:"Alt Gr", LEFTMETA:"Super", RIGHTMETA:"Super",
-            SPACE:"Espacio", ESC:"Esc", ENTER:"Intro", PAGEUP:"Re Pág", PAGEDOWN:"Av Pág",
-            BACKSPACE:"Retroceso", LEFTBRACE:"[", RIGHTBRACE:"]", MINUS:"-", EQUAL:"=" }
+            SPACE:Lang.tr("Espacio"), ESC:"Esc", ENTER:Lang.tr("Intro"), PAGEUP:Lang.tr("Re Pág"), PAGEDOWN:Lang.tr("Av Pág"),
+            BACKSPACE:Lang.tr("Retroceso"), LEFTBRACE:"[", RIGHTBRACE:"]", MINUS:"-", EQUAL:"=" }
         return aliases[name] || name
     }
 
@@ -122,7 +122,7 @@ Rectangle {
                 anchors.rightMargin: 12
                 height: parent.height
                 width: Math.min(148, implicitWidth)
-                text: row.button.menu ? qsTr("Mantener") : (row.button.keys || []).map(k => deck.keyName(k)).join(" + ")
+                text: row.button.menu ? Lang.tr("Mantener") : (row.button.keys || []).map(k => deck.keyName(k)).join(" + ")
                 horizontalAlignment: Text.AlignRight
                 font.family: "monospace"
                 font.pixelSize: 12
@@ -176,7 +176,7 @@ Rectangle {
         font.bold: true
         font.pixelSize: 14
     }
-    Label { visible: deck.hasRing; x: 83; y: deck.ringTop + 27; text: deck.snapshot.device?.relative ? "Dial " + deck.snapshot.dial : deck.snapshot.total === 1 ? "Touch Ring" : qsTr("Pulsa el centro para cambiar de modo"); color: deck.dim; font.pixelSize: 13 }
+    Label { visible: deck.hasRing; x: 83; y: deck.ringTop + 27; text: deck.snapshot.device?.relative ? "Dial " + deck.snapshot.dial : deck.snapshot.total === 1 ? "Touch Ring" : Lang.tr("Pulsa el centro para cambiar de modo"); color: deck.dim; font.pixelSize: 13 }
     Rectangle { x: 20; y: deck.height - 35; width: parent.width - 40; height: 1; color: deck.line }
     Label {
         id: model
@@ -193,7 +193,7 @@ Rectangle {
         anchors.left: model.right
         anchors.leftMargin: 14
         y: deck.height - 35; height: 35
-        text: !deck.battery ? "" : (deck.battery.charging ? qsTr("Cargando") : qsTr("Batería")) + " " + deck.battery.percent + " %"
+        text: !deck.battery ? "" : (deck.battery.charging ? Lang.tr("Cargando") : Lang.tr("Batería")) + " " + deck.battery.percent + " %"
         font.pixelSize: 12
         font.bold: deck.batteryLow
         color: deck.batteryLow ? deck.accent : deck.dim
@@ -202,7 +202,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: 22
         y: deck.height - 35; height: 35
-        text: deck.demo ? qsTr("Vista previa") : deck.buttons.some(b => b.pressed) ? qsTr("Pulsación") : deck.buttons.some(b => b.touched) ? qsTr("Contacto") : qsTr("ExpressKeys")
+        text: deck.demo ? Lang.tr("Vista previa") : deck.buttons.some(b => b.pressed) ? Lang.tr("Pulsación") : deck.buttons.some(b => b.touched) ? Lang.tr("Contacto") : "ExpressKeys"
         font.pixelSize: 12
         color: deck.dim
     }

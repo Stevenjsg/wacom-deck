@@ -1,5 +1,6 @@
 //! Un único lector por pad. La conexión hidraw conserva el contacto capacitivo.
 //! Los otros modelos utilizan la interfaz de pad evdev del kernel.
+use crate::lang::tr;
 use crate::{hid::PadReport, model::Device, resume::SessionReader, usb};
 use std::{
     fs::{self, File},
@@ -22,14 +23,21 @@ impl Reader {
                 fs::read_to_string("/proc/bus/input/devices").map_err(|e| e.to_string())?;
             let pad = crate::pads(&inventory)
                 .find(|p| !p.device.raw() && p.device.selected())
-                .ok_or("Sin pad compatible. Comprueba wacom-deck devices.")?;
+                .ok_or(tr(
+                    "Sin pad compatible. Comprueba wacom-deck devices.",
+                    "No compatible pad. Check wacom-deck devices.",
+                ))?;
             let path = PathBuf::from("/dev/input").join(pad.event);
             let file = File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             // El número de event puede reutilizarse durante la conexión.
             let name = fs::read_to_string(format!("/sys/class/input/{}/device/name", pad.event))
                 .map_err(|e| e.to_string())?;
             if name.trim() != pad.name {
-                return Err("El pad cambió durante la apertura".into());
+                return Err(tr(
+                    "El pad cambió durante la apertura",
+                    "The pad changed while opening it",
+                )
+                .into());
             }
             (path, file, pad.device)
         };
@@ -78,7 +86,13 @@ impl Events {
         let model = device.model;
         let r = &mut self.report;
         match (ty, code) {
-            (0, 3) => return Err("evdev perdió eventos. Se reinicia el lector".into()),
+            (0, 3) => {
+                return Err(tr(
+                    "evdev perdió eventos. Se reinicia el lector",
+                    "evdev dropped events. Restarting the reader",
+                )
+                .into());
+            }
             (0, 0) => {
                 let mut frame = *r;
                 if !self.prox {

@@ -6,6 +6,7 @@ use std::{
     os::{fd::AsRawFd, unix::net::UnixStream},
     process::{Child, ChildStdout, Command, Stdio},
 };
+use wacom_deck_core::lang::tr;
 use wacom_deck_core::{
     pen::PenReport,
     profiles::{Profiles, Settings},
@@ -100,7 +101,11 @@ impl Monitor {
     pub fn next(&mut self) -> Result<Event, String> {
         if self.control.is_none() {
             if !self.fallback {
-                return Err("Monitor desactivado en settings.toml (pen.enabled = false)".into());
+                return Err(tr(
+                    "Monitor desactivado en settings.toml (pen.enabled = false)",
+                    "Monitor disabled in settings.toml (pen.enabled = false)",
+                )
+                .into());
             }
             self.set_enabled(true)?;
             return usb::next_pen(self.device.as_mut().unwrap(), self.source).map(Event::Sample);
@@ -127,9 +132,12 @@ impl Monitor {
             }
             if fds[0].revents != 0 {
                 let mut line = [0; 2];
-                output
-                    .read_exact(&mut line)
-                    .map_err(|_| "Se cerró la conexión de ajustes del lápiz")?;
+                output.read_exact(&mut line).map_err(|_| {
+                    tr(
+                        "Se cerró la conexión de ajustes del lápiz",
+                        "The pen settings connection was closed",
+                    )
+                })?;
                 let enabled = match &line {
                     b"0\n" => false,
                     b"1\n" => true,
@@ -144,7 +152,7 @@ impl Monitor {
                 let mut data = [0; 512];
                 let n = file.read(&mut data).map_err(|e| e.to_string())?;
                 if n == 0 {
-                    return Err("Tableta desconectada".into());
+                    return Err(tr("Tableta desconectada", "Tablet disconnected").into());
                 }
                 if let Some(p) = PenReport::decode_for(&data[..n], self.source) {
                     return Ok(Event::Sample(p));

@@ -1,12 +1,14 @@
 # Primera versión de Wacom Deck
 
+[English](en/01-scope.md)
+
 La persona que dibuja debe poder responder dos preguntas sin salir del lienzo. ¿Qué hará el siguiente giro del anillo? ¿Qué función tiene cada botón en la aplicación activa?
 
 ## Flujo previsto en Krita
 
 1. Al entrar en Krita se activa su perfil. El primer modo es Tamaño de pincel. El mapa permite consultar el modo actual sin cambiarlo.
 2. Una pulsación breve del centro avanza un modo al soltar. Tras Capas vuelve a Tamaño de pincel.
-3. Mantener un dedo un segundo en la misma ExpressKey muestra el mapa. Un contacto más breve se cancela. Los atajos se ejecutan al pulsar sin esperar ese segundo. Retirar el último dedo lo oculta. La pulsación larga del centro (500 ms en Krita) sigue disponible como alternativa.
+3. Mantener un dedo un segundo en la misma ExpressKey muestra el mapa. Un contacto más breve se cancela. Los atajos se ejecutan al pulsar sin esperar ese segundo. Retirar el último dedo lo oculta. La pulsación larga del centro (500 ms en Krita) sigue disponible como alternativa por USB.
 4. Mientras se muestra el mapa, se resaltan los botones en contacto. Solo la pulsación activa el atajo. Girar el anillo no genera una notificación por cada paso.
 5. Al cambiar de ventana se cierran los avisos pendientes. Cada perfil conserva su modo durante la sesión. Fuera de aplicaciones configuradas se suspenden los atajos del pad.
 

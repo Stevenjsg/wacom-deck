@@ -5,6 +5,7 @@ use std::{
     io,
     ptr::{self, NonNull},
 };
+use wacom_deck_core::lang::tr;
 use wacom_deck_core::{
     engine::Action,
     profiles::{Profiles, key_code},
@@ -85,7 +86,10 @@ impl Definition {
         let codes = key_codes(profiles)?;
         // SAFETY: libevdev_new devuelve un descriptor propio o NULL. EV_KEY no usa datos.
         unsafe {
-            let dev = Self(NonNull::new(libevdev_new()).ok_or("No se pudo crear el teclado")?);
+            let dev = Self(NonNull::new(libevdev_new()).ok_or(tr(
+                "No se pudo crear el teclado",
+                "Could not create the keyboard",
+            ))?);
             let d = dev.0.as_ptr();
             libevdev_set_name(d, c"wacom-pad-krita".as_ptr());
             libevdev_set_id_bustype(d, 3); // BUS_USB, como el teclado virtual anterior.
@@ -105,9 +109,11 @@ impl Keyboard {
         let devices =
             std::fs::read_to_string("/proc/bus/input/devices").map_err(|e| e.to_string())?;
         if devices.lines().any(|l| l == "N: Name=\"wacom-pad-krita\"") {
-            return Err(
-                "Ya existe wacom-pad-krita. Se cancela la salida para no duplicar atajos.".into(),
-            );
+            return Err(tr(
+                "Ya existe wacom-pad-krita. Se cancela la salida para no duplicar atajos.",
+                "wacom-pad-krita already exists. Output cancelled to avoid duplicate shortcuts.",
+            )
+            .into());
         }
         Self::create(profiles)
     }
@@ -131,7 +137,10 @@ impl Keyboard {
             libevdev_uinput_create_from_device(dev.0.as_ptr(), OPEN_MANAGED, &mut out)
         })?;
         Ok(Self(
-            NonNull::new(out).ok_or("No se obtuvo el teclado uinput")?,
+            NonNull::new(out).ok_or(tr(
+                "No se obtuvo el teclado uinput",
+                "The uinput keyboard was not created",
+            ))?,
             codes,
         ))
     }

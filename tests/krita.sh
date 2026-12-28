@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # No abre Krita ni utiliza los directorios reales de configuración o datos.
 set -euo pipefail
+export WACOM_DECK_LANG=es
 cd "$(dirname "$0")/.."
 cargo build --offline --locked --quiet -p wacom-deck
 tmp=$(mktemp -d)

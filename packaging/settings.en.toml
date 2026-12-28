@@ -1,0 +1,25 @@
+# Wacom Deck · Global settings. Save to apply them to the next gestures.
+# Each profile can override only the fields it needs.
+[expresskeys]
+# Continuous contact time before the map opens, in milliseconds.
+hold_ms = 1000
+
+[ring]
+# Over USB, holding the center opens the map without switching modes.
+hold_ms = 500
+# How long the mode change notice stays on screen, in milliseconds.
+notification_ms = 1500
+
+[bluetooth]
+# Longest center press that still switches modes over Bluetooth. After that a
+# notice appears: at three seconds the tablet disconnects. Without the updated
+# udev rule use 1300, because the tablet reports the release late.
+hold_ms = 500
+
+[ui]
+# Language: "auto" follows the system. "es" and "en" are also valid.
+language = "auto"
+
+[pen]
+# Enables the Wacom Deck monitor. The pen keeps working in Krita either way.
+enabled = true

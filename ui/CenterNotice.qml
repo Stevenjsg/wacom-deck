@@ -23,7 +23,7 @@ Rectangle {
     Text {
         objectName: "centerTitle"
         x: 88; y: 17; width: parent.width - x - 14
-        text: qsTr("Suelta el centro")
+        text: Lang.tr("Suelta el centro")
         color: notice.ink
         font.family: "sans-serif"
         font.pixelSize: 21
@@ -32,7 +32,7 @@ Rectangle {
     }
     Text {
         x: 88; y: 49; width: parent.width - x - 14
-        text: qsTr("La tableta se va a desconectar")
+        text: Lang.tr("La tableta se va a desconectar")
         color: Qt.alpha(notice.ink, 0.82)
         font.family: "sans-serif"
         font.pixelSize: 13

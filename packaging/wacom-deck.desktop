@@ -1,10 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=Wacom Deck
-GenericName=Editor de perfiles de tableta
-Comment=Configura las ExpressKeys y el Touch Ring de tu Intuos Pro
+GenericName=Tablet profile editor
+GenericName[es]=Editor de perfiles de tableta
+Comment=Set up the ExpressKeys and Touch Ring of your Intuos Pro
+Comment[es]=Configura las ExpressKeys y el Touch Ring de tu Intuos Pro
 Exec=wacom-deck edit
 Icon=wacom-deck
 Terminal=false
 Categories=Settings;HardwareSettings;Qt;
-Keywords=Wacom;Intuos;Krita;Tableta;Touch Ring;
+Keywords=Wacom;Intuos;Krita;Tablet;Touch Ring;
+Keywords[es]=Wacom;Intuos;Krita;Tableta;Touch Ring;

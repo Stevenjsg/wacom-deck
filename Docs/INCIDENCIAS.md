@@ -1,11 +1,13 @@
 # Incidencias de Wacom Deck
 
-Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md).
+[English](en/INCIDENTS.md)
+
+Registrar cada problema con un identificador consecutivo, la fecha local de Madrid en formato AAAA-MM-DD y un título. Incluir el estado, el síntoma, el impacto y la forma de comprobar la solución. Añadir las novedades con fecha a la misma entrada y conservar el historial al cerrarla. Enlazar los cambios desde el [historial](CHANGELOG.md). Escribir la entrada en los dos idiomas.
 
 <a id="inc-023"></a>
 ## 2026-12-27 — INC-023 · La PTH-660 se apaga por Bluetooth aunque se esté usando
 
-**Abierta, sin causa confirmada.** El usuario comunica que la tableta se apaga durante el uso. El diario muestra dos cortes el 27 de diciembre, a las 23:31:22 y a las 23:42:19, tras 12 min 44 s y 9 min 29 s de conexión según el kernel. El primero coincide con la reconexión solicitada para aplicar la regla de udev y pudo ser manual. La batería marcaba 100 % a las 23:47.
+**Abierta, con tres causas identificadas.** El usuario comunica que la tableta se apaga durante el uso. El diario muestra dos cortes el 27 de diciembre, a las 23:31:22 y a las 23:42:19, tras 12 min 44 s y 9 min 29 s de conexión según el kernel. El primero coincide con la reconexión solicitada para aplicar la regla de udev y pudo ser manual. La batería marcaba 100 % a las 23:47.
 
 La [ayuda de Wacom](https://101.wacom.com/UserHelp/en/Wireless_Bluetooth-IntuosPro_Full.htm) indica que por Bluetooth el dispositivo se apaga si el lápiz pasa 15 minutos inactivo. La opción «Wireless timeout» de su controlador lo desactiva. Usar solo el anillo o las teclas podría contar como inactividad, pero los tiempos observados son menores. No se conoce una forma documentada de cambiar esa opción desde Linux y no se escriben informes en la tableta para probar.
 
@@ -30,6 +32,8 @@ La [ayuda de Wacom](https://101.wacom.com/UserHelp/en/Wireless_Bluetooth-IntuosP
 **2026-12-28 — Se apaga sola si no se usa al conectar.** El usuario la encendió y no la tocó. Conectó a las 00:48:41.622 y cerró la conexión a las 00:48:58.791, 17,2 s después y sin enviar ningún informe. A las 00:44:26 tardó 17,3 s. El usuario confirma que se apagó sola. Quedan identificadas dos causas: el centro mantenido unos 3,2 s y la falta de uso en los primeros 17 s. Falta comprobar que acercar el lápiz al conectar lo evita. El corte de las 23:56:21, 14,2 s después del último informe, sigue sin explicar.
 
 **2026-12-28 — Conexión estable al usarla enseguida.** A las 00:52:26 la tableta conectó y envió el primer informe 2 s después. A la 01:08 seguía conectada, sin cortes. Apoya que el uso inicial evita el apagado de los 17 s. Es una sola sesión, así que la incidencia sigue abierta.
+
+**2026-12-28 — Apagado tras 15 minutos sin uso.** La misma sesión terminó a la 01:22:57, después de 30 min 29 s. El último informe del lápiz era de la 01:07:57, 14 min 59 s antes, y el pad llevaba 15 min 0 s sin uso. BlueZ recibió `Reason.Remote` y la batería marcaba 98 %. Coincide con el temporizador de 15 minutos que documenta Wacom, así que es el comportamiento previsto de la tableta y no un fallo. Es la tercera causa identificada. Basta con encenderla y usarla. El corte de las 23:56:21 sigue sin explicar.
 
 <a id="inc-022"></a>
 ## 2026-12-27 — INC-022 · El anillo Bluetooth cambia el LED pero no controla Krita
@@ -246,7 +250,7 @@ El entorno devuelve EPERM al crear o conectar sockets Unix, incluido el bus de u
 
 **2026-12-21 — Confirmación de los ajustes.** El usuario confirmó el funcionamiento tras la actualización. La consulta del perfil de Krita refleja los 700 ms elegidos en la configuración global. La restricción del bus sigue limitada al entorno de desarrollo.
 
-**Cierre previsto** — Arrancar la unidad en la sesión gráfica, ejecutar [watch](../README.md#servicio-de-usuario) y verificar el cambio a Krita, el regreso a la terminal, los contactos del pad y la reconexión USB. Comprobar la salida de `status --json`.
+**Cierre previsto** — Arrancar la unidad en la sesión gráfica, ejecutar [watch](../README.es.md#servicio-de-usuario) y verificar el cambio a Krita, el regreso a la terminal, los contactos del pad y la reconexión USB. Comprobar la salida de `status --json`.
 
 <a id="inc-004"></a>
 ## 2026-12-20 — INC-004 · El monitor USB requirió sudo
@@ -268,7 +272,7 @@ El descriptor del pad USB 056a:0357 se pudo leer en sysfs. El monitor seleccion�
 
 **Impacto** — Los informes simulados cubren el contacto y el giro. Quedan por verificar los eventos reales, el orden físico de las teclas y el sentido de giro.
 
-**Cierre previsto** — Ejecutar la [prueba del monitor](../README.md#probar-los-sensores-y-el-touch-ring) en la sesión con acceso al dispositivo y registrar el resultado.
+**Cierre previsto** — Ejecutar la [prueba del monitor](../README.es.md#probar-los-sensores-y-el-touch-ring) en la sesión con acceso al dispositivo y registrar el resultado.
 
 <a id="inc-001"></a>
 ## 2026-12-20 — INC-001 · Cargo no pudo acceder a crates.io

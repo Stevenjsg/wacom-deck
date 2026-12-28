@@ -1,5 +1,7 @@
 # Fase 10 · Publicación en AUR
 
+[English](en/10-aur.md)
+
 El paquete se llama `wacom-deck` y compila la versión publicada en [GitHub Releases](https://github.com/Stevenjsg/wacom-deck/releases). La receta de AUR es la misma que acompaña a cada versión. El 28 de diciembre de 2026 el nombre estaba libre.
 
 ## Preparar

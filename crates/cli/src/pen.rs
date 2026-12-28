@@ -6,12 +6,18 @@ use std::{
     time::{Duration, Instant},
 };
 use wacom_deck_core::pen::{PRESSURE_MAX, PenReport};
+use wacom_deck_core::{lang::tr, say, warn};
 
 const HELP: &str = "Uso: wacom-deck pen [--panel | --json] [--demo]
 Lectura de la PTH-660 y PTH-860. Ctrl+C para terminar.
 --panel  Indicador flotante sobre el lienzo
 --json   Una muestra por línea al cambiar los valores
 --demo   Secuencia simulada sin acceder al dispositivo";
+const HELP_EN: &str = "Usage: wacom-deck pen [--panel | --json] [--demo]
+Reads the PTH-660 and PTH-860 pen. Ctrl+C to stop.
+--panel  Floating indicator over the canvas
+--json   One sample per line when the values change
+--demo   Simulated sequence without opening the device";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let mut panel = false;
@@ -23,23 +29,28 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--json" if !json => json = true,
             "--demo" if !demo => demo = true,
             "--help" | "-h" => {
-                println!("{HELP}");
+                println!("{}", tr(HELP, HELP_EN));
                 return Ok(());
             }
-            _ => return Err(HELP.into()),
+            _ => return Err(tr(HELP, HELP_EN).into()),
         }
     }
     if panel && json {
-        return Err(HELP.into());
+        return Err(tr(HELP, HELP_EN).into());
     }
     if panel {
         let path = crate::resources()?.join("ui/pen.qml");
         if !path.is_file() {
-            return Err("Falta pen.qml. Ejecuta ./packaging/install-user.sh".into());
+            return Err(tr(
+                "Falta pen.qml. Ejecuta ./packaging/install-user.sh",
+                "pen.qml is missing. Run ./packaging/install-user.sh",
+            )
+            .into());
         }
         let error = Command::new("qs")
             .arg("-p")
             .arg(path)
+            .env("WACOM_DECK_LANG", wacom_deck_core::lang::code())
             .env(
                 "WACOM_DECK_CLI",
                 std::env::current_exe().map_err(|e| e.to_string())?,
@@ -53,12 +64,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut out = io::stdout().lock();
     let interactive = !json && out.is_terminal();
     if !json {
-        eprintln!(
+        warn!(
             "Wacom Deck · PTH-660 · {} · Ctrl+C para salir",
+            "Wacom Deck · PTH-660 · {} · Ctrl+C to quit",
             if demo {
-                "Simulación"
+                tr("Simulación", "Simulation")
             } else {
-                "Acerca el lápiz a la tableta"
+                tr(
+                    "Acerca el lápiz a la tableta",
+                    "Bring the pen close to the tablet",
+                )
             }
         );
     }
@@ -78,9 +93,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
                         eprintln!(
                             "{}",
                             if enabled {
-                                "Monitor activo"
+                                tr("Monitor activo", "Monitor active")
                             } else {
-                                "Monitor en pausa (pen.enabled = false)"
+                                tr(
+                                    "Monitor en pausa (pen.enabled = false)",
+                                    "Monitor paused (pen.enabled = false)",
+                                )
                             }
                         );
                     }
@@ -138,18 +156,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
 fn summary(p: PenReport, interactive: bool) -> String {
     let tool = if !p.proximity {
-        "Fuera de alcance"
+        tr("Fuera de alcance", "Out of range")
     } else if !p.in_range {
-        "En proximidad"
+        tr("En proximidad", "In proximity")
     } else if p.eraser {
-        "Goma"
+        tr("Goma", "Eraser")
     } else {
-        "Lápiz"
+        tr("Lápiz", "Pen")
     };
     let contact = if p.contact {
-        "Contacto"
+        tr("Contacto", "Contact")
     } else if p.in_range {
-        "En el aire"
+        tr("En el aire", "Hovering")
     } else {
         "—"
     };
@@ -161,9 +179,15 @@ fn summary(p: PenReport, interactive: bool) -> String {
     let n = (p.percent() * 0.24).round() as usize;
     let meter = format!("{}{}", "█".repeat(n), "░".repeat(24 - n));
     let axes = if p.in_range {
-        format!("X {:5}    Y {:5}    Distancia {}/63", p.x, p.y, p.distance)
+        say!(
+            "X {:5}    Y {:5}    Distancia {}/63",
+            "X {:5}    Y {:5}    Distance {}/63",
+            p.x,
+            p.y,
+            p.distance
+        )
     } else {
-        "X —    Y —    Distancia —".into()
+        tr("X —    Y —    Distancia —", "X —    Y —    Distance —").into()
     };
     let tilt = if p.in_range {
         format!("X {:+}°    Y {:+}°", p.tilt_x, p.tilt_y)
@@ -172,14 +196,15 @@ fn summary(p: PenReport, interactive: bool) -> String {
     };
     let lines = [
         format!("{tool} · {contact}"),
-        format!(
+        say!(
             "Presión     {meter} {:5.1}%  ({}/{PRESSURE_MAX})",
+            "Pressure    {meter} {:5.1}%  ({}/{PRESSURE_MAX})",
             p.percent(),
             p.pressure
         ),
-        format!("Posición    {axes}"),
-        format!("Inclinación {tilt}"),
-        format!("Botón lateral  {button}"),
+        say!("Posición    {axes}", "Position    {axes}"),
+        say!("Inclinación {tilt}", "Tilt        {tilt}"),
+        say!("Botón lateral  {button}", "Side button    {button}"),
     ];
     if interactive {
         format!("\x1b[2K{}", lines.join("\n\x1b[2K"))

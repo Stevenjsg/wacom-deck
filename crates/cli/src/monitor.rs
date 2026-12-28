@@ -5,6 +5,7 @@ use std::{
 };
 use wacom_deck_core::input::Reader;
 use wacom_deck_core::{config, engine::Engine, hid::PadReport, profiles::Profiles};
+use wacom_deck_core::{lang::tr, tell};
 
 enum Update {
     Pad(PadReport, Duration),
@@ -16,13 +17,15 @@ pub fn run(
     profiles: std::path::PathBuf,
     initial: config::Stamp,
 ) -> Result<(), String> {
-    engine
-        .profile()
-        .ok_or("El monitor necesita una clase con perfil")?;
+    engine.profile().ok_or(tr(
+        "El monitor necesita una clase con perfil",
+        "The monitor needs a class with a profile",
+    ))?;
     let mut reader = Reader::open()?;
     engine.select(reader.device);
-    println!(
+    tell!(
         "{} · Solo lectura · Ctrl+C para terminar",
+        "{} · Read only · Ctrl+C to stop",
         reader.path.display()
     );
     status(engine);
@@ -69,7 +72,7 @@ pub fn run(
                 render(engine, actions);
                 return Err(match error {
                     Ok(Err(message)) => message,
-                    _ => "Fin del lector de la tableta".into(),
+                    _ => tr("Fin del lector de la tableta", "The tablet reader ended").into(),
                 });
             }
         };
@@ -78,29 +81,40 @@ pub fn run(
             render(engine, actions);
         }
         if report.second != last.second || report.turns != [0, 0] {
-            println!("Centro 2 · {} · Pasos {:?}", report.second, report.turns);
+            tell!(
+                "Centro 2 · {} · Pasos {:?}",
+                "Center 2 · {} · Steps {:?}",
+                report.second,
+                report.turns
+            );
         }
         if report.center != last.center {
-            println!(
+            tell!(
                 "Centro · {}",
-                if report.center { "pulsado" } else { "suelto" }
+                "Center · {}",
+                if report.center {
+                    tr("pulsado", "pressed")
+                } else {
+                    tr("suelto", "released")
+                }
             );
         }
         if report.ring != last.ring {
             match report.ring {
-                Some(position) => println!("Anillo · {position}/71"),
-                None => println!("Anillo · dedo levantado"),
+                Some(position) => tell!("Anillo · {position}/71", "Ring · {position}/71"),
+                None => tell!("Anillo · dedo levantado", "Ring · finger lifted"),
             }
         }
         for i in 0..engine.key_count() {
             if (report.pressed ^ last.pressed) & (1 << i) != 0 {
-                println!(
+                tell!(
                     "Botón {} · {}",
+                    "Button {} · {}",
                     i + 1,
                     if report.pressed & (1 << i) != 0 {
-                        "pulsado"
+                        tr("pulsado", "pressed")
                     } else {
-                        "suelto"
+                        tr("suelto", "released")
                     }
                 );
             }

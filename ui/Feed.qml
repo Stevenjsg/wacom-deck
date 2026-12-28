@@ -25,6 +25,7 @@ QtObject {
     function update(message: string) {
         try {
             const data = JSON.parse(message)
+            if (data.language === "es" || data.language === "en") Lang.language = data.language
             // La tableta se desconecta en cualquier ventana, tenga perfil o no.
             const alert = data.version === 1 && data.connected === true && data.hyprland === true && data.center_warning === true
             if (data.version !== 1 || !data.connected || !data.hyprland || !data.profile

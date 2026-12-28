@@ -181,6 +181,6 @@ fn rejects_invalid_menus_with_context() {
     assert!(
         load("uno", &format!("{KRITA}{one}"))
             .unwrap_err()
-            .contains("2 a 8")
+            .contains("menu.items")
     );
 }

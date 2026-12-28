@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Usar únicamente archivos temporales. No inicia el servicio ni crea teclados.
 set -euo pipefail
+export WACOM_DECK_LANG=es
 cd "$(dirname "$0")/.."
 cargo build --offline --locked --quiet -p wacom-deck
 tmp=$(mktemp -d)

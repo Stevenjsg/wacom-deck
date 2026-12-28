@@ -12,9 +12,9 @@ Rectangle {
     readonly property color soft: Qt.alpha(ink, 0.12)
     readonly property bool active: sample.in_range === true && !problem
     readonly property real pressure: active ? sample.percent / 100 : 0
-    readonly property string tool: active && sample.tool === "eraser" ? qsTr("Goma") : qsTr("Lápiz")
-    readonly property string status: problem || (!sample.proximity ? qsTr("Acerca el lápiz")
-        : !active ? qsTr("En proximidad") : sample.contact ? qsTr("Contacto") : qsTr("En el aire"))
+    readonly property string tool: active && sample.tool === "eraser" ? Lang.tr("Goma") : Lang.tr("Lápiz")
+    readonly property string status: problem || (!sample.proximity ? Lang.tr("Acerca el lápiz")
+        : !active ? Lang.tr("En proximidad") : sample.contact ? Lang.tr("Contacto") : Lang.tr("En el aire"))
     implicitWidth: 344
     implicitHeight: 348
     color: surface
@@ -43,7 +43,7 @@ Rectangle {
         color: card.active ? card.accent : card.ink
     }
     Rectangle { x: 20; y: 54; width: 304; height: 1; color: card.soft }
-    Label { x: 20; y: 73; text: qsTr("Presión") }
+    Label { x: 20; y: 73; text: Lang.tr("Presión") }
     Label {
         x: 20; y: 94
         text: card.active ? card.sample.pressure + " / " + card.sample.pressure_max : "—"
@@ -100,12 +100,12 @@ Rectangle {
             y: (card.active ? (tablet.height-1) * card.sample.y / card.sample.y_max : 0) - height/2
         }
     }
-    Label { x: 191; y: 156; text: qsTr("Inclinación") }
+    Label { x: 191; y: 156; text: Lang.tr("Inclinación") }
     Label {
         x: 191; y: 178; font.family: "monospace"; font.pixelSize: 13
         text: card.active ? "X " + card.sample.tilt_x + "°  Y " + card.sample.tilt_y + "°" : "—"
     }
-    Label { x: 191; y: 211; text: qsTr("Distancia") }
+    Label { x: 191; y: 211; text: Lang.tr("Distancia") }
     Label {
         x: 191; y: 233; font.family: "monospace"; font.pixelSize: 13
         text: card.active ? card.sample.distance + " / 63" : "—"
@@ -113,7 +113,7 @@ Rectangle {
     Rectangle { x: 20; y: 275; width: 304; height: 1; color: card.soft }
     Label {
         x: 20; y: 295
-        text: card.demo ? qsTr("Simulación") : qsTr("Botones laterales")
+        text: card.demo ? Lang.tr("Simulación") : Lang.tr("Botones laterales")
         font.bold: true
     }
     Repeater {

@@ -10,6 +10,7 @@ Item {
     TestCase {
         name: "Radial"
         when: windowShown
+        function initTestCase() { DeckUI.Lang.language = "es" }
         function init() { feed.close() }
         function send(menu, extra = {}) {
             feed.update(JSON.stringify(Object.assign({

@@ -1,5 +1,7 @@
 # Desarrollo y migración
 
+[English](en/03-development.md)
+
 ## Fases a 28 de diciembre de 2026
 
 | Fase | Entrega |
@@ -12,6 +14,7 @@
 | 8 | [Versión candidata y paquete de Arch](08-entrega.md). Código publicado en [GitHub](https://github.com/Stevenjsg/wacom-deck). Las versiones preliminares están en [GitHub Releases](https://github.com/Stevenjsg/wacom-deck/releases). |
 | 9 | [Menú radial](09-menu-radial.md) por perfil. El usuario confirmó que funciona en la PTH-660 por Bluetooth. |
 | 10 | [Publicación en AUR](10-aur.md). Receta y script preparados. Falta la cuenta del usuario. |
+| 11 | Interfaz y documentación en español e inglés. |
 
 ## Hitos
 
@@ -20,7 +23,7 @@
 | Hecho | Inventario de dispositivos en Rust | `cargo run --offline -- devices` identifica el pad. Los tests excluyen lápiz y tacto. |
 | Hecho | Motor de perfiles y anillo en `core` | Cargar [krita.toml](krita.toml) y reproducir eventos sintéticos sin emitir teclas. |
 | Hecho | Monitor USB de solo lectura | Prueba física confirmada por el usuario. Regla instalada y verificada en [INC-004](INCIDENCIAS.md#inc-004). |
-| En pruebas | Servicio e integración con Hyprland | Instalado y habilitado. Verificar [el servicio en la sesión gráfica](../README.md#servicio-de-usuario) al cambiar de ventana y reconectar la tableta. |
+| En pruebas | Servicio e integración con Hyprland | Instalado y habilitado. Verificar [el servicio en la sesión gráfica](../README.es.md#servicio-de-usuario) al cambiar de ventana y reconectar la tableta. |
 | Hecho | Panel con Quickshell | Contacto, selección de Krita y ocultación confirmados en [INC-007](INCIDENCIAS.md#inc-007). |
 | Hecho | Emisión de atajos desde Rust | Activación confirmada en [INC-009](INCIDENCIAS.md#inc-009). |
 | Hecho | Diagnóstico del lápiz | El usuario confirmó el panel, la presión, la goma y la posición de los botones en [INC-010](INCIDENCIAS.md#inc-010). Véase la [prueba en Krita](04-lapiz.md#prueba-en-krita). |

@@ -8,6 +8,10 @@ use std::{
     process::{Command, Stdio},
     time::{SystemTime, UNIX_EPOCH},
 };
+use wacom_deck_core::{
+    lang::{english, tr},
+    say, tell,
+};
 use wacom_deck_core::{profile_dir, profiles::Profiles};
 
 mod krita;
@@ -15,6 +19,7 @@ mod krita;
 fn adapter() -> Command {
     let mut cmd = Command::new("python3");
     cmd.args(["-I", "-S", "-X", "utf8", "-c", include_str!("editor.py")]);
+    cmd.env("WACOM_DECK_LANG", wacom_deck_core::lang::code());
     cmd
 }
 
@@ -60,23 +65,39 @@ pub fn init() -> Result<(), String> {
     };
     seed(
         dir.with_file_name("settings.toml"),
-        include_bytes!("../../../packaging/settings.toml"),
+        if english() {
+            include_bytes!("../../../packaging/settings.en.toml")
+        } else {
+            include_bytes!("../../../packaging/settings.toml")
+        },
     )?;
     if Profiles::files(&dir)?.is_empty() {
         seed(
             dir.join("krita.toml"),
-            include_bytes!("../../../Docs/krita.toml"),
+            if english() {
+                include_bytes!("../../../Docs/en/krita.toml")
+            } else {
+                include_bytes!("../../../Docs/krita.toml")
+            },
         )?;
     }
     Profiles::load(&dir)?;
-    println!("Perfiles preparados en {}", dir.display());
+    tell!(
+        "Perfiles preparados en {}",
+        "Profiles ready in {}",
+        dir.display()
+    );
     Ok(())
 }
 
 fn original(path: &Path) -> Result<Option<Vec<u8>>, String> {
     match path.symlink_metadata() {
         Ok(m) if m.is_file() => fs::read(path).map(Some).map_err(|e| e.to_string()),
-        Ok(_) => Err("El editor solo guarda archivos normales, sin enlaces simbólicos.".into()),
+        Ok(_) => Err(tr(
+            "El editor solo guarda archivos normales, sin enlaces simbólicos.",
+            "The editor only saves regular files, not symbolic links.",
+        )
+        .into()),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.to_string()),
     }
@@ -91,11 +112,18 @@ fn new_profile(dir: &Path, file: &str) -> Result<PathBuf, String> {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
     {
-        return Err("Nombre de archivo de perfil no válido.".into());
+        return Err(tr(
+            "Nombre de archivo de perfil no válido.",
+            "Invalid profile file name.",
+        )
+        .into());
     }
     let path = dir.join(file);
     if original(&path)?.is_some() {
-        return Err(format!("Ya existe {file}. Recarga los perfiles."));
+        return Err(say!(
+            "Ya existe {file}. Recarga los perfiles.",
+            "{file} already exists. Reload the profiles."
+        ));
     }
     Ok(path)
 }
@@ -108,8 +136,12 @@ fn editor_lock(root: &Path) -> Result<fs::File, String> {
         .mode(0o600)
         .open(root.join(".editor.lock"))
         .map_err(|e| e.to_string())?;
-    lock.try_lock()
-        .map_err(|_| "Otro editor está guardando cambios.")?;
+    lock.try_lock().map_err(|_| {
+        tr(
+            "Otro editor está guardando cambios.",
+            "Another editor is saving changes.",
+        )
+    })?;
     Ok(lock)
 }
 
@@ -120,16 +152,20 @@ fn save(
     request: &str,
 ) -> Result<Option<PathBuf>, String> {
     let settings = Profiles::settings_path(dir);
-    let root = settings
-        .parent()
-        .ok_or("Falta la carpeta de configuración")?;
+    let root = settings.parent().ok_or(tr(
+        "Falta la carpeta de configuración",
+        "The configuration folder is missing",
+    ))?;
     let source = if file == "settings.toml" && create.is_none() {
         settings.clone()
     } else {
         Profiles::files(dir)?
             .into_iter()
             .find(|p| p.file_name().and_then(|n| n.to_str()) == Some(file))
-            .ok_or("El perfil ya no existe. Recarga el editor.")?
+            .ok_or(tr(
+                "El perfil ya no existe. Recarga el editor.",
+                "The profile no longer exists. Reload the editor.",
+            ))?
     };
     let _lock = editor_lock(root)?;
     let target = match create {
@@ -138,7 +174,11 @@ fn save(
     };
     let old = original(&source)?;
     if old.is_none() && source != settings {
-        return Err("El perfil de origen ya no existe. Recarga el editor.".into());
+        return Err(tr(
+            "El perfil de origen ya no existe. Recarga el editor.",
+            "The source profile no longer exists. Reload the editor.",
+        )
+        .into());
     }
     let mut child = adapter()
         .arg("patch")
@@ -166,18 +206,27 @@ fn save(
     let result = (|| {
         Profiles::load_candidate(dir, Some((&target, &tmp)))?;
         if original(&source)? != old {
-            return Err("El archivo cambió durante el guardado. Vuelve a cargarlo.".into());
+            return Err(tr(
+                "El archivo cambió durante el guardado. Vuelve a cargarlo.",
+                "The file changed while saving. Load it again.",
+            )
+            .into());
         }
         if create.is_some() {
             // Publicar el archivo ya validado sin reemplazar un destino creado en paralelo.
-            fs::hard_link(&tmp, &target).map_err(|e| format!("No se pudo crear el perfil: {e}"))?;
+            fs::hard_link(&tmp, &target).map_err(|e| {
+                say!(
+                    "No se pudo crear el perfil: {e}",
+                    "Could not create the profile: {e}"
+                )
+            })?;
             return Ok(None);
         }
         let backup = if let Some(data) = old {
             let folder = root.join("backups");
             fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
             let copy = folder.join(format!("{stamp}-{file}"));
-            write_new(&copy, &data).map_err(|e| format!("Copia de seguridad: {e}"))?;
+            write_new(&copy, &data).map_err(|e| say!("Copia de seguridad: {e}", "Backup: {e}"))?;
             Some(copy)
         } else {
             None
@@ -200,11 +249,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
             let path = crate::resources()?.join("ui/editor.qml");
             if !path.is_file() {
-                return Err("Falta el editor. Ejecuta ./packaging/install-user.sh".into());
+                return Err(tr(
+                    "Falta el editor. Ejecuta ./packaging/install-user.sh",
+                    "The editor is missing. Run ./packaging/install-user.sh",
+                )
+                .into());
             }
             let error = Command::new("qs")
                 .arg("-p")
                 .arg(path)
+                .env("WACOM_DECK_LANG", wacom_deck_core::lang::code())
                 .env(
                     "WACOM_DECK_CLI",
                     env::current_exe().map_err(|e| e.to_string())?,
@@ -217,7 +271,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
             match args {
                 [] => (),
                 [token, action, values @ ..] => krita::apply(&dir, token, action, values)?,
-                _ => return Err("Falta la operación de Krita.".into()),
+                _ => {
+                    return Err(tr(
+                        "Falta la operación de Krita.",
+                        "The Krita operation is missing.",
+                    )
+                    .into());
+                }
             }
             println!("{}", krita::read(&dir));
             Ok(())
@@ -235,6 +295,6 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
             Ok(())
         }
-        _ => Err("Uso: wacom-deck edit".into()),
+        _ => Err(tr("Uso: wacom-deck edit", "Usage: wacom-deck edit").into()),
     }
 }

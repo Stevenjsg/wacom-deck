@@ -5,6 +5,7 @@ use std::{
 };
 use wacom_deck_core::{
     engine::{Action::*, Engine},
+    lang::{Language, tr},
     profiles::Profiles,
 };
 
@@ -73,12 +74,12 @@ fn rejects_broken_profiles_with_context() {
     for (from, to, reason) in [
         ("[buttons.1]", "[buttons.9]", "buttons"),
         ("KEY_Z", "KEY_FAKE", "buttons.1"),
-        ("KEY_Z", "KEY_LEFTCTRL", "duplicada"),
+        ("KEY_Z", "KEY_LEFTCTRL", "KEY_LEFTCTRL"),
         ("step = 3", "step = 0", "step"),
         ("[ring]", "[ring]\nhold_ms = -1", "hold_ms"),
         ("BTN_8", "BTN_0", "ring.button"),
         ("KEY_PAGEUP", "BTN_2", "clockwise"),
-        ("org.kde.krita", "KRITA", "duplicada"),
+        ("org.kde.krita", "KRITA", "krita"),
         ("Tamaño de pincel", "  ", "name"),
         ("step = 3", "steps = 3", "step"),
         ("[profile]", "[profile", ""),
@@ -91,7 +92,11 @@ fn rejects_broken_profiles_with_context() {
         );
     }
     dir.write("a.toml", KRITA.rsplit_once("[[ring.modes]]").unwrap().0);
-    assert!(Profiles::load(&dir.0).unwrap_err().contains("cuatro"));
+    assert!(
+        Profiles::load(&dir.0)
+            .unwrap_err()
+            .contains(tr("cuatro", "four"))
+    );
 }
 
 #[test]
@@ -101,10 +106,18 @@ fn reload_is_atomic_and_releases_old_shortcuts_on_success() {
     e.button(1, true);
     dir.write("a.toml", KRITA);
     dir.write("b.toml", &KRITA.replace("Krita", "Otro"));
-    assert!(e.reload(&dir.0).unwrap_err().contains("clase duplicada"));
+    assert!(
+        e.reload(&dir.0)
+            .unwrap_err()
+            .contains(tr("clase duplicada", "duplicate class"))
+    );
     assert_eq!(e.profile().unwrap().name, "Krita");
     dir.write("b.toml", &KRITA.replace("krita", "otro"));
-    assert!(e.reload(&dir.0).unwrap_err().contains("perfil duplicado"));
+    assert!(
+        e.reload(&dir.0)
+            .unwrap_err()
+            .contains(tr("perfil duplicado", "duplicate profile"))
+    );
     fs::remove_file(dir.0.join("b.toml")).unwrap();
     dir.write("a.toml", &KRITA.replace("KEY_Z", "KEY_X"));
     assert_eq!(
@@ -342,13 +355,14 @@ fn settings_inherit_and_override_individual_values() {
         include_str!("../../../packaging/settings.toml"),
     );
     assert_eq!(Profiles::load(&path).unwrap().settings, Settings::default());
-    dir.write("settings.toml", "[expresskeys]\nhold_ms=650\n[ring]\nhold_ms=720\nnotification_ms=880\n[bluetooth]\nhold_ms=990\n[pen]\nenabled=false");
+    dir.write("settings.toml", "[expresskeys]\nhold_ms=650\n[ring]\nhold_ms=720\nnotification_ms=880\n[bluetooth]\nhold_ms=990\n[ui]\nlanguage=\"es\"\n[pen]\nenabled=false");
     let global = Settings {
         expresskeys_ms: 650,
         center_ms: 720,
         notification_ms: 880,
         bluetooth_center_ms: 990,
         pen_enabled: false,
+        language: Language::Es,
     };
     let all = Profiles::load(&path).unwrap();
     assert_eq!(all.settings, global);
@@ -376,9 +390,59 @@ fn settings_inherit_and_override_individual_values() {
             center_ms: 300,
             notification_ms: 200,
             bluetooth_center_ms: 1400,
-            pen_enabled: true
+            pen_enabled: true,
+            language: Language::Es,
         }
     );
+}
+
+#[test]
+fn language_is_global_and_validated() {
+    let dir = Folder::new();
+    fs::create_dir(dir.0.join("profiles")).unwrap();
+    let path = dir.0.join("profiles");
+    dir.write("profiles/krita.toml", KRITA);
+    // La plantilla inglesa define los mismos valores que la española.
+    dir.write(
+        "settings.toml",
+        include_str!("../../../packaging/settings.en.toml"),
+    );
+    assert_eq!(Profiles::load(&path).unwrap().settings, Default::default());
+    for text in [
+        "[ui]\nlanguage = \"fr\"\n",
+        "[ui]\nlanguage = 1\n",
+        "[ui]\ntheme = \"es\"\n",
+    ] {
+        dir.write("settings.toml", text);
+        assert!(Profiles::load(&path).unwrap_err().contains("ui"), "{text}");
+    }
+    dir.write("settings.toml", "[ui]\nlanguage = \"en\"\n");
+    assert_eq!(
+        Profiles::load(&path).unwrap().settings.language,
+        Language::En
+    );
+    // Un perfil no puede cambiar el idioma de toda la aplicación.
+    dir.write(
+        "profiles/krita.toml",
+        &format!("{KRITA}\n[ui]\nlanguage = \"es\"\n"),
+    );
+    assert!(Profiles::load(&path).is_err());
+}
+
+#[test]
+fn english_template_only_changes_names() {
+    let english = include_str!("../../../Docs/en/krita.toml");
+    let strip = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|l| !l.starts_with("name") && !l.starts_with('#'))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(strip(KRITA), strip(english));
+    let dir = Folder::new();
+    dir.write("krita.toml", english);
+    let profiles = Profiles::load(&dir.0).unwrap();
+    assert_eq!(profiles.find("krita").unwrap().modes[0].name, "Brush size");
 }
 
 #[test]

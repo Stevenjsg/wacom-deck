@@ -51,7 +51,7 @@ Rectangle {
     }
     Label {
         x: 94; y: 18; width: parent.width - x - 60
-        text: (notice.snapshot.profile || "") + "  ·  " + (notice.demo ? qsTr("Vista previa") : notice.snapshot.device?.relative ? "Dial " + notice.snapshot.dial : "Touch Ring")
+        text: (notice.snapshot.profile || "") + "  ·  " + (notice.demo ? Lang.tr("Vista previa") : notice.snapshot.device?.relative ? "Dial " + notice.snapshot.dial : "Touch Ring")
         font.pixelSize: 13
         color: Qt.alpha(notice.ink, 0.82)
     }

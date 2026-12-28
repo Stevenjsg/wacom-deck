@@ -4,6 +4,10 @@ use std::{
     process::{Command, Stdio},
     time::Duration,
 };
+use wacom_deck_core::{
+    lang::{self, tr},
+    say,
+};
 
 const SUMMARY: &str = r#"
 "Hyprland · " + (if .hyprland then ((.class // "Sin ventana") | @json) else "Sin conexión" end),
@@ -34,6 +38,46 @@ foreach ((., inputs) | summary) as $line
      select(.previous != .current) | .current)
 "#;
 
+// Textos de los filtros. Las frases largas van antes que las que contienen.
+const WORDS: [(&str, &str); 24] = [
+    ("Suelta el centro", "Release the center"),
+    (
+        "La tableta se va a desconectar",
+        "The tablet is about to disconnect",
+    ),
+    ("Sin ventana", "No window"),
+    ("Sin conexión", "Not connected"),
+    ("Sin Hyprland", "No Hyprland"),
+    ("Sin tableta", "No tablet"),
+    ("Sin perfil", "No profile"),
+    ("Sin elegir", "None chosen"),
+    ("Tableta", "Tablet"),
+    ("Desconectada", "Disconnected"),
+    ("Conectada", "Connected"),
+    ("Batería", "Battery"),
+    ("Cargando", "Charging"),
+    ("cargando", "charging"),
+    ("Perfil", "Profile"),
+    ("Atajos", "Shortcuts"),
+    ("Solo lectura", "Read only"),
+    ("Espera", "Delays"),
+    ("Centro", "Center"),
+    ("Aviso", "Notice"),
+    ("Mapa visible", "Map visible"),
+    ("Mapa", "Map"),
+    ("Menú", "Menu"),
+    ("Anillo", "Ring"),
+];
+
+fn localized(filter: &str, english: bool) -> String {
+    if !english {
+        return filter.into();
+    }
+    WORDS
+        .iter()
+        .fold(filter.into(), |text, (es, en)| text.replace(es, en))
+}
+
 pub fn read(watch: bool, json: bool) -> Result<(), String> {
     let path = wacom_deck_core::socket_path()?;
     // Type=exec puede devolver el control mientras el servicio aún carga los perfiles.
@@ -50,8 +94,9 @@ pub fn read(watch: bool, json: bool) -> Result<(), String> {
                 std::thread::sleep(Duration::from_millis(100));
             }
             Err(e) => {
-                return Err(format!(
+                return Err(say!(
                     "No se puede consultar {}: {e}. Comprueba systemctl --user status wacom-deck.service",
+                    "Cannot query {}: {e}. Check systemctl --user status wacom-deck.service",
                     path.display()
                 ));
             }
@@ -59,14 +104,18 @@ pub fn read(watch: bool, json: bool) -> Result<(), String> {
     };
     if watch && !json {
         let status = Command::new("jq")
-            .args(["--unbuffered", "-r", LIVE])
+            .args(["--unbuffered", "-r", &localized(LIVE, lang::english())])
             .stdin(Stdio::from(OwnedFd::from(stream)))
             .status()
-            .map_err(|e| format!("No se pudo ejecutar jq: {e}"))?;
+            .map_err(|e| say!("No se pudo ejecutar jq: {e}", "Could not run jq: {e}"))?;
         return if status.success() {
             Ok(())
         } else {
-            Err("Se interrumpió la lectura de estado".into())
+            Err(tr(
+                "Se interrumpió la lectura de estado",
+                "Reading the state was interrupted",
+            )
+            .into())
         };
     }
     if !watch {
@@ -79,10 +128,10 @@ pub fn read(watch: bool, json: bool) -> Result<(), String> {
         let line = line.map_err(|e| e.to_string())?;
         if !json {
             let mut child = Command::new("jq")
-                .args(["-r", SUMMARY])
+                .args(["-r", &localized(SUMMARY, lang::english())])
                 .stdin(Stdio::piped())
                 .spawn()
-                .map_err(|e| format!("No se pudo ejecutar jq: {e}"))?;
+                .map_err(|e| say!("No se pudo ejecutar jq: {e}", "Could not run jq: {e}"))?;
             child
                 .stdin
                 .take()
@@ -92,7 +141,7 @@ pub fn read(watch: bool, json: bool) -> Result<(), String> {
             return if child.wait().map_err(|e| e.to_string())?.success() {
                 Ok(())
             } else {
-                Err("Estado no válido".into())
+                Err(tr("Estado no válido", "Invalid state").into())
             };
         }
         if let Err(e) = writeln!(out, "{line}") {
@@ -105,7 +154,11 @@ pub fn read(watch: bool, json: bool) -> Result<(), String> {
             return Ok(());
         }
     }
-    Err("El servicio cerró la conexión".into())
+    Err(tr(
+        "El servicio cerró la conexión",
+        "The service closed the connection",
+    )
+    .into())
 }
 
 #[cfg(test)]
@@ -142,6 +195,29 @@ mod tests {
         assert!(lines[0].contains("Borrador"));
         assert!(!lines[1].contains("Borrador"));
         assert_eq!(lines[0], lines[2]);
+    }
+
+    #[test]
+    fn english_filters_translate_every_word() {
+        let data = r#"{"connected":true,"hyprland":true,"battery":{"percent":18,"charging":true},"read_only":true,"center_warning":true,"map_visible":true,"position":4,"buttons":[],"menu":{"selected":null,"items":[]},"settings":{"expresskeys":{"hold_ms":700},"ring":{"hold_ms":500,"notification_ms":1500}}}"#;
+        let status = render(&localized(SUMMARY, true), data);
+        for text in [
+            "\"No window\"",
+            "Tablet · Connected",
+            "Battery · 18 % · Charging",
+            "Profile · No profile",
+            "Shortcuts · Read only",
+            "Delays · ExpressKeys 700 ms · Center 500 ms · Notice 1500 ms",
+            "Release the center · The tablet is about to disconnect",
+        ] {
+            assert!(status.contains(text), "{text}: {status}");
+        }
+        let live = render(&localized(LIVE, true), data);
+        assert!(live.contains("Battery 18 % (charging) · No profile · Map · Release the center · Menu · None chosen · Ring 4"));
+        for (es, _) in WORDS {
+            assert!(!localized(SUMMARY, true).contains(es) && !localized(LIVE, true).contains(es));
+            assert!(SUMMARY.contains(es) || LIVE.contains(es), "sobra {es}");
+        }
     }
 
     #[test]
