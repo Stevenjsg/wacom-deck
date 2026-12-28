@@ -3,7 +3,7 @@ mod activity;
 mod hypr;
 mod keyboard;
 mod led;
-use keyboard::Keyboard;
+use keyboard::{Keyboard, Output};
 
 use std::{
     env,
@@ -112,7 +112,8 @@ fn bind(path: &Path) -> io::Result<(File, UnixListener)> {
 
 fn serve(
     mut state: State,
-    mut keyboard: Option<Keyboard>,
+    mut keyboard: Option<impl Output>,
+    allowed: fn(Device) -> bool,
     rx: Receiver<Message>,
     start: Instant,
 ) -> Result<(), String> {
@@ -171,7 +172,7 @@ fn serve(
             }
             Ok(Message::Focus(class)) => state.focus(class),
             Ok(Message::Pad(Some((path, device)))) => {
-                emitting = keyboard.is_some() && device.allowed();
+                emitting = keyboard.is_some() && allowed(device);
                 state.set_native(emitting);
                 led = if emitting && device.verified() {
                     led::Sync::open(&path)
@@ -281,7 +282,7 @@ fn run() -> Result<(), String> {
         },
         path.display()
     );
-    serve(state, output, rx, start)
+    serve(state, output, Device::allowed, rx, start)
 }
 
 fn main() -> ExitCode {
@@ -293,3 +294,6 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

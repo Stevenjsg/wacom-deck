@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Tests for the permission and the service
+
+Gaps 1 and 3 of the [mutation report](11-mutation-testing.md#follow-up) were covered. The tests check that a tablet without permission sends no keys and that held keys are released on losing focus, disconnecting or reloading. The service loop receives the key output through an interface so that it can be tested without creating a keyboard, with no change in its behavior. 21 of 24 errors are detected in the main file of the service, up from 2. 96 Rust tests, 46 Qt checks and nine scripts passed. The other gaps in the report are pending.
+
 ## 2026-12-28 — Mutation testing
 
 2468 valid errors were introduced in Rust, Python, QML and the scripts, and the tests detected 1431, 58%. The engine, the profiles and saving are well covered. The service, evdev reading, the permission for unverified tablets and the publishing checks have gaps. The [report](11-mutation-testing.md) gives the details. An occasional failure in `tests/i18n.sh` was fixed, which is also present in `tests/models.sh` and `tests/editor.sh`. No new tests were added. Those gaps are pending.

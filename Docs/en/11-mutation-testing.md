@@ -28,6 +28,8 @@ The tests are good at detecting errors in the engine, the profiles and saving. T
 
 ## Important gaps
 
+This list and the tables describe the state when the report was made. Gaps 1 and 3 were addressed [afterwards](#follow-up).
+
 1. **Permission for unverified tablets.** `Device::allowed` can always return "yes" without any test failing. It is the protection that prevents sending keys on a model or connection that has not been enabled.
 2. **evdev reading.** The keys, the center and the dials that arrive through `input.rs` are barely checked. The models that do not use the direct reports depend on it.
 3. **Running service.** There are no tests for the main loop, sending keys, the LED or releasing the keys when the input is reset (`State::reset_input`).
@@ -55,4 +57,19 @@ The defect counted chance failures as detections. The 135 doubtful ones in Rust 
 - Rust was mutated with `cargo-mutants` 27.1.0 and the others with a simpler mutator written for this. The percentages of the layers are not exactly comparable.
 - `install-user.sh`, `release.sh`, `shell.qml`, `Overlay.qml`, `preview.qml`, `pen.qml` and `editor.qml` were not mutated. They have no automatic test of their own.
 - Everything ran in isolated copies, without network or access to the tablet.
-- No tests were added for the survivors.
+- No tests were added for the survivors when the report was made.
+
+## Follow-up
+
+On the same day, tests were added for gaps 1 and 3 and their mutants were run again.
+
+| File | Before | After |
+| --- | --- | --- |
+| `main` (service) | 2/24 | 21/24 |
+| `hypr` | 9/14 | 13/14 |
+| `led` | 7/10 | 10/11 |
+| `keyboard` | 8/16 | 10/16 |
+
+- **Permission.** All the changes to `Device::allowed` are detected, and so are those to the manual model selection. One test goes through the models with and without permission, and another checks that the service sends nothing without it.
+- **Service.** The main loop is tested with a log instead of the keyboard. It covers releasing the keys on losing focus, disconnecting or reloading. The real executable is tested in read-only mode with a simulated Hyprland.
+- **Not covered.** Creating the uinput keyboard, writing to it and reading a real tablet need the device. They are checked by hand.

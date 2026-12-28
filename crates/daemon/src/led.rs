@@ -2,7 +2,7 @@
 use std::{
     fs::OpenOptions,
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
     sync::mpsc,
     thread,
 };
@@ -16,7 +16,10 @@ pub struct Sync {
 
 impl Sync {
     pub fn open(pad: &Path) -> Option<Self> {
-        let path = usb::led_selector(pad).ok()?;
+        Self::start(usb::led_selector(pad).ok()?)
+    }
+
+    fn start(path: PathBuf) -> Option<Self> {
         if let Err(e) = OpenOptions::new().write(true).open(&path) {
             warn!(
                 "LED en modo de lectura ({e}). El indicador en pantalla sigue activo.",
@@ -86,5 +89,31 @@ mod tests {
         assert!(select(&path, 2).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), "4\n");
         fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn mode_changes_reach_the_selector() {
+        let path = std::env::temp_dir().join(format!("wacom-deck-sync-{}", std::process::id()));
+        fs::write(&path, "0\n").unwrap();
+        let mut sync = Sync::start(path.clone()).unwrap();
+        let wait = |text: &str| {
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while fs::read_to_string(&path).unwrap() != text {
+                assert!(std::time::Instant::now() < end, "no llegó {text:?}");
+                thread::sleep(std::time::Duration::from_millis(5));
+            }
+        };
+        sync.update(Some(3));
+        wait("2\n");
+        // Sin modo activo no se escribe, y repetir el mismo no compite con el LED.
+        sync.update(None);
+        sync.update(Some(2));
+        wait("1\n");
+        fs::write(&path, "3\n").unwrap();
+        sync.update(Some(2));
+        thread::sleep(std::time::Duration::from_millis(50));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "3\n");
+        fs::remove_file(&path).unwrap();
+        assert!(Sync::start(path).is_none());
     }
 }

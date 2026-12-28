@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Pruebas del permiso y del servicio
+
+Se cubrieron los huecos 1 y 3 del [informe de mutación](11-pruebas-de-mutacion.md#seguimiento). Las pruebas comprueban que una tableta sin permiso no emite teclas y que las pulsadas se sueltan al perder el foco, desconectar o recargar. El bucle del servicio recibe la salida de teclas por una interfaz para poder probarlo sin crear un teclado, sin cambios en su comportamiento. En el archivo principal del servicio se detectan 21 de 24 errores, antes 2. Pasaron 96 pruebas de Rust, 46 comprobaciones Qt y nueve scripts. Quedan los demás huecos del informe.
+
 ## 2026-12-28 — Pruebas de mutación
 
 Se introdujeron 2468 errores válidos en Rust, Python, QML y los scripts, y las pruebas detectaron 1431, el 58 %. El motor, los perfiles y el guardado están bien cubiertos. El servicio, la lectura evdev, el permiso para tabletas sin verificar y las comprobaciones de publicación tienen huecos. El [informe](11-pruebas-de-mutacion.md) los detalla. Se corrigió un fallo ocasional de `tests/i18n.sh`, que está también en `tests/models.sh` y `tests/editor.sh`. No se añadieron pruebas nuevas. Quedan pendientes esos huecos.

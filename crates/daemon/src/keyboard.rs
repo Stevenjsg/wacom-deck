@@ -102,6 +102,14 @@ impl Definition {
     }
 }
 
+/// Destino de los atajos. Las pruebas del servicio lo sustituyen para no crear
+/// un teclado del sistema.
+pub trait Output: Sized {
+    /// Otro destino si los perfiles necesitan teclas que este no declara.
+    fn replacement(&self, profiles: &Profiles) -> Result<Option<Self>, String>;
+    fn send(&mut self, actions: &[Action]) -> Result<(), String>;
+}
+
 pub struct Keyboard(NonNull<c_void>, BTreeSet<u32>);
 
 impl Keyboard {
@@ -116,16 +124,6 @@ impl Keyboard {
             .into());
         }
         Self::create(profiles)
-    }
-
-    // Al ampliar los códigos, preparar el dispositivo antes de retirar el
-    // anterior. Un fallo conserva tanto el teclado como el perfil activo.
-    pub fn replacement(&self, profiles: &Profiles) -> Result<Option<Self>, String> {
-        if key_codes(profiles)?.is_subset(&self.1) {
-            Ok(None)
-        } else {
-            Self::create(profiles).map(Some)
-        }
     }
 
     fn create(profiles: &Profiles) -> Result<Self, String> {
@@ -144,8 +142,20 @@ impl Keyboard {
             codes,
         ))
     }
+}
 
-    pub fn send(&mut self, actions: &[Action]) -> Result<(), String> {
+impl Output for Keyboard {
+    // Al ampliar los códigos, preparar el dispositivo antes de retirar el
+    // anterior. Un fallo conserva tanto el teclado como el perfil activo.
+    fn replacement(&self, profiles: &Profiles) -> Result<Option<Self>, String> {
+        if key_codes(profiles)?.is_subset(&self.1) {
+            Ok(None)
+        } else {
+            Self::create(profiles).map(Some)
+        }
+    }
+
+    fn send(&mut self, actions: &[Action]) -> Result<(), String> {
         emit(actions, |kind, code, value| {
             // SAFETY: el dispositivo permanece abierto durante toda la llamada.
             check(unsafe { libevdev_uinput_write_event(self.0.as_ptr(), kind, code, value) })
@@ -350,6 +360,14 @@ mod tests {
             keys(s.report(report(0x80, 0, 0x80 | 20), 150)),
             [(12, 1), (12, 0)]
         );
+    }
+
+    #[test]
+    fn negative_results_are_system_errors() {
+        assert_eq!(check(0), Ok(()));
+        assert_eq!(check(1), Ok(()));
+        let denied = io::Error::from_raw_os_error(13).to_string();
+        assert!(check(-13).unwrap_err().ends_with(&denied));
     }
 
     #[test]

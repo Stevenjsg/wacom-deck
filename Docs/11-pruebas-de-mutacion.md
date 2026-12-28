@@ -28,6 +28,8 @@ Las pruebas detectan bien los errores en el motor, los perfiles y el guardado. S
 
 ## Huecos importantes
 
+Esta lista y las tablas describen el estado al hacer el informe. Los huecos 1 y 3 se trataron [después](#seguimiento).
+
 1. **Permiso para tabletas sin verificar.** `Device::allowed` puede devolver siempre «sí» sin que falle ninguna prueba. Es la protección que impide emitir teclas en un modelo o una conexión sin habilitar.
 2. **Lectura evdev.** Las teclas, el centro y los diales que llegan por `input.rs` apenas se comprueban. Los modelos que no usan los informes directos dependen de esa lectura.
 3. **Servicio en marcha.** No hay pruebas del bucle principal, del envío de teclas, del LED ni de que se suelten las teclas al reiniciar la entrada (`State::reset_input`).
@@ -55,4 +57,19 @@ El defecto contaba como detecciones lo que eran fallos casuales. Se repitieron l
 - Rust se mutó con `cargo-mutants` 27.1.0 y los demás con un mutador propio más sencillo. Los porcentajes de las capas no son comparables con exactitud.
 - No se mutaron `install-user.sh`, `release.sh`, `shell.qml`, `Overlay.qml`, `preview.qml`, `pen.qml` ni `editor.qml`. No tienen una prueba automática propia.
 - Todo se ejecutó en copias aisladas, sin red ni acceso a la tableta.
-- No se añadieron pruebas para los supervivientes.
+- Al hacer el informe no se añadieron pruebas para los supervivientes.
+
+## Seguimiento
+
+El mismo día se añadieron pruebas para los huecos 1 y 3 y se repitieron sus mutantes.
+
+| Archivo | Antes | Después |
+| --- | --- | --- |
+| `main` (servicio) | 2/24 | 21/24 |
+| `hypr` | 9/14 | 13/14 |
+| `led` | 7/10 | 10/11 |
+| `keyboard` | 8/16 | 10/16 |
+
+- **Permiso.** Se detectan todos los cambios en `Device::allowed`, y también los de la selección manual del modelo. Una prueba recorre los modelos con y sin permiso, y otra comprueba que el servicio no emite nada sin él.
+- **Servicio.** El bucle principal se prueba con un registro en lugar del teclado. Cubre que las teclas se suelten al perder el foco, desconectar o recargar. El ejecutable real se prueba en modo de lectura con un Hyprland simulado.
+- **Sin cubrir.** Crear el teclado de uinput, escribir en él y leer una tableta real necesitan el dispositivo. Se comprueban a mano.
