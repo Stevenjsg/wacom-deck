@@ -262,7 +262,8 @@ The event number may change after reconnecting. The command only reads `/proc/bu
 9. [Radial menu](Docs/en/09-radial-menu.md)
 10. [Publishing on AUR](Docs/en/10-aur.md)
 11. [Mutation testing report](Docs/en/11-mutation-testing.md)
-12. [Reference profile for Krita](Docs/en/krita.toml)
+12. [References and licenses](Docs/en/12-references.md)
+13. [Reference profile for Krita](Docs/en/krita.toml)
 
 ## Project log
 
@@ -287,3 +288,5 @@ Wacom, Intuos and Touch Ring are trademarks or registered trademarks of Wacom Co
 ## License
 
 Wacom Deck is distributed under the [GNU General Public License](LICENSE), version 3 or any later version (`GPL-3.0-or-later`), without any warranty.
+
+The projects it uses or has consulted, with their licenses, are listed in [References](Docs/en/12-references.md).

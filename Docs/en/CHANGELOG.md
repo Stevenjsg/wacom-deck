@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — References, licenses and Wacom samples
+
+The Wacom samples for Linux were reviewed and compared with the evdev reader. No code was copied. The Wayland tablet protocol cannot replace direct reading: Hyprland 0.57.2 does not forward the ring, and the protocol does not report a finger resting on a key. Two ideas are not done: reading the state at the start and checking the catalog against what the tablet declares. The [References and licenses](12-references.md) page lists the projects used and consulted.
+
 ## 2026-12-28 — GitHub description and README introduction
 
 The repository had no description or topics, so it hardly appeared in the GitHub search. An English description and 20 topics were added. Both READMEs now start with what the program does, with Linux, Wayland and Intuos Pro in the first sentence, an image of the panels and a list of features. The English README uses English screenshots. The images were drawn off screen with the real panels and simulated data. The English guides keep the Spanish screenshots. The user set the English image as the preview shown when sharing the link.

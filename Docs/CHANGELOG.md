@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Referencias, licencias y ejemplos de Wacom
+
+Se revisaron los ejemplos de Wacom para Linux y se compararon con el lector evdev. No se copió código. El protocolo de tabletas de Wayland no sirve para sustituir la lectura directa: Hyprland 0.57.2 no transmite el anillo y el protocolo no informa del dedo apoyado en una tecla. Quedan dos ideas sin hacer: consultar el estado al empezar y contrastar el catálogo con lo que declara la tableta. La página [Referencias y licencias](12-referencias.md) recoge los proyectos usados y consultados.
+
 ## 2026-12-28 — Descripción en GitHub y presentación del README
 
 El repositorio no tenía descripción ni temas, así que apenas aparecía en el buscador de GitHub. Se añadieron una descripción en inglés y 20 temas. Los dos README empiezan ahora por lo que hace el programa, con Linux, Wayland e Intuos Pro en la primera frase, una imagen de los paneles y una lista de funciones. El README inglés usa capturas en inglés. Las imágenes se dibujaron fuera de pantalla con los paneles reales y datos simulados. Las guías en inglés conservan las capturas en español. El usuario puso la imagen en inglés como vista previa al compartir el enlace.

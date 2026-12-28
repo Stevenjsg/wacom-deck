@@ -260,7 +260,8 @@ El número de evento puede cambiar al reconectar. El comando solo consulta `/pro
 9. [Menú radial](Docs/09-menu-radial.md)
 10. [Publicación en AUR](Docs/10-aur.md)
 11. [Informe de pruebas de mutación](Docs/11-pruebas-de-mutacion.md)
-12. [Perfil de referencia para Krita](Docs/krita.toml)
+12. [Referencias y licencias](Docs/12-referencias.md)
+13. [Perfil de referencia para Krita](Docs/krita.toml)
 
 ## Registro del proyecto
 
@@ -285,3 +286,5 @@ Wacom, Intuos y Touch Ring son marcas o marcas registradas de Wacom Co., Ltd. Ex
 ## Licencia
 
 Wacom Deck se distribuye bajo la [GNU General Public License](LICENSE), versión 3 o cualquier versión posterior (`GPL-3.0-or-later`), sin ninguna garantía.
+
+Los proyectos que usa o ha consultado, con sus licencias, están en [Referencias](Docs/12-referencias.md).
