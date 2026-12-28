@@ -4,6 +4,10 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — Version 1.0.0-rc.4
+
+The user authorized publishing rc.4 on GitHub as a pre-release. It brings together the English interface, the fixes from [INC-024](INCIDENTS.md#inc-024) to [INC-028](INCIDENTS.md#inc-028) and the tests added since rc.3. The release notes are in both languages and also summarize everything the program includes. 137 Rust tests in each language, 46 Qt checks and nine scripts passed. [INC-023](INCIDENTS.md#inc-023), checking INC-024 on a PTH-460 and publishing on AUR are pending.
+
 ## 2026-12-28 — Disconnection message and notice about the models
 
 When the cable was unplugged, `wacom-deck pen` showed `Input/output error (os error 5)`. It now shows "Tablet disconnected", like `wacom-deck monitor` and the service log. Other read errors keep their cause. Both READMEs warn that the program has only been used on a PTH-660. `.gitignore` excludes the user's personal notes. 137 Rust tests in each language, 46 Qt checks and nine scripts passed. The disconnection was tested with a real system error, not with the tablet. It was installed on the user's computer and the code was pushed to `main`, without publishing a new version.

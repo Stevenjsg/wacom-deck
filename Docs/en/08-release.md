@@ -1,4 +1,4 @@
-# Phase 8 · Wacom Deck 1.0.0-rc.3
+# Phase 8 · Wacom Deck 1.0.0-rc.4
 
 [Español](../08-entrega.md)
 
@@ -14,12 +14,12 @@ From the `target/dist` folder of the local build run the following.
 
 ```bash
 sha256sum -c SHA256SUMS
-sudo pacman -U ./wacom-deck-1.0.0rc3-1-x86_64.pkg.tar.zst
+sudo pacman -U ./wacom-deck-1.0.0rc4-1-x86_64.pkg.tar.zst
 ```
 
 ### Building with the release recipe
 
-Download `wacom-deck-1.0.0rc3.tar.gz`, `PKGBUILD` and `SHA256SUMS.public` into the same folder. With the base-devel tools installed, review the recipe and build without sudo.
+Download `wacom-deck-1.0.0rc4.tar.gz`, `PKGBUILD` and `SHA256SUMS.public` into the same folder. With the base-devel tools installed, review the recipe and build without sudo.
 
 ```bash
 sha256sum -c SHA256SUMS.public
@@ -59,8 +59,8 @@ From a Git clone, `./packaging/release.sh` builds HEAD in a temporary directory 
 Update the version in the three `Cargo.toml` files, `Cargo.lock` and `packaging/PKGBUILD.in`, and write what is new in `packaging/release-notes.md`. After the commit, create the tag, generate the files and publish with an authenticated gh session with write access.
 
 ```bash
-git tag -a v1.0.0-rc.3 -m 'Wacom Deck 1.0.0-rc.3'
-./packaging/release.sh v1.0.0-rc.3
+git tag -a v1.0.0-rc.4 -m 'Wacom Deck 1.0.0-rc.4'
+./packaging/release.sh v1.0.0-rc.4
 ./packaging/publish.sh Stevenjsg/wacom-deck
 ```
 

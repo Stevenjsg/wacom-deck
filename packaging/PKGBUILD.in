@@ -1,6 +1,6 @@
 # Maintainer: Stevenjsg <https://github.com/Stevenjsg>
 pkgname=wacom-deck
-pkgver=1.0.0rc3
+pkgver=1.0.0rc4
 pkgrel=1
 pkgdesc='Profiles and on-screen control maps for Wacom tablets on Hyprland'
 arch=('x86_64')

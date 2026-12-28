@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Versión 1.0.0-rc.4
+
+El usuario autorizó publicar la rc.4 en GitHub como versión preliminar. Reúne la interfaz en inglés, las correcciones de [INC-024](INCIDENCIAS.md#inc-024) a [INC-028](INCIDENCIAS.md#inc-028) y las pruebas añadidas desde la rc.3. Las novedades están en los dos idiomas y resumen también todo lo que incluye el programa. Pasaron 137 pruebas de Rust en cada idioma, 46 comprobaciones Qt y nueve scripts. Siguen pendientes [INC-023](INCIDENCIAS.md#inc-023), la comprobación de INC-024 en una PTH-460 y la publicación en AUR.
+
 ## 2026-12-28 — Mensaje de desconexión y aviso sobre los modelos
 
 Al desconectar el cable, `wacom-deck pen` mostraba `Input/output error (os error 5)`. Ahora muestra «Tableta desconectada», igual que `wacom-deck monitor` y el diario del servicio. Los demás errores de lectura conservan su causa. Los dos README avisan de que el programa solo se ha usado en una PTH-660. `.gitignore` excluye las notas personales del usuario. Pasaron 137 pruebas de Rust en cada idioma, 46 comprobaciones Qt y nueve scripts. La desconexión se probó con un error real del sistema, no con la tableta. Se instaló en el equipo del usuario y se subió el código a `main`, sin publicar una versión nueva.

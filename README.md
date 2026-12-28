@@ -4,7 +4,7 @@
 
 See what every control on your Wacom tablet does while you draw on Hyprland. Wacom Deck picks the profile from the active window, shows the ExpressKeys map and tells you when the ring or the dials switch modes. It includes a graphical editor, a pressure monitor and optional Krita integration.
 
-**1.0.0-rc.3** · The Intuos Pro M PTH-660 over USB is the model tested on Omarchy. The [catalog of five models](Docs/en/06-models.md) includes experimental readers for four more tablets and [Bluetooth on the PTH-660 and PTH-860](Docs/en/07-bluetooth.md). One tablet is used at a time. Experimental models start in observation mode.
+**1.0.0-rc.4** · The Intuos Pro M PTH-660 over USB is the model tested on Omarchy. The [catalog of five models](Docs/en/06-models.md) includes experimental readers for four more tablets and [Bluetooth on the PTH-660 and PTH-860](Docs/en/07-bluetooth.md). One tablet is used at a time. Experimental models start in observation mode.
 
 > **Only used on one tablet.** The program has only been used on the author's Intuos Pro M (PTH-660), over USB and Bluetooth. Over Bluetooth the tablet sometimes turns itself off ([INC-023](Docs/en/INCIDENTS.md#inc-023)). Support for the other models is based on libwacom and the Linux driver, with simulated tests. Nobody has checked it on a real tablet, so it may fail.
 
