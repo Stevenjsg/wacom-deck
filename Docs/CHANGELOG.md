@@ -4,6 +4,10 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Capturas en español actualizadas
+
+Las capturas en español del editor, el mapa y el panel del lápiz muestran ya la interfaz actual, con la elección de acción por tecla y el botón «Krita…». Se dibujaron igual que las inglesas y con los mismos datos de ejemplo. Solo cambia la documentación.
+
 ## 2026-12-28 — Capturas en inglés en las guías
 
 Las guías en inglés muestran ya la interfaz en inglés: editor, anillo, menú radial, prueba de lápiz, ajustes de Krita y panel del lápiz. Las imágenes se dibujaron fuera de pantalla con los componentes reales y datos de ejemplo. Las capturas en español del editor son de una versión anterior y no muestran la elección de acción por tecla. Solo cambia la documentación.
