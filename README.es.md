@@ -2,7 +2,15 @@
 
 [English](README.md)
 
-Consulta las asignaciones de tu tableta Wacom mientras dibujas en Hyprland. Wacom Deck selecciona el perfil según la ventana activa, muestra el mapa de ExpressKeys y avisa al cambiar de modo del anillo o de los diales. Incluye editor gráfico, monitor de presión y una integración opcional con Krita.
+Wacom Deck configura las ExpressKeys y el Touch Ring de las tabletas Wacom Intuos Pro en Linux, para Hyprland sobre Wayland. Apoya el dedo en una tecla y un mapa en pantalla muestra qué hace cada control, sin salir del dibujo.
+
+![Mapa de ExpressKeys, menú radial, monitor del lápiz y aviso del Touch Ring en Wacom Deck](Docs/resumen.png)
+
+- **Perfiles por aplicación**, elegidos según la ventana activa y recargados al guardar.
+- **Mapa en pantalla** de las ExpressKeys y aviso al cambiar de modo del anillo o de los diales.
+- **[Menú radial](#menú-radial)** de dos a ocho acciones, con una tecla y el anillo.
+- **[Editor gráfico](#editor-gráfico)** para los atajos, los modos del anillo y los tiempos.
+- **[Monitor del lápiz](#monitor-del-lápiz)** con presión, inclinación y posición, e integración opcional con Krita.
 
 **1.0.0-rc.4** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
 

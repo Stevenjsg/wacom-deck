@@ -2,7 +2,15 @@
 
 [Español](README.es.md)
 
-See what every control on your Wacom tablet does while you draw on Hyprland. Wacom Deck picks the profile from the active window, shows the ExpressKeys map and tells you when the ring or the dials switch modes. It includes a graphical editor, a pressure monitor and optional Krita integration.
+Wacom Deck sets up the ExpressKeys and Touch Ring of Wacom Intuos Pro tablets on Linux, for Hyprland on Wayland. Rest a finger on a key and a map on screen shows what every control does, without leaving your drawing.
+
+![ExpressKeys map, radial menu, pen monitor and Touch Ring notice in Wacom Deck](Docs/en/overview.png)
+
+- **Profiles per application**, chosen from the active window and reloaded on save.
+- **On-screen map** of the ExpressKeys, and a notice when the ring or the dials switch modes.
+- **[Radial menu](#radial-menu)** with two to eight actions, using a key and the ring.
+- **[Graphical editor](#graphical-editor)** for shortcuts, ring modes and delays.
+- **[Pen monitor](#pen-monitor)** with pressure, tilt and position, and optional Krita integration.
 
 **1.0.0-rc.4** · The Intuos Pro M PTH-660 over USB is the model tested on Omarchy. The [catalog of five models](Docs/en/06-models.md) includes experimental readers for four more tablets and [Bluetooth on the PTH-660 and PTH-860](Docs/en/07-bluetooth.md). One tablet is used at a time. Experimental models start in observation mode.
 
@@ -72,7 +80,7 @@ The service and the ExpressKeys monitor detect changes when you save. Delays app
 
 ## Touch Ring notice
 
-![Preview of the second ring mode in Krita](Docs/touch-ring.png)
+![Preview of the second ring mode in Krita](Docs/en/touch-ring.png)
 
 The screenshots show the Spanish interface.
 
@@ -99,7 +107,7 @@ The monitor starts on demand. It reads the raw signal without changing the curve
 
 ## Floating ExpressKeys panel
 
-![Krita map with contact on the left and a press on the right](Docs/expresskeys.png)
+![Krita map with contact on the left and a press on the right](Docs/en/expresskeys.png)
 
 With the default settings, rest a finger on an ExpressKey for **1 second** without pressing to open the map. Lifting it earlier cancels the wait. Pressing runs the shortcut immediately. With the map open, touching lights up the number and pressing lights up the whole row. You can move to another key without waiting again while you keep contact. The map closes when you lift the last finger, leave the application with a profile or lose the connection. Over USB, a long center press also opens the map. The ring draws the finger position. When Rust emits the shortcuts, the center of the map shows the name and number of the active mode.
 

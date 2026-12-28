@@ -4,6 +4,18 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-28 — GitHub description and README introduction
+
+The repository had no description or topics, so it hardly appeared in the GitHub search. An English description and 20 topics were added. Both READMEs now start with what the program does, with Linux, Wayland and Intuos Pro in the first sentence, an image of the panels and a list of features. The English README uses English screenshots. The images were drawn off screen with the real panels and simulated data. The English guides keep the Spanish screenshots. The user set the English image as the preview shown when sharing the link.
+
+## 2026-12-28 — AUR registration closed
+
+The user tried to create their account and AUR has paused new registrations because of a wave of automated accounts. It is temporary and there is no date. The reopening will be announced on [aur-general](https://lists.archlinux.org/mailman3/lists/aur-general.lists.archlinux.org/) and in the [Arch news](https://archlinux.org/news/). Publishing on AUR is waiting for the account and for the package name to be decided.
+
+## 2026-12-28 — Installation of rc.4
+
+rc.4 was published on GitHub and installed on the user's computer. Both services started, the PTH-660 connected over USB and the settings and profiles did not change. Only the documentation changes.
+
 ## 2026-12-28 — Version 1.0.0-rc.4
 
 The user authorized publishing rc.4 on GitHub as a pre-release. It brings together the English interface, the fixes from [INC-024](INCIDENTS.md#inc-024) to [INC-028](INCIDENTS.md#inc-028) and the tests added since rc.3. The release notes are in both languages and also summarize everything the program includes. 137 Rust tests in each language, 46 Qt checks and nine scripts passed. [INC-023](INCIDENTS.md#inc-023), checking INC-024 on a PTH-460 and publishing on AUR are pending.

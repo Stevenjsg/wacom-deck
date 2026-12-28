@@ -4,6 +4,18 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-28 — Descripción en GitHub y presentación del README
+
+El repositorio no tenía descripción ni temas, así que apenas aparecía en el buscador de GitHub. Se añadieron una descripción en inglés y 20 temas. Los dos README empiezan ahora por lo que hace el programa, con Linux, Wayland e Intuos Pro en la primera frase, una imagen de los paneles y una lista de funciones. El README inglés usa capturas en inglés. Las imágenes se dibujaron fuera de pantalla con los paneles reales y datos simulados. Las guías en inglés conservan las capturas en español. El usuario puso la imagen en inglés como vista previa al compartir el enlace.
+
+## 2026-12-28 — Registro de AUR cerrado
+
+El usuario intentó crear su cuenta y AUR tiene los registros nuevos en pausa por una oleada de cuentas automáticas. Es temporal y no hay fecha. La reapertura se anunciará en [aur-general](https://lists.archlinux.org/mailman3/lists/aur-general.lists.archlinux.org/) y en las [noticias de Arch](https://archlinux.org/news/). La publicación en AUR queda a la espera de la cuenta y de decidir el nombre del paquete.
+
+## 2026-12-28 — Instalación de la rc.4
+
+La rc.4 quedó publicada en GitHub y se instaló en el equipo del usuario. Los dos servicios arrancaron, la PTH-660 conectó por USB y los ajustes y perfiles no cambiaron. Solo cambia la documentación.
+
 ## 2026-12-28 — Versión 1.0.0-rc.4
 
 El usuario autorizó publicar la rc.4 en GitHub como versión preliminar. Reúne la interfaz en inglés, las correcciones de [INC-024](INCIDENCIAS.md#inc-024) a [INC-028](INCIDENCIAS.md#inc-028) y las pruebas añadidas desde la rc.3. Las novedades están en los dos idiomas y resumen también todo lo que incluye el programa. Pasaron 137 pruebas de Rust en cada idioma, 46 comprobaciones Qt y nueve scripts. Siguen pendientes [INC-023](INCIDENCIAS.md#inc-023), la comprobación de INC-024 en una PTH-460 y la publicación en AUR.
