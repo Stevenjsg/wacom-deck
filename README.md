@@ -11,6 +11,7 @@ Wacom Deck sets up the ExpressKeys and Touch Ring of Wacom Intuos Pro tablets on
 - **[Radial menu](#radial-menu)** with two to eight actions, using a key and the ring.
 - **[Graphical editor](#graphical-editor)** for shortcuts, ring modes and delays.
 - **[Pen monitor](#pen-monitor)** with pressure, tilt and position, and optional Krita integration.
+- **[Active area](Docs/en/04-pen.md#active-area)** with the aspect ratio of the screen, so that strokes are not distorted.
 
 **1.0.0-rc.4** · The Intuos Pro M PTH-660 over USB is the model tested on Omarchy. The [catalog of five models](Docs/en/06-models.md) includes experimental readers for four more tablets and [Bluetooth on the PTH-660 and PTH-860](Docs/en/07-bluetooth.md). One tablet is used at a time. Experimental models start in observation mode.
 
@@ -62,6 +63,8 @@ Edit `~/.config/wacom-deck/settings.toml` and save the file. If you use `XDG_CON
 | `ring.notification_ms` | 1500 | How long the dial mode notice stays visible |
 | `ui.language` | auto | [Language](#language) of the interface |
 | `pen.enabled` | true | Allows the Wacom Deck pen monitor to read the pen |
+| `tablet.area` | hyprland | [Active area](Docs/en/04-pen.md#active-area): `hyprland` changes nothing, `proportional` or `full` |
+| `tablet.output` | auto | Screen of the active area |
 
 Times are positive integers in milliseconds. For example, to open the map after 0.7 seconds in every application, change `hold_ms` to `700` inside `[expresskeys]`. To change it only in Krita, add these lines at the end of `~/.config/wacom-deck/profiles/krita.toml` if the section does not exist yet.
 
@@ -70,7 +73,7 @@ Times are positive integers in milliseconds. For example, to open the map after 
 hold_ms = 700
 ```
 
-Each profile field takes priority over the global one. The language is global only. To customize the dial, write `hold_ms` or `notification_ms` in the existing `[ring]` section, before `[[ring.modes]]`. Old profiles that contain `hold_ms = 500` in that section keep that value. Remove the line to inherit the global setting. You can add `[pen]` with `enabled = false` to pause the monitor in that application only. This does not change how the pen works in Krita.
+Each profile field takes priority over the global one. The language and the active area are global only. To customize the dial, write `hold_ms` or `notification_ms` in the existing `[ring]` section, before `[[ring.modes]]`. Old profiles that contain `hold_ms = 500` in that section keep that value. Remove the line to inherit the global setting. You can add `[pen]` with `enabled = false` to pause the monitor in that application only. This does not change how the pen works in Krita.
 
 - `wacom-deck settings` validates the files and shows the global settings on disk.
 - `wacom-deck settings krita` shows the effective Krita settings on disk.

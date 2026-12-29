@@ -5,6 +5,8 @@ Rectangle {
     id: card
     property var sample: ({})
     property bool demo: false
+    // Zona útil en milímetros: x, y, ancho, alto y medidas de la tableta.
+    property var zone: null
     property string problem: ""
     property color surface: "#121212"
     property color ink: "#bebebe"
@@ -88,6 +90,17 @@ Rectangle {
                 x: 1; width: tablet.width - 2; height: 1
                 color: card.soft
             }
+        }
+        Rectangle {
+            objectName: "penZone"
+            visible: !!card.zone
+            x: card.zone ? tablet.width * card.zone[0] / card.zone[4] : 0
+            y: card.zone ? tablet.height * card.zone[1] / card.zone[5] : 0
+            width: card.zone ? tablet.width * card.zone[2] / card.zone[4] : 0
+            height: card.zone ? tablet.height * card.zone[3] / card.zone[5] : 0
+            color: Qt.alpha(card.accent, 0.08)
+            border.color: Qt.alpha(card.accent, 0.45)
+            radius: 3
         }
         Rectangle {
             objectName: "penPoint"

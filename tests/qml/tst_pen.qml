@@ -34,6 +34,17 @@ Item {
             verify(!findChild(meter, "penPoint").visible)
             verify(!findChild(meter, "side2").down)
         }
+        function test_activeArea() {
+            const zone = findChild(meter, "penZone")
+            verify(!zone.visible)
+            meter.zone = [0, 11, 224, 126, 224, 148]
+            verify(zone.visible)
+            compare(zone.width, 150)
+            fuzzyCompare(zone.y, 99 * 11 / 148, 0.01)
+            fuzzyCompare(zone.height, 99 * 126 / 148, 0.01)
+            meter.zone = null
+            verify(!zone.visible)
+        }
         function test_disconnect() {
             meter.problem = "Sin señal"
             compare(meter.status, "Sin señal")

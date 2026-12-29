@@ -1,5 +1,6 @@
 use wacom_deck_core::{lang::tr, say, tell, warn};
 mod activity;
+mod area;
 mod hypr;
 mod keyboard;
 mod led;
@@ -31,7 +32,7 @@ enum Message {
 }
 type Sender = SyncSender<Message>;
 
-fn read_pad(tx: &Sender) -> Result<(), String> {
+fn read_pad(tx: &Sender, area: &area::Sender) -> Result<(), String> {
     let mut reader = Reader::open()?;
     warn!(
         "Pad conectado · {} · {}",
@@ -41,6 +42,7 @@ fn read_pad(tx: &Sender) -> Result<(), String> {
     );
     tx.send(Message::Pad(Some((reader.path.clone(), reader.device))))
         .map_err(|e| e.to_string())?;
+    let _ = area.send(area::Event::Tablet(reader.device.model));
     let mut activity = activity::Activity::new(Instant::now());
     loop {
         let report = match reader.report() {
@@ -243,19 +245,30 @@ fn run() -> Result<(), String> {
     } else {
         None
     };
+    let tablet = profiles.tablet.clone();
     let mut state = State::new(profiles);
     state.set_native(output.is_some());
     let (tx, rx) = mpsc::sync_channel(128);
+    // En modo de lectura el servicio tampoco cambia Hyprland.
+    let screens = area::start(session.then(|| runtime.clone()), tablet);
     let start = Instant::now();
     let reload = tx.clone();
+    let changed = screens.clone();
     config::watch(config_path, initial, move |p| {
+        let _ = changed.send(area::Event::Settings(p.tablet.clone()));
         reload.send(Message::Config(p)).is_ok()
     });
-    worker("Pad", tx.clone(), read_pad, || Message::Pad(None));
+    let found = screens.clone();
+    worker(
+        "Pad",
+        tx.clone(),
+        move |sender| read_pad(sender, &found),
+        || Message::Pad(None),
+    );
     worker(
         "Hyprland",
         tx.clone(),
-        move |sender| hypr::listen(&runtime, sender),
+        move |sender| hypr::listen(&runtime, sender, &screens),
         || Message::Focus(None),
     );
     thread::spawn(move || {

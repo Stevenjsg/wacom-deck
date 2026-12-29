@@ -138,7 +138,7 @@ def decode(doc):
 try:
     doc = tomllib.load(sys.stdin.buffer)
     if sys.argv[1] == "settings":
-        table(doc, (), "settings", ("expresskeys", "ring", "bluetooth", "pen", "ui"))
+        table(doc, (), "settings", ("expresskeys", "ring", "bluetooth", "pen", "ui", "tablet"))
         settings(doc)
         ui = doc.get("ui", {})
         table(ui, (), "ui", ("language",))
@@ -146,6 +146,13 @@ try:
             emit("ui.language", ui["language"])
         else:
             print("-")
+        tablet = doc.get("tablet", {})
+        table(tablet, (), "tablet", ("area", "output"))
+        for field in ("area", "output"):
+            if field in tablet:
+                emit(f"tablet.{field}", tablet[field])
+            else:
+                print("-")
     else:
         decode(doc)
 except (ValueError, OverflowError) as error:

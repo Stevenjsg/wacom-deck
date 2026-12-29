@@ -24,6 +24,19 @@ ShellRoot {
         }
     }
     Process {
+        id: area
+        command: [root.cli, "area", "--json"]
+        stdout: StdioCollector { id: desk }
+        stderr: StdioCollector {}
+        onExited: code => {
+            try {
+                editor.desk = code === 0 ? JSON.parse(desk.text) : null
+            } catch (error) {
+                editor.desk = null
+            }
+        }
+    }
+    Process {
         id: reader
         command: [root.cli, "edit", "--read"]
         stdout: StdioCollector { id: data }
@@ -137,6 +150,7 @@ ShellRoot {
                 krita.running = true
             }
             onWindowsRequested: windows.running = true
+            onDeskRequested: area.running = true
             onCreateRequested: (source, destination, content) => writer.submit(source, content, destination)
             onSaveRequested: (file, content) => writer.submit(file, content, "")
         }

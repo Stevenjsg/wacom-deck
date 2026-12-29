@@ -23,6 +23,8 @@ ShellRoot {
                     if (value.version !== 1) return
                     root.monitorEnabled = value.enabled !== false
                     meter.problem = ""
+                    // Leer la zona al acercar el lápiz recoge también los cambios de otros programas.
+                    if (!root.demo && value.proximity && !meter.sample.proximity) area.running = true
                     meter.sample = value
                 } catch (error) {
                     meter.problem = Lang.tr("Lectura no válida")
@@ -37,6 +39,23 @@ ShellRoot {
                 meter.problem = Lang.tr("Sin señal · Reconectando")
                 retry.restart()
             }
+        }
+    }
+    Process {
+        id: area
+        command: [root.executable, "area", "--json"]
+        stdout: StdioCollector { id: desk }
+        stderr: StdioCollector {}
+        onExited: code => {
+            let zone = null
+            try {
+                const value = JSON.parse(desk.text)
+                const size = value.current.size
+                if (code === 0 && value.tablet && !value.transform && size[0] > 0 && size[1] > 0)
+                    zone = value.current.position.concat(size, value.tablet)
+            } catch (error) {
+            }
+            meter.zone = zone
         }
     }
     Timer { id: retry; interval: 2000; onTriggered: reader.running = true }

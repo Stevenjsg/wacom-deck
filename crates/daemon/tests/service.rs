@@ -37,6 +37,7 @@ impl Session {
                 let mut socket = socket.unwrap();
                 let mut request = [0; 14];
                 socket.read_exact(&mut request).unwrap();
+                // Sin --session tampoco se consulta la zona de la tableta.
                 assert_eq!(&request, b"j/activewindow");
                 socket
                     .write_all(br#"{"class":"terminal","address":"0x1"}"#)

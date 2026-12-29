@@ -4,6 +4,12 @@
 
 After each request to the project, add an entry at the top, even if there was only analysis or decisions. Use the local Madrid date in YYYY-MM-DD format and a short title. Summarize the result, the checks and anything pending. Link the related [incidents](INCIDENTS.md). Write the entry in both languages.
 
+## 2026-12-29 — Active area of the tablet
+
+The editor has an [Active area](04-pen.md#active-area) page to make the tablet keep the aspect ratio of the screen or use the whole surface. The service calculates the area for each model and applies it in Hyprland without editing its files. It is off by default and can restore the previous values. The `wacom-deck area` command says whether the strokes are distorted and the pen panel draws the area. The catalog includes the measurements of each tablet. The user's configuration was already correct: 224 × 126 mm for their 16:9 screen. The Rust tests in both languages, the Qt ones and the nine scripts passed, with a simulated Hyprland. The user installed it and tested it in Krita: with the whole tablet a circle came out 18% wider and, back to the Hyprland values, it came out round. Testing it with another screen is pending. It is not included in rc.4.
+
+A Blender profile was also created on the user's computer. It is not part of the repository.
+
 ## 2026-12-28 — Updated Spanish screenshots
 
 The Spanish screenshots of the editor, the map and the pen panel now show the current interface, with the choice of action per key and the "Krita…" button. They were drawn in the same way as the English ones, with the same sample data. Only the documentation changes.

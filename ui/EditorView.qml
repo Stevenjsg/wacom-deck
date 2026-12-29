@@ -55,10 +55,49 @@ Rectangle {
         draft = d
         changed()
     }
-    readonly property var pages: ["ExpressKeys", tabletModel.relative ? Lang.tr("Diales") : "Touch Ring", Lang.tr("Perfil"), Lang.tr("Ajustes globales"), Lang.tr("Prueba de lápiz"), Lang.tr("Menú radial")]
+    readonly property var pages: ["ExpressKeys", tabletModel.relative ? Lang.tr("Diales") : "Touch Ring", Lang.tr("Perfil"), Lang.tr("Ajustes globales"), Lang.tr("Prueba de lápiz"), Lang.tr("Menú radial"), Lang.tr("Zona activa")]
     // La página 5 pertenece al perfil y se muestra junto a sus controles.
-    readonly property var pageOrder: [0, 1, 5, 2, 3, 4]
+    readonly property var pageOrder: [0, 1, 5, 2, 3, 6, 4]
     function profilePage(index) { return index < 3 || index === 5 }
+    // Las páginas 3 y 6 editan settings.toml.
+    function systemPage(index) { return index === 3 || index === 6 }
+    function sameFile(a, b) { return (profilePage(a) && profilePage(b)) || (systemPage(a) && systemPage(b)) }
+    // Pantallas y zona que tiene Hyprland. Lo rellena wacom-deck area --json.
+    property var desk: null
+    signal deskRequested()
+    readonly property string areaMode: draft?.tablet?.area ?? "hyprland"
+    readonly property string areaOutput: draft?.tablet?.output ?? "auto"
+    function monitorNamed(output) {
+        return desk?.monitors.find(m => output === "current" ? m.focused
+            : output.startsWith("desc:") ? m.description.startsWith(output.slice(5).trim()) : m.name === output) ?? null
+    }
+    // El mismo cálculo que hace el servicio en crates/core/src/area.rs.
+    readonly property var areaPlan: {
+        const size = tabletModel.size ?? [224, 148]
+        const full = (desk?.transform ?? 0) % 2 ? [size[1], size[0]] : size
+        const plan = {full: full, zone: [0, 0, full[0], full[1]], screen: null, name: ""}
+        if (!desk || !desk.monitors.length) return plan
+        const chosen = areaMode !== "hyprland" && monitorNamed(areaOutput)
+        const monitor = chosen || monitorNamed(desk.original.output)
+        plan.name = monitor ? monitor.name : Lang.tr("Todas las pantallas")
+        const edge = (i, f) => f(...desk.monitors.map(m => m.position[i] + (f === Math.max ? m.size[i] : 0)))
+        plan.screen = desk.region[0] > 0 && desk.region[1] > 0 ? desk.region : monitor ? monitor.size
+            : [0, 1].map(i => edge(i, Math.max) - edge(i, Math.min))
+        if (areaMode === "proportional") {
+            const aspect = plan.screen[0] / plan.screen[1]
+            const w = Math.min(full[0], full[1] * aspect), h = Math.min(full[1], full[0] / aspect)
+            plan.zone = [(full[0] - w) / 2, (full[1] - h) / 2, w, h]
+        } else if (areaMode === "hyprland" && desk.original.size[0] > 0 && desk.original.size[1] > 0)
+            plan.zone = desk.original.position.concat(desk.original.size)
+        return plan
+    }
+    // Cuánto se ensancha (o se estrecha, si es negativo) un trazo en pantalla.
+    readonly property int areaStretch: {
+        const plan = areaPlan
+        if (!plan.screen) return 0
+        const ratio = plan.screen[0] / plan.screen[1] / (plan.zone[2] / plan.zone[3])
+        return Math.round(100 * (ratio >= 1 ? ratio - 1 : 1 - 1 / ratio))
+    }
     readonly property var menuNumbers: Object.keys(draft?.menu?.items ?? {})
     function setMenu(button, total) {
         const d = JSON.parse(JSON.stringify(draft))
@@ -75,7 +114,7 @@ Rectangle {
         draft = d
         changed()
     }
-    readonly property var current: library ? (page === 3 ? library.system : library.profiles[profileIndex]) : null
+    readonly property var current: library ? (systemPage(page) ? library.system : library.profiles[profileIndex]) : null
     readonly property var defaults: library?.system.data ?? ({})
     signal saveRequested(string file, string request)
     signal reloadRequested()
@@ -91,6 +130,7 @@ Rectangle {
         profileIndex = Math.max(0, data.profiles.findIndex(p => p.file === previous))
         reset()
         if (page === 2) windowsRequested()
+        if (page === 6) deskRequested()
     }
     function startProfile() {
         if (dirty || busy || !library) return
@@ -140,13 +180,14 @@ Rectangle {
         dirty = creating || JSON.stringify(draft) !== JSON.stringify(current.data)
     }
     function go(index) {
-        if (index < 0 || index >= pages.length || busy || (dirty && !(profilePage(page) && profilePage(index)))) return
-        const switchFile = (page === 3) !== (index === 3)
+        if (index < 0 || index >= pages.length || busy || (dirty && !sameFile(page, index))) return
+        const switchFile = systemPage(page) !== systemPage(index)
         page = index
         scroll.contentY = 0
         highlight = -1
         if (switchFile) reset()
         if (index === 2) windowsRequested()
+        if (index === 6) deskRequested()
     }
     function save() {
         if (busy || !dirty) return
@@ -356,12 +397,12 @@ Rectangle {
                     required property int modelData
                     readonly property int index: modelData
                     objectName: "page" + index
-                    visible: index === 5 ? view.tabletModel.dials > 0 : index !== 1 || (view.page === 3 ? view.tabletModel.dials > 0 : view.modeCount > 0)
+                    visible: index === 5 ? view.tabletModel.dials > 0 : index !== 1 || (view.systemPage(view.page) ? view.tabletModel.dials > 0 : view.modeCount > 0)
                     readonly property bool selected: view.page === index
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 43
+                    Layout.preferredHeight: 38
                     Layout.topMargin: index === 3 ? 14 : 0
-                    enabled: !view.busy && (!view.dirty || view.page === index || (view.profilePage(view.page) && view.profilePage(index)))
+                    enabled: !view.busy && (!view.dirty || view.page === index || view.sameFile(view.page, index))
                     opacity: enabled ? 1 : 0.5
                     onClicked: view.go(index)
                     contentItem: Caption {
@@ -381,7 +422,7 @@ Rectangle {
             Item { Layout.fillHeight: true }
             Rectangle {
                 id: tablet
-                visible: view.height >= 642
+                visible: view.height >= 662
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 170; implicitHeight: 112; radius: 9
                 color: view.surface; border.color: view.line
@@ -408,7 +449,7 @@ Rectangle {
                 Layout.preferredHeight: 36
                 model: view.models.map(m => m.code)
                 currentIndex: view.modelIndex
-                enabled: !view.busy && view.profilePage(view.page)
+                enabled: !view.busy && (view.profilePage(view.page) || view.page === 6)
                 Accessible.name: Lang.tr("Modelo para editar")
                 onActivated: index => {
                     view.dialIndex = 0
@@ -436,7 +477,8 @@ Rectangle {
                 view.creating ? Lang.tr("Copia de ") + view.current.data.profile.name + Lang.tr(". Revisa los atajos antes de crear el perfil.") : Lang.tr("Deja un tiempo vacío para heredar el ajuste global."),
                 Lang.tr("Estos valores se aplican a todos los perfiles sin ajuste propio."),
                 Lang.tr("Prueba el trazo aquí. Abre «Krita…» para aplicar la curva o configurar los botones."),
-                view.tabletModel.relative ? Lang.tr("Mantén la tecla, gira un dial para elegir y suelta. El centro cancela.") : Lang.tr("Mantén la tecla, desliza el dedo por el anillo y suelta. El centro cancela.")][view.page]
+                view.tabletModel.relative ? Lang.tr("Mantén la tecla, gira un dial para elegir y suelta. El centro cancela.") : Lang.tr("Mantén la tecla, desliza el dedo por el anillo y suelta. El centro cancela."),
+                Lang.tr("Elige qué parte de la tableta corresponde a la pantalla. Se aplica al guardar.")][view.page]
             wrapMode: Text.WordWrap
         }
         Flickable {
@@ -452,7 +494,7 @@ Rectangle {
                 id: form
                 focus: true
                 width: parent.width - 12
-                sourceComponent: !view.draft ? null : view.page === 0 ? keysPage : view.page === 1 ? ringPage : view.page === 4 ? labPage : view.page === 5 ? menuPage : settingsPage
+                sourceComponent: !view.draft ? null : view.page === 0 ? keysPage : view.page === 1 ? ringPage : view.page === 4 ? labPage : view.page === 5 ? menuPage : view.page === 6 ? areaPage : settingsPage
             }
         }
     }
@@ -771,6 +813,102 @@ Rectangle {
                     currentIndex: Math.max(0, codes.indexOf(view.draft?.ui?.language ?? "auto"))
                     onActivated: index => view.setOption("ui", "language", codes[index])
                 }
+            }
+        }
+    }
+    Component {
+        id: areaPage
+        ColumnLayout {
+            spacing: 12
+            RowLayout {
+                spacing: 12
+                Caption { Layout.fillWidth: true; text: Lang.tr("Superficie de dibujo") }
+                ThemePicker {
+                    objectName: "areaPicker"
+                    Layout.preferredWidth: 276
+                    readonly property var codes: ["hyprland", "proportional", "full"]
+                    model: [Lang.tr("La que tenga Hyprland"), Lang.tr("Mantener la proporción"), Lang.tr("Usar toda la tableta")]
+                    currentIndex: Math.max(0, codes.indexOf(view.areaMode))
+                    onActivated: index => {
+                        if (!view.draft.tablet) view.draft.tablet = {area: "hyprland", output: "auto"}
+                        view.draft.tablet.area = codes[index]
+                        view.draft = Object.assign({}, view.draft)
+                        view.changed()
+                    }
+                }
+            }
+            RowLayout {
+                spacing: 12
+                enabled: view.areaMode !== "hyprland"
+                opacity: enabled ? 1 : 0.5
+                Caption { Layout.fillWidth: true; text: Lang.tr("Pantalla") }
+                ThemePicker {
+                    objectName: "outputPicker"
+                    Layout.preferredWidth: 276
+                    // Una pantalla guardada sigue en la lista aunque esté desconectada.
+                    readonly property var codes: {
+                        const names = ["auto"].concat((view.desk?.monitors ?? []).map(m => m.name))
+                        return names.includes(view.areaOutput) ? names : names.concat(view.areaOutput)
+                    }
+                    model: codes.map((name, i) => {
+                        if (!i) return Lang.tr("La asignada en Hyprland")
+                        const monitor = view.monitorNamed(name)
+                        return monitor ? name + "  ·  " + monitor.size.map(Math.round).join(" × ") : name + Lang.tr(" · Desconectada")
+                    })
+                    currentIndex: codes.indexOf(view.areaOutput)
+                    onActivated: index => {
+                        view.draft.tablet.output = codes[index]
+                        view.draft = Object.assign({}, view.draft)
+                        view.changed()
+                    }
+                }
+            }
+            Rectangle {
+                id: board
+                objectName: "areaBoard"
+                readonly property real unit: Math.min(330 / view.areaPlan.full[0], (view.height < 640 ? 128 : 206) / view.areaPlan.full[1])
+                Layout.topMargin: 8
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: view.areaPlan.full[0] * unit
+                implicitHeight: view.areaPlan.full[1] * unit
+                radius: 5
+                color: Qt.alpha(view.ink, 0.035)
+                border.color: view.line
+                Rectangle {
+                    objectName: "areaZone"
+                    x: view.areaPlan.zone[0] * board.unit; y: view.areaPlan.zone[1] * board.unit
+                    width: view.areaPlan.zone[2] * board.unit; height: view.areaPlan.zone[3] * board.unit
+                    radius: 3
+                    color: Qt.alpha(view.accent, 0.12)
+                    border.color: view.accent
+                }
+            }
+            Caption {
+                objectName: "areaSummary"
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                font.bold: true
+                readonly property var plan: view.areaPlan
+                text: plan.zone.slice(2).map(v => Math.round(v * 10) / 10).join(" × ") + " mm  ·  "
+                    + Math.round(100 * plan.zone[2] * plan.zone[3] / plan.full[0] / plan.full[1]) + Lang.tr(" % de la tableta")
+                    + (plan.name ? "  ·  " + plan.name : "")
+            }
+            Caption {
+                objectName: "areaResult"
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: view.soft
+                text: !view.desk ? Lang.tr("No se pudieron leer las pantallas de Hyprland.")
+                    : !view.areaStretch ? Lang.tr("Los trazos conservan su forma.")
+                    : (view.areaStretch > 0 ? Lang.tr("Los trazos salen más anchos: ") : Lang.tr("Los trazos salen más altos: ")) + Math.abs(view.areaStretch) + " %"
+            }
+            Caption {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                color: view.soft; wrapMode: Text.WordWrap
+                text: view.areaMode === "hyprland" ? Lang.tr("Wacom Deck no cambia nada en este modo.")
+                    : Lang.tr("Tu archivo de Hyprland no se edita. Con la primera opción vuelven sus valores.")
             }
         }
     }

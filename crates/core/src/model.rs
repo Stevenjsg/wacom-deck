@@ -11,6 +11,9 @@ pub struct Model {
     pub modes: usize,
     pub relative: bool,
     pub pen: Option<(u32, u32)>,
+    /// Superficie de dibujo en centésimas de milímetro, según el controlador de Linux o el
+    /// descriptor HID. Las fichas de libwacom la redondean a pulgadas.
+    pub size: (u32, u32),
 }
 pub const M: Model = Model {
     code: "PTH-660",
@@ -21,6 +24,7 @@ pub const M: Model = Model {
     modes: 4,
     relative: false,
     pen: Some((44800, 29600)),
+    size: (22400, 14800),
 };
 pub const MODELS: &[Model] = &[
     M,
@@ -29,6 +33,7 @@ pub const MODELS: &[Model] = &[
         usb: &["0358"],
         bt: Some("0361"),
         pen: Some((62200, 43200)),
+        size: (31100, 21600),
         ..M
     },
     Model {
@@ -38,6 +43,7 @@ pub const MODELS: &[Model] = &[
         modes: 1,
         bt: None,
         pen: None,
+        size: (15960, 9975),
         ..M
     },
     Model {
@@ -48,6 +54,7 @@ pub const MODELS: &[Model] = &[
         relative: true,
         bt: None,
         pen: None,
+        size: (26300, 14800),
         ..M
     },
     Model {
@@ -58,6 +65,7 @@ pub const MODELS: &[Model] = &[
         modes: 0,
         bt: None,
         pen: None,
+        size: (15200, 9500),
         ..M
     },
 ];
@@ -68,15 +76,23 @@ impl Model {
             .copied()
             .find(|m| m.code.eq_ignore_ascii_case(code))
     }
+    pub fn mm(self) -> (f64, f64) {
+        (
+            f64::from(self.size.0) / 100.0,
+            f64::from(self.size.1) / 100.0,
+        )
+    }
     pub fn json(self) -> String {
         format!(
-            r#"{{"code":"{}","keys":{},"dials":{},"modes":{},"relative":{},"bluetooth":{}}}"#,
+            r#"{{"code":"{}","keys":{},"dials":{},"modes":{},"relative":{},"bluetooth":{},"size":[{},{}]}}"#,
             self.code,
             self.keys,
             self.dials,
             self.modes,
             self.relative,
-            self.bt.is_some()
+            self.bt.is_some(),
+            self.mm().0,
+            self.mm().1
         )
     }
 }

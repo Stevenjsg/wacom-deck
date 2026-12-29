@@ -38,6 +38,10 @@ En **Perfil** puedes cambiar el nombre, las clases de ventana y los tiempos de l
 
 En **Ajustes globales** se editan los cuatro tiempos en milisegundos, el estado del monitor del lápiz y el idioma de la interfaz. El archivo corresponde a [settings.toml](../packaging/settings.toml). Un perfil que tenga un valor propio seguirá usando ese valor. Los ajustes del monitor no modifican la presión de Krita.
 
+## Zona activa
+
+En **Zona activa** se elige qué parte de la tableta corresponde a la pantalla. **Mantener la proporción** evita que los trazos salgan deformados. El dibujo muestra la superficie que se aprovecha y debajo aparece la deformación, si la hay. La página comparte archivo con **Ajustes globales** y se aplica al guardar. Consulta la [guía del lápiz](04-lapiz.md#zona-activa).
+
 ## Prueba de lápiz
 
 ![Comparación de dos curvas con un trazo simulado en el tema claro](editor-presion.png)

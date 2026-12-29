@@ -33,6 +33,34 @@ The monitor opens the same USB interface as the pad in read mode. It selects the
 
 The USB reports identify the control pressed. The action depends on how the application interprets the event. The editor identifies the right and middle clicks without assuming which physical number corresponds to each event. Emitting another shortcut from the service could duplicate the action.
 
+## Active area
+
+The tablet and the screen usually have different aspect ratios. The PTH-660 measures 224 × 148 mm and a 16:9 screen is longer, so using the whole tablet widens the strokes by 17%. In `wacom-deck edit`, the **Active area** page corrects this:
+
+- **Keep the Hyprland one** is the initial option and changes nothing.
+- **Keep the aspect ratio** uses the largest centered rectangle with the shape of the screen. In the example, 224 × 126 mm.
+- **Use the whole tablet** takes the full surface, even if it distorts the strokes.
+
+In **Screen** you can keep the one set in Hyprland or choose another. If the chosen one is disconnected, the Hyprland one is used. The part of the tablet left outside still works and takes the pointer to the edge of the screen.
+
+```bash
+wacom-deck area
+```
+
+It shows the area in use, the screen and whether the strokes are distorted. It needs no permissions and changes nothing. The pen panel also draws that area.
+
+In `settings.toml` it takes this section. `area` accepts `hyprland`, `proportional` and `full`:
+
+```toml
+[tablet]
+area = "proportional"
+output = "auto"
+```
+
+The service applies the area when you save, when the tablet connects, when the screens change and when Hyprland reloads its configuration. It changes the `output`, `active_area_size` and `active_area_position` options of `input:tablet` at run time, without editing your files. Going back to the first option restores your values. If you stop the service, the area stays in place until you run `hyprctl reload`. Options that you have set for a specific device in Hyprland take priority over these and `wacom-deck area` does not see them.
+
+The measurements come from the Linux driver and the tablet descriptors, because the libwacom data rounds them.
+
 ## Current configuration
 
 The shortcut service processes the 0x11 USB pad report and discards the pen reports. The tip, pressure, tilt, side buttons and eraser follow the normal driver path to Hyprland and Krita. The virtual keyboard is limited to the ExpressKeys and the ring.

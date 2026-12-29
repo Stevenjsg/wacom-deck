@@ -1,4 +1,5 @@
 use wacom_deck_core::{lang::tr, say, tell};
+mod area;
 mod client;
 mod editor;
 mod monitor;
@@ -19,6 +20,7 @@ const HELP: &str = "Wacom Deck · Tabletas gráficas
 Uso: wacom-deck init | --version
      wacom-deck devices [--catalog | --models]
      wacom-deck pen [--panel | --json] [--demo]
+     wacom-deck area [--json]
      wacom-deck led
      wacom-deck output rust|python
      wacom-deck status [--json]
@@ -41,6 +43,7 @@ const HELP_EN: &str = "Wacom Deck · Pen tablets
 Usage: wacom-deck init | --version
        wacom-deck devices [--catalog | --models]
        wacom-deck pen [--panel | --json] [--demo]
+       wacom-deck area [--json]
        wacom-deck led
        wacom-deck output rust|python
        wacom-deck status [--json]
@@ -149,6 +152,8 @@ fn run(args: &[String]) -> Result<(), String> {
             println!("{}", wacom_deck_core::model::catalog());
             return Ok(());
         }
+        ("area", []) => return area::show(),
+        ("area", [flag]) if flag == "--json" => return area::json(),
         ("led", []) => return led(),
         ("settings", [] | [_]) => {
             let profiles = Profiles::load(&wacom_deck_core::profile_dir()?)?;

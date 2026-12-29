@@ -33,6 +33,34 @@ El monitor abre en modo de lectura la misma interfaz USB que el pad. Selecciona 
 
 Los informes USB identifican el control pulsado. La acción depende de cómo la aplicación interprete el evento. El editor identifica los clics derecho y central sin asumir qué número físico corresponde a cada evento. Emitir otro atajo desde el servicio podría duplicar la acción.
 
+## Zona activa
+
+La tableta y la pantalla suelen tener proporciones distintas. La PTH-660 mide 224 × 148 mm y una pantalla de 16:9 es más alargada, así que usar toda la tableta ensancha los trazos un 17 %. En `wacom-deck edit`, la página **Zona activa** permite corregirlo:
+
+- **La que tenga Hyprland** es la opción inicial y no cambia nada.
+- **Mantener la proporción** usa el mayor rectángulo centrado con la forma de la pantalla. En el ejemplo, 224 × 126 mm.
+- **Usar toda la tableta** aprovecha toda la superficie, aunque deforme los trazos.
+
+En **Pantalla** puedes dejar la asignada en Hyprland o elegir otra. Si la elegida se desconecta, se usa la de Hyprland. La parte de la tableta que queda fuera sigue funcionando y lleva el puntero al borde de la pantalla.
+
+```bash
+wacom-deck area
+```
+
+Muestra la zona en uso, la pantalla y si los trazos se deforman. No necesita permisos ni cambia nada. El panel del lápiz dibuja también esa zona.
+
+En `settings.toml` ocupa esta sección. `area` admite `hyprland`, `proportional` y `full`:
+
+```toml
+[tablet]
+area = "proportional"
+output = "auto"
+```
+
+El servicio aplica la zona al guardar, al conectar la tableta, al cambiar de pantallas y cuando Hyprland recarga su configuración. Cambia las opciones `output`, `active_area_size` y `active_area_position` de `input:tablet` en marcha, sin editar tus archivos. Al volver a la primera opción se recuperan tus valores. Si detienes el servicio, la zona sigue puesta hasta que ejecutes `hyprctl reload`. Las opciones que hayas fijado para un dispositivo concreto en Hyprland tienen prioridad sobre estas y `wacom-deck area` no las ve.
+
+Las medidas proceden del controlador de Linux y de los descriptores de las tabletas, porque las fichas de libwacom las redondean.
+
 ## Configuración actual
 
 El servicio de atajos procesa el informe de pad USB 0x11 y descarta los informes del lápiz. La punta, la presión, la inclinación, los botones laterales y la goma siguen la ruta normal del controlador a Hyprland y Krita. El teclado virtual se limita a las ExpressKeys y al anillo.

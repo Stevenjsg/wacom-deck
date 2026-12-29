@@ -23,3 +23,10 @@ language = "auto"
 [pen]
 # Activa el monitor de Wacom Deck. El lápiz sigue funcionando en Krita.
 enabled = true
+
+[tablet]
+# Zona activa: "hyprland" no cambia nada, "proportional" recorta la tableta a la
+# proporción de la pantalla y "full" la usa entera.
+area = "hyprland"
+# Pantalla: "auto" respeta la asignada en Hyprland. También un nombre, como "eDP-1".
+output = "auto"

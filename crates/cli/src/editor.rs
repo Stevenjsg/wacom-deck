@@ -27,7 +27,7 @@ fn read(dir: &Path) -> Result<(), String> {
     let profiles = Profiles::load(dir)?;
     let result = adapter()
         .arg("read")
-        .arg(profiles.settings.json())
+        .arg(profiles.settings_json())
         .arg(Profiles::settings_path(dir))
         .arg(krita::read(dir))
         .arg(wacom_deck_core::model::catalog())

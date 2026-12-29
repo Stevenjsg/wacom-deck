@@ -253,6 +253,67 @@ Item {
             compare(saved.signalArguments[0][0],"settings.toml")
             compare(JSON.parse(saved.signalArguments[0][1]).data.ring.notification_ms,950)
         }
+        function screens(output, size) {
+            return {region:[0,0], transform:0,
+                monitors:[{name:"eDP-1",description:"Portátil",focused:true,position:[0,0],size:[1920,1080]},
+                          {name:"DP-1",description:"Marca Modelo 1",focused:false,position:[1920,0],size:[3440,1440]}],
+                original:{output:output,size:size,position:[0,(148-size[1])/2]}}
+        }
+        function test_activeAreaKeepsTheShape() {
+            view.go(6)
+            const zone = () => view.areaPlan.zone.map(v => Math.round(v * 100) / 100).join(",")
+            // Sin cambios se muestra lo que tenga Hyprland. Ceros es la tableta entera.
+            view.desk = screens("eDP-1", [224,126])
+            compare(zone(), "0,11,224,126")
+            compare(view.areaStretch, 0)
+            view.desk = screens("eDP-1", [0,0])
+            compare(zone(), "0,0,224,148")
+            compare(view.areaStretch, 17)
+            verify(!findChild(view,"outputPicker").enabled)
+            const area = findChild(view,"areaPicker")
+            area.activated(1)
+            verify(view.dirty)
+            compare(zone(), "0,11,224,126")
+            verify(findChild(view,"outputPicker").enabled)
+            findChild(view,"outputPicker").activated(2)
+            compare(view.draft.tablet.output, "DP-1")
+            compare(zone(), "0,27.12,224,93.77")
+            compare(view.areaStretch, 0)
+            // La página de ajustes globales edita el mismo archivo y conserva el borrador.
+            view.go(3)
+            compare(view.page, 3)
+            compare(view.draft.tablet.area, "proportional")
+            view.go(0)
+            compare(view.page, 3)
+            view.save()
+            compare(saved.signalArguments[0][0], "settings.toml")
+            compare(JSON.parse(saved.signalArguments[0][1]).data.tablet, {area:"proportional", output:"DP-1"})
+        }
+        function test_activeAreaScreens() {
+            view.go(6)
+            // Sin una pantalla asignada Hyprland usa todas a la vez.
+            view.desk = screens("", [0,0])
+            compare(view.areaPlan.screen.join("x"), "5360x1440")
+            view.desk = screens("current", [0,0])
+            compare(view.areaPlan.name, "eDP-1")
+            view.desk = screens("desc:Marca Modelo", [0,0])
+            compare(view.areaPlan.name, "DP-1")
+            // Una pantalla guardada y desconectada sigue en la lista.
+            view.desk = screens("eDP-1", [0,0])
+            view.setOption("tablet", "area", "full")
+            view.setOption("tablet", "output", "HDMI-A-1")
+            view.draft = Object.assign({}, view.draft)
+            const output = findChild(view,"outputPicker")
+            compare(output.currentIndex, 3)
+            verify(output.currentText.startsWith("HDMI-A-1"))
+            compare(view.areaPlan.name, "eDP-1")
+            const turned = screens("eDP-1", [0,0])
+            turned.transform = 1
+            view.desk = turned
+            compare(view.areaPlan.full.join("x"), "148x224")
+            view.desk = null
+            compare(view.areaPlan.zone.join(","), "0,0,224,148")
+        }
         function test_ringAndKeyboard() {
             view.go(1)
             edit("clockwise2","f6")

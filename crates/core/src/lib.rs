@@ -1,6 +1,7 @@
 //! Identificación del pad y motor de perfiles para las tabletas compatibles.
 
 use crate::lang::tr;
+pub mod area;
 pub mod config;
 pub mod engine;
 pub mod hid;

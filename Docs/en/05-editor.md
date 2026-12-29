@@ -40,6 +40,10 @@ In **Profile** you can change the name, the window classes and the delays of the
 
 **Global settings** edits the four delays in milliseconds, the state of the pen monitor and the interface language. The file is [settings.toml](../../packaging/settings.en.toml). A profile with its own value keeps using it. The monitor settings do not change the Krita pressure.
 
+## Active area
+
+**Active area** sets which part of the tablet maps to the screen. **Keep the aspect ratio** prevents distorted strokes. The drawing shows the surface in use and the distortion, if any, appears below. The page shares its file with **Global settings** and applies when you save. See the [pen guide](04-pen.md#active-area).
+
 ## Pen test
 
 ![Comparison of two curves with a simulated stroke in the light theme](editor-pressure.png)

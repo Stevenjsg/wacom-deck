@@ -11,6 +11,7 @@ Wacom Deck configura las ExpressKeys y el Touch Ring de las tabletas Wacom Intuo
 - **[Menú radial](#menú-radial)** de dos a ocho acciones, con una tecla y el anillo.
 - **[Editor gráfico](#editor-gráfico)** para los atajos, los modos del anillo y los tiempos.
 - **[Monitor del lápiz](#monitor-del-lápiz)** con presión, inclinación y posición, e integración opcional con Krita.
+- **[Zona activa](Docs/04-lapiz.md#zona-activa)** con la proporción de la pantalla, para que los trazos no salgan deformados.
 
 **1.0.0-rc.4** · La Intuos Pro M PTH-660 USB es el modelo probado en Omarchy. El [catálogo de cinco modelos](Docs/06-modelos.md) incluye lectores experimentales para cuatro tabletas más y [Bluetooth en las PTH-660 y PTH-860](Docs/07-bluetooth.md). Se usa una tableta a la vez. Los modelos experimentales empiezan en observación.
 
@@ -62,6 +63,8 @@ Edita `~/.config/wacom-deck/settings.toml` y guarda el archivo. Si usas `XDG_CON
 | `ring.notification_ms` | 1500 | Duración del aviso del modo del dial |
 | `ui.language` | auto | [Idioma](#idioma) de la interfaz |
 | `pen.enabled` | true | Permite la lectura del monitor del lápiz de Wacom Deck |
+| `tablet.area` | hyprland | [Zona activa](Docs/04-lapiz.md#zona-activa): `hyprland` no cambia nada, `proportional` o `full` |
+| `tablet.output` | auto | Pantalla de la zona activa |
 
 Los tiempos son enteros positivos en milisegundos. Por ejemplo, para abrir el mapa en 0,7 segundos en todas las aplicaciones, cambia `hold_ms` a `700` dentro de `[expresskeys]`. Para cambiarlo solo en Krita, añade estas líneas al final de `~/.config/wacom-deck/profiles/krita.toml` si la sección aún no existe.
 
@@ -70,7 +73,7 @@ Los tiempos son enteros positivos en milisegundos. Por ejemplo, para abrir el ma
 hold_ms = 700
 ```
 
-Cada campo del perfil tiene prioridad sobre el global. El idioma solo es global. Para personalizar el dial, escribe `hold_ms` o `notification_ms` en la sección `[ring]` existente, antes de `[[ring.modes]]`. Los perfiles antiguos que contienen `hold_ms = 500` en esa sección conservan ese valor. Elimina la línea si quieres heredar el ajuste global. Puedes añadir `[pen]` con `enabled = false` para pausar el monitor solo en esa aplicación. Esto no cambia el funcionamiento del lápiz en Krita.
+Cada campo del perfil tiene prioridad sobre el global. El idioma y la zona activa solo son globales. Para personalizar el dial, escribe `hold_ms` o `notification_ms` en la sección `[ring]` existente, antes de `[[ring.modes]]`. Los perfiles antiguos que contienen `hold_ms = 500` en esa sección conservan ese valor. Elimina la línea si quieres heredar el ajuste global. Puedes añadir `[pen]` con `enabled = false` para pausar el monitor solo en esa aplicación. Esto no cambia el funcionamiento del lápiz en Krita.
 
 - `wacom-deck settings` valida los archivos y muestra los ajustes globales en disco.
 - `wacom-deck settings krita` muestra los ajustes efectivos de Krita en disco.

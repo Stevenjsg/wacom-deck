@@ -4,6 +4,12 @@
 
 Al finalizar cada petición del proyecto, añadir una entrada al principio, incluso si solo hubo análisis o decisiones. Usar la fecha local de Madrid en formato AAAA-MM-DD y un título breve. Resumir el resultado, las comprobaciones y cualquier pendiente. Enlazar las [incidencias](INCIDENCIAS.md) relacionadas. Escribir la entrada en los dos idiomas.
 
+## 2026-12-29 — Zona activa de la tableta
+
+El editor tiene una página [Zona activa](04-lapiz.md#zona-activa) para que la tableta conserve la proporción de la pantalla o use toda la superficie. El servicio calcula la zona para cada modelo y la aplica en Hyprland sin editar sus archivos. Viene desactivada y permite recuperar los valores anteriores. La orden `wacom-deck area` indica si los trazos se deforman y el panel del lápiz dibuja la zona. El catálogo incluye las medidas de cada tableta. La configuración del usuario ya era correcta: 224 × 126 mm para su pantalla de 16:9. Pasaron las pruebas de Rust en ambos idiomas, las de Qt y los nueve scripts, con un Hyprland simulado. El usuario la instaló y la probó en Krita: con toda la tableta un círculo salió un 18 % más ancho y, al volver a los valores de Hyprland, salió redondo. Falta probarla con otra pantalla. No está incluida en la rc.4.
+
+También se creó un perfil de Blender en el equipo del usuario, que no forma parte del repositorio.
+
 ## 2026-12-28 — Capturas en español actualizadas
 
 Las capturas en español del editor, el mapa y el panel del lápiz muestran ya la interfaz actual, con la elección de acción por tecla y el botón «Krita…». Se dibujaron igual que las inglesas y con los mismos datos de ejemplo. Solo cambia la documentación.

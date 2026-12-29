@@ -1,4 +1,5 @@
 //! Carga y validación de perfiles. Solo se consulta el disco al cargar o recargar.
+use crate::area::{Fit, Tablet};
 use crate::lang::{Language, tr};
 use crate::say;
 use std::{
@@ -37,11 +38,16 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load(path: &Path) -> Result<Self, String> {
+        Self::load_all(path).map(|(settings, _)| settings)
+    }
+
+    /// Ajustes que heredan los perfiles y los que solo son globales.
+    fn load_all(path: &Path) -> Result<(Self, Tablet), String> {
         if !path
             .try_exists()
             .map_err(|e| format!("{}: {e}", path.display()))?
         {
-            return Ok(Self::default());
+            return Ok(Default::default());
         }
         let parse = || {
             let data = decode(path, "settings")?;
@@ -54,7 +60,18 @@ impl Settings {
                     "ui.language must be auto, es or en",
                 ))?,
             };
-            Ok::<_, String>(settings)
+            let mut tablet = Tablet::default();
+            match fields.text("tablet.area")?.as_str() {
+                "-" => (),
+                value => {
+                    tablet.fit = Fit::parse(value).ok_or(tr(
+                        "tablet.area debe ser hyprland, proportional o full",
+                        "tablet.area must be hyprland, proportional or full",
+                    ))?;
+                }
+            }
+            tablet.output = Some(fields.text("tablet.output")?).filter(|s| s != "-" && s != "auto");
+            Ok::<_, String>((settings, tablet))
         };
         parse().map_err(|e| format!("{}: {e}", path.display()))
     }
@@ -123,6 +140,7 @@ pub struct Profile {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Profiles {
     pub settings: Settings,
+    pub tablet: Tablet,
     by_name: BTreeMap<String, Profile>,
     classes: BTreeMap<String, String>,
 }
@@ -180,7 +198,7 @@ impl Profiles {
             // Los perfiles nuevos aún no figuran en el directorio.
             files.push(target.to_owned());
         }
-        let settings = Settings::load(&source(&Self::settings_path(path)))?;
+        let (settings, tablet) = Settings::load_all(&source(&Self::settings_path(path)))?;
         if files.is_empty() {
             return Err(say!(
                 "{}: no hay perfiles .toml",
@@ -190,6 +208,7 @@ impl Profiles {
         }
         let mut set = Self {
             settings,
+            tablet,
             by_name: BTreeMap::new(),
             classes: BTreeMap::new(),
         };
@@ -217,6 +236,12 @@ impl Profiles {
             set.by_name.insert(id, profile);
         }
         Ok(set)
+    }
+    /// Todos los ajustes globales, como los guarda el editor.
+    pub fn settings_json(&self) -> String {
+        let mut json = self.settings.json();
+        json.pop();
+        format!(r#"{json},"tablet":{}}}"#, self.tablet.json())
     }
     pub fn iter(&self) -> impl Iterator<Item = &Profile> {
         self.by_name.values()

@@ -1,37 +1,15 @@
-use super::{Message, Sender};
+use super::{Message, Sender, area};
 use std::{
-    env, fs,
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{self, BufRead, BufReader, Write},
     os::unix::net::UnixStream,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
-    time::Duration,
 };
-use wacom_deck_core::{lang::tr, say};
-
-fn instance(root: &Path) -> io::Result<PathBuf> {
-    if let Some(sig) = env::var_os("HYPRLAND_INSTANCE_SIGNATURE") {
-        let path = root.join(sig);
-        if path.join(".socket2.sock").exists() {
-            return Ok(path);
-        }
-    }
-    // El gestor de usuario puede arrancar antes de que Hyprland importe su entorno.
-    let mut paths = fs::read_dir(root)?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.join(".socket2.sock").exists());
-    let path = paths
-        .next()
-        .ok_or_else(|| io::Error::other(tr("Sin sesión de Hyprland", "No Hyprland session")))?;
-    if paths.next().is_some() {
-        return Err(io::Error::other(tr(
-            "Varias sesiones de Hyprland sin firma activa",
-            "Several Hyprland sessions and no active signature",
-        )));
-    }
-    Ok(path)
-}
+use wacom_deck_core::{
+    area::{instance, request},
+    lang::tr,
+    say,
+};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Window {
@@ -74,19 +52,32 @@ fn window_from_json(json: &[u8]) -> io::Result<Window> {
 }
 
 fn current(root: &Path) -> io::Result<Window> {
-    let mut socket = UnixStream::connect(root.join(".socket.sock"))?;
-    let timeout = Some(Duration::from_secs(2));
-    socket.set_read_timeout(timeout)?;
-    socket.set_write_timeout(timeout)?;
-    socket.write_all(b"j/activewindow")?;
-    let mut data = Vec::new();
-    socket.take(1024 * 1024).read_to_end(&mut data)?;
+    let data = request(root, "j/activewindow")?;
     window_from_json(&data)
 }
 
-fn events(reader: impl BufRead, tx: &Sender, mut window: Window) -> io::Result<()> {
+/// Cambios que pueden afectar a la zona activa de la tableta.
+fn desktop(line: &[u8]) -> Option<area::Event> {
+    let name = line.split(|&c| c == b'>').next().unwrap_or_default();
+    match name {
+        b"configreloaded" => Some(area::Event::Reloaded),
+        b"monitoradded" | b"monitorremoved" | b"focusedmon" => Some(area::Event::Monitors),
+        _ => None,
+    }
+}
+
+fn events(
+    reader: impl BufRead,
+    tx: &Sender,
+    mut window: Window,
+    screens: &area::Sender,
+) -> io::Result<()> {
     for line in reader.split(b'\n') {
         let line = line?;
+        if let Some(event) = desktop(&line) {
+            let _ = screens.send(event);
+            continue;
+        }
         if let Some(rest) = line.strip_prefix(b"activewindow>>") {
             // El título puede cambiar durante un trazo. No se guarda ni se publica.
             let class =
@@ -122,8 +113,8 @@ fn events(reader: impl BufRead, tx: &Sender, mut window: Window) -> io::Result<(
     )))
 }
 
-pub fn listen(runtime: &Path, tx: &Sender) -> Result<(), String> {
-    let root = instance(&runtime.join("hypr")).map_err(|e| say!("Sesión: {e}", "Session: {e}"))?;
+pub fn listen(runtime: &Path, tx: &Sender, screens: &area::Sender) -> Result<(), String> {
+    let root = instance(runtime).map_err(|e| say!("Sesión: {e}", "Session: {e}"))?;
     // Suscribirse antes de tomar la primera instantánea evita perder un cambio de foco.
     let stream = UnixStream::connect(root.join(".socket2.sock"))
         .map_err(|e| say!("Eventos: {e}", "Events: {e}"))?;
@@ -131,7 +122,10 @@ pub fn listen(runtime: &Path, tx: &Sender) -> Result<(), String> {
     let window = current(&root).map_err(|e| say!("Ventana activa: {e}", "Active window: {e}"))?;
     tx.send(Message::Focus(Some(window.class.clone())))
         .map_err(|e| e.to_string())?;
-    events(BufReader::new(stream), tx, window).map_err(|e| e.to_string())
+    let _ = screens.send(area::Event::Hyprland(Some(root)));
+    let result = events(BufReader::new(stream), tx, window, screens);
+    let _ = screens.send(area::Event::Hyprland(None));
+    result.map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -150,7 +144,8 @@ mod tests {
 
     fn changes(initial: Window, stream: &[u8]) -> Vec<String> {
         let (tx, rx) = std::sync::mpsc::sync_channel(32);
-        assert!(events(BufReader::with_capacity(2, stream), &tx, initial).is_err());
+        let (screens, _) = std::sync::mpsc::channel();
+        assert!(events(BufReader::with_capacity(2, stream), &tx, initial, &screens).is_err());
         rx.try_iter()
             .map(|message| match message {
                 Message::Focus(Some(c)) => c,
@@ -163,6 +158,26 @@ mod tests {
     fn fragmented_events_and_empty_window() {
         let stream=b"workspace>>1\nactivewindow>>krita,file,extra\nactivewindowv2>>abcd\nactivewindow>>,\nactivewindowv2>>\nactivewindow>>browser,title\n";
         assert_eq!(changes(Window::default(), stream), ["krita", "", "browser"]);
+    }
+
+    #[test]
+    fn only_desktop_changes_review_the_active_area() {
+        let (tx, _rx) = std::sync::mpsc::sync_channel(32);
+        let (screens, seen) = std::sync::mpsc::channel();
+        let stream = b"workspace>>2\nconfigreloaded>>\nmonitoraddedv2>>1,DP-1,x\nmonitoradded>>DP-1\nfocusedmon>>DP-1,2\nmonitorremoved>>DP-1\nactivewindow>>configreloaded,>>\n";
+        assert!(
+            events(
+                BufReader::new(&stream[..]),
+                &tx,
+                Window::default(),
+                &screens
+            )
+            .is_err()
+        );
+        drop(screens);
+        use area::Event::{Monitors, Reloaded};
+        let seen: Vec<_> = seen.iter().collect();
+        assert_eq!(seen, [Reloaded, Monitors, Monitors, Monitors]);
     }
 
     #[test]

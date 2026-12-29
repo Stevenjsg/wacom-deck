@@ -44,6 +44,17 @@ cmp packaging/settings.toml "$copy"
 "$cli" edit --read | jq -c '.profiles[0] | del(.data.expresskeys.hold_ms)' > "$tmp/change"
 "$cli" edit --save krita.toml < "$tmp/change" >/dev/null
 "$cli" settings krita | grep 'hold_ms = 810' >/dev/null
+# La zona activa es global y no se admite en un perfil.
+"$cli" edit --read | jq -c '.system | .data.tablet={area:"proportional",output:"DP-1"}' > "$tmp/change"
+"$cli" edit --save settings.toml < "$tmp/change" >/dev/null
+"$cli" edit --read | jq -e '.system.data.tablet=={area:"proportional",output:"DP-1"}' >/dev/null
+grep -q '^output = "DP-1"' "$root/settings.toml"
+"$cli" edit --read | jq -c '.system | .data.tablet.area="otra"' > "$tmp/change"
+if "$cli" edit --save settings.toml < "$tmp/change" 2>"$tmp/error"; then exit 1; fi
+grep -q 'tablet.area debe ser' "$tmp/error"
+"$cli" edit --read | jq -c '.profiles[0] | .data.tablet={area:"full"}' > "$tmp/change"
+if "$cli" edit --save krita.toml < "$tmp/change" 2>"$tmp/error"; then exit 1; fi
+grep -q 'campos desconocidos tablet' "$tmp/error"
 # El menú radial se añade, se edita y se retira sin tocar el resto del archivo.
 cp "$root/profiles/krita.toml" "$tmp/sin-menu"
 if WACOM_DECK_MODEL=PTH-660 "$cli" preview --menu --json 2>"$tmp/error"; then exit 1; fi
